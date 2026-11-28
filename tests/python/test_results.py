@@ -446,3 +446,30 @@ def test_write_gml_uses_network_properties(tmp_path):
     H = nx.read_gml(out)
     for key in ("inferred_ICC_mean", "inferred_sigma_T_hdi_lo", "inferred_group_depth_hdi_hi"):
         assert key in H.graph
+
+
+def test_diagnostics_match_arviz():
+    """The C++ ESS and R-hat (src/diagnostics.h) reproduce ArviZ's, odd chain lengths included."""
+    az = pytest.importorskip("arviz")
+    r = fit(
+        Config(),
+        _graph(),
+        num_chains=3,
+        num_samples=151,
+        num_warmup=10,
+        seed=4,
+        show_progress=False,
+    )
+    d = r.diagnostics_df().set_index("quantity")
+    s = r.to_frame()
+    chains = sorted(s.chain_id.unique())
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for q in ("individual_depth", "group_depth", "num_groups", "ICC", "H_A_b"):
+            x = np.stack([s[q][s.chain_id == c].to_numpy() for c in chains])
+            for col, ref in (
+                ("ess_bulk", az.ess(x, method="bulk")),
+                ("ess_tail", az.ess(x, method="tail")),
+                ("rhat", az.rhat(x)),
+            ):
+                assert d.loc[q, col] == pytest.approx(float(ref), rel=1e-8, nan_ok=True), (q, col)
