@@ -142,6 +142,17 @@ def test_result_node_properties_df_columns(small_result):
     assert ndf["group"].dtype in (np.int32, np.int64, int)
 
 
+def test_result_node_properties_df_sort(small_result):
+    """Sorted by score_mean, highest first, by default; G.nodes() order with sort=False."""
+    sorted_df = small_result.node_properties_df()
+    plain = small_result.node_properties_df(sort=False)
+    assert list(plain["node"]) == list(_small_graph().nodes())
+    assert sorted_df["score_mean"].is_monotonic_decreasing
+    assert list(sorted_df.index) == list(range(len(sorted_df)))
+    back = sorted_df.set_index("node").loc[plain["node"]].reset_index()
+    assert back.equals(plain)
+
+
 def test_result_node_properties_df_partition_modes(small_result):
     result = small_result
     df_auto = result.node_properties_df(partition="auto")
@@ -345,17 +356,21 @@ def test_consensus_thinning_floor_and_ess():
 
 def test_direction_probabilities_ties_allowed(ranked_result):
     p = ranked_result.direction_probabilities("A", "D", ties_allowed=True)
-    assert set(p.keys()) == {"a_to_b", "tie", "b_to_a"}
+    assert list(p) == ["A", "tie", "D"]
     assert sum(p.values()) == pytest.approx(1.0)
-    assert p["a_to_b"] > 0.5
+    assert p["A"] > 0.5
 
 
 def test_direction_probabilities_no_ties(ranked_result):
     p = ranked_result.direction_probabilities("A", "D", ties_allowed=False)
-    assert set(p.keys()) == {"a_to_b", "b_to_a"}
-    assert "tie" not in p
+    assert list(p) == ["A", "D"]
     assert sum(p.values()) == pytest.approx(1.0)
-    assert p["a_to_b"] > 0.5
+    assert p["A"] > 0.5
+
+
+def test_direction_probabilities_rejects_ambiguous_keys(ranked_result):
+    with pytest.raises(ValueError, match="same node"):
+        ranked_result.direction_probabilities("A", "A")
 
 
 def test_direction_probabilities_agrees_with_samples(ranked_result):
@@ -380,7 +395,7 @@ def test_direction_probabilities_agrees_with_samples(ranked_result):
         ea = np.exp(sa - shift)
         ed = np.exp(sd - shift)
         Z = ea + ed + tie
-        p_py = {"a_to_b": float((ea / Z).mean()), "b_to_a": float((ed / Z).mean())}
+        p_py = {"A": float((ea / Z).mean()), "D": float((ed / Z).mean())}
         if ties_allowed:
             p_py["tie"] = float((tie / Z).mean())
         for key in p_cpp:
@@ -392,6 +407,22 @@ def test_direction_probabilities_unknown_node(ranked_result):
         ranked_result.direction_probabilities("X", "D")
     with pytest.raises(ValueError, match="node_b"):
         ranked_result.direction_probabilities("A", "X")
+
+
+def test_plot_adjacency_matrix(small_result):
+    """plot_adjacency_matrix(G, result) draws; the arguments swapped raise a TypeError
+    that says the graph comes first."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from community_hierarchy import plot_adjacency_matrix
+
+    G = _small_graph()
+    fig, ax = plot_adjacency_matrix(G, small_result)
+    plt.close(fig)
+    with pytest.raises(TypeError, match="graph first"):
+        plot_adjacency_matrix(small_result, G)
 
 
 def test_plot_node_properties_options(small_result):
@@ -473,3 +504,19 @@ def test_diagnostics_match_arviz():
                 ("rhat", az.rhat(x)),
             ):
                 assert d.loc[q, col] == pytest.approx(float(ref), rel=1e-8, nan_ok=True), (q, col)
+
+
+def test_print_summarises_the_fit(ranked_result):
+    """print(result): one line, the number of samples and three parameters."""
+    text = repr(ranked_result)
+    assert "\n" not in text
+    assert text.startswith(f"Result, {ranked_result._native.num_samples} samples: num_groups ")
+    assert ", sigma_T " in text and ", ICC " in text
+
+
+def test_print_leaves_out_a_fixed_icc():
+    """The independent model fixes group_depth, so ICC, at 0."""
+    r = fit(
+        Config(interaction="independent"), _graph(), num_samples=20, seed=1, show_progress=False
+    )
+    assert "sigma_T" in repr(r) and "ICC" not in repr(r)

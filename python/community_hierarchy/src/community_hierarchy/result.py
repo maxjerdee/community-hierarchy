@@ -28,7 +28,11 @@ class Result:
     """
 
     def __init__(
-        self, native_result, node_order: tuple, config: Config, interactions: dict | None = None
+        self,
+        native_result,
+        node_order: tuple,
+        config: Config,
+        interactions: dict | None = None,
     ) -> None:
         self._native = native_result
         self._node_order = node_order
@@ -169,7 +173,7 @@ class Result:
         return pd.DataFrame(d, columns=["parameter", "mean", "std", "hdi_lo", "hdi_hi"])
 
     def node_properties_df(
-        self, partition: str = "auto", consensus_method: str = "moc"
+        self, partition: str = "auto", consensus_method: str = "moc", sort: bool = True
     ) -> pd.DataFrame:
         """Posterior summary of node-level properties with community labels.
 
@@ -189,11 +193,14 @@ class Result:
         consensus_method : {"moc", "moc_modal_k", "binder"}
             Passed to :meth:`consensus_partition`.  The MOC methods need no
             n x n matrix; ``"binder"`` is O(n^2) in time and memory.
+        sort : bool
+            True (default): rows sorted by ``score_mean``, highest first.
+            False: rows in ``G.nodes()`` order.
 
         Returns
         -------
         pandas.DataFrame
-            One row per node, in ``G.nodes()`` order, with columns ``node``
+            One row per node (see ``sort``), with columns ``node``
             (the label in ``G``), ``score_mean``, ``score_std``, ``group``
             (relabelled so group 0 has the lowest mean score) and
             ``group_score_mean`` (mean of ``score_mean`` over the node's
@@ -208,8 +215,7 @@ class Result:
 
         Examples
         --------
-        >>> npdf = result.node_properties_df()
-        >>> print(npdf.sort_values("score_mean", ascending=False).head())
+        >>> print(result.node_properties_df().head())  # the five highest scores
         """
         cm = str(consensus_method).lower()
         if cm not in ("moc", "moc_modal_k", "binder"):
@@ -242,10 +248,12 @@ class Result:
         d = dict(self._native.node_properties(mode, cm))
         d.pop("mode_used", None)
         d["node"] = list(self._node_order)
-        # Reorder columns: node first, then the rest
-        return pd.DataFrame(
+        df = pd.DataFrame(
             d, columns=["node", "score_mean", "score_std", "group", "group_score_mean"]
         )
+        if sort:
+            df = df.sort_values("score_mean", ascending=False, kind="stable", ignore_index=True)
+        return df
 
     # ------------------------------------------------------------------
     # Distribution summaries
@@ -435,29 +443,38 @@ class Result:
         Returns
         -------
         dict
-            ``"a_to_b"``: probability that ``node_a`` beats (ranks above)
-            ``node_b``; ``"tie"``: probability of a draw (only with
-            ``ties_allowed=True``); ``"b_to_a"``: probability that ``node_b``
-            beats ``node_a``.  The values are averaged over the samples and
-            sum to 1.  "Beats" is the win of the model, so with
-            ``source_high_rank=False`` (e.g. citations) ``"a_to_b"`` is the
-            probability of an edge from ``node_b`` to ``node_a``.
+            Keyed by outcome: ``node_a``, the probability that ``node_a`` beats
+            (ranks above) ``node_b``; ``"tie"``, the probability of a draw (only
+            with ``ties_allowed=True``); ``node_b``, the probability that
+            ``node_b`` beats ``node_a``.  For example
+            ``{"Spain": 0.62, "tie": 0.24, "Morocco": 0.14}``.  The values are
+            averaged over the samples and sum to 1.  "Beats" is the win of the
+            model, so with ``source_high_rank=False`` (e.g. citations) the
+            ``node_a`` entry is the probability of an edge from ``node_b`` to
+            ``node_a``.
 
         Raises
         ------
         ValueError
-            If either node is not in the fitted graph.
+            If either node is not in the fitted graph, the two are the same
+            node, or (with ``ties_allowed=True``) either is named ``"tie"``.
         """
         nodes = list(self._node_order)
         for name, node in (("node_a", node_a), ("node_b", node_b)):
             if node not in nodes:
                 raise ValueError(f"{name}={node!r} not found in fitted graph")
+        if node_a == node_b:
+            raise ValueError(f"node_a and node_b are the same node, {node_a!r}.")
+        if ties_allowed and "tie" in (node_a, node_b):
+            raise ValueError(
+                'A node named "tie" clashes with the draw entry; pass ties_allowed=False.'
+            )
         probs = self._native.direction_probabilities(
             nodes.index(node_a), nodes.index(node_b), ties_allowed
         )
         if ties_allowed:
-            return {"a_to_b": probs[0], "tie": probs[1], "b_to_a": probs[2]}
-        return {"a_to_b": probs[0], "b_to_a": probs[1]}
+            return {node_a: probs[0], "tie": probs[1], node_b: probs[2]}
+        return {node_a: probs[0], node_b: probs[1]}
 
     def __getstate__(self) -> dict:
         return {
@@ -474,13 +491,18 @@ class Result:
         self._interactions = state.get("interactions")  # absent in results pickled by 0.5
 
     def __repr__(self) -> str:
-        s = dict(self._native.summary())
-        n = len(self._node_order)
-        return (
-            f"community_hierarchy.Result("
-            f"n={n}, "
-            f"samples={s['num_samples']}, "
-            f"mean_groups={s['mean_num_groups']:.1f}, "
-            f"mdl={s['mdl_value']:.3f}"
-            f")"
-        )
+        """One line: the number of samples, and the posterior mean and 90% HDI of
+        num_groups, sigma_T and ICC (ICC left out when the model fixes it)."""
+        num_samples = self._native.num_samples
+        head = f"Result, {num_samples} samples"
+        if num_samples == 0:
+            return head
+        p = self.network_properties_df().set_index("parameter")
+        g, t, icc = p.loc["num_groups"], p.loc["sigma_T"], p.loc["ICC"]
+        parts = [
+            f"num_groups {g['mean']:.1f} [{g['hdi_lo']:.0f}, {g['hdi_hi']:.0f}]",
+            f"sigma_T {t['mean']:.2f} [{t['hdi_lo']:.2f}, {t['hdi_hi']:.2f}]",
+        ]
+        if icc["std"] > 0:
+            parts.append(f"ICC {icc['mean']:.2f} [{icc['hdi_lo']:.2f}, {icc['hdi_hi']:.2f}]")
+        return f"{head}: " + ", ".join(parts)

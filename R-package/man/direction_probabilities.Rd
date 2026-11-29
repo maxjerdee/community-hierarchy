@@ -16,10 +16,12 @@ direction_probabilities(fit, a, b, ties_allowed = TRUE)
 is decided.}
 }
 \value{
-A named vector: \code{a_wins}, \code{tie} (only with \code{ties_allowed = TRUE}) and
-\code{b_wins}, summing to 1.  "Wins" is the win of the model, so with
-\code{source_high_rank = FALSE} (for example citations) \code{a_wins} is the
-probability of an edge from \code{b} to \code{a}.
+A vector named by outcome: \code{a}, the probability that \code{a} beats \code{b};
+\code{tie}, a draw (only with \code{ties_allowed = TRUE}); \code{b}, that \code{b} beats \code{a}.
+For example \code{c(Spain = 0.62, tie = 0.24, Morocco = 0.14)}.  The values sum
+to 1.  "Beats" is the win of the model, so with \code{source_high_rank = FALSE}
+(for example citations) the \code{a} entry is the probability of an edge from
+\code{b} to \code{a}.
 }
 \description{
 The posterior predictive probabilities of the outcome of a new interaction

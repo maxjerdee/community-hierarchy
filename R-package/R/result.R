@@ -44,19 +44,26 @@ network_properties <- function(fit, prob = 0.90) {
 #'   [consensus_partition()], or `"mdl"` for those of the sample with the
 #'   shortest description length.
 #' @param consensus_method Passed to [consensus_partition()].
-#' @return A data frame with one row per node, in the order of the vertices of
-#'   `G`: `node`, `score_mean`, `score_std`, `group` (numbered from 1, the group
+#' @param sort `TRUE` (default): rows sorted by `score_mean`, highest first.
+#'   `FALSE`: rows in the order of the vertices of `G`.
+#' @return A data frame with one row per node (see `sort`): `node`, `score_mean`, `score_std`, `group` (numbered from 1, the group
 #'   with the lowest mean score first) and `group_score_mean` (the mean of
 #'   `score_mean` over the node's group).
 #' @export
 node_properties <- function(fit, partition = c("consensus", "mdl"),
-                            consensus_method = c("moc", "moc_modal_k", "binder")) {
+                            consensus_method = c("moc", "moc_modal_k", "binder"),
+                            sort = TRUE) {
   check_fit(fit)
   partition <- match.arg(partition)
   consensus_method <- match.arg(consensus_method)
   d <- .ch_node_properties(native(fit), partition, consensus_method)
-  data.frame(node = fit$nodes, score_mean = d$score_mean, score_std = d$score_std,
-             group = groups_r(d$group), group_score_mean = d$group_score_mean)
+  out <- data.frame(node = fit$nodes, score_mean = d$score_mean, score_std = d$score_std,
+                    group = groups_r(d$group), group_score_mean = d$group_score_mean)
+  if (isTRUE(sort)) {
+    out <- out[order(-out$score_mean), ]
+    rownames(out) <- NULL
+  }
+  out
 }
 
 #' Point estimate of the partition
@@ -145,19 +152,27 @@ coincidence_matrix <- function(fit) {
 #' @param ties_allowed `TRUE` (default): include a draw, with the sampled
 #'   `ties_parameter`.  `FALSE`: plain Bradley-Terry, given that the interaction
 #'   is decided.
-#' @return A named vector: `a_wins`, `tie` (only with `ties_allowed = TRUE`) and
-#'   `b_wins`, summing to 1.  "Wins" is the win of the model, so with
-#'   `source_high_rank = FALSE` (for example citations) `a_wins` is the
-#'   probability of an edge from `b` to `a`.
+#' @return A vector named by outcome: `a`, the probability that `a` beats `b`;
+#'   `tie`, a draw (only with `ties_allowed = TRUE`); `b`, that `b` beats `a`.
+#'   For example `c(Spain = 0.62, tie = 0.24, Morocco = 0.14)`.  The values sum
+#'   to 1.  "Beats" is the win of the model, so with `source_high_rank = FALSE`
+#'   (for example citations) the `a` entry is the probability of an edge from
+#'   `b` to `a`.
 #' @export
 direction_probabilities <- function(fit, a, b, ties_allowed = TRUE) {
   check_fit(fit)
   idx <- match(as.character(c(a, b)), as.character(fit$nodes))
   if (length(idx) != 2 || anyNA(idx)) stop("a and b must be nodes of the fitted graph.", call. = FALSE)
   if (!is_flag(ties_allowed)) stop("ties_allowed must be TRUE or FALSE.", call. = FALSE)
+  if (idx[1] == idx[2]) stop("a and b are the same node.", call. = FALSE)
+  names_ab <- as.character(fit$nodes[idx])
+  if (ties_allowed && "tie" %in% names_ab) {
+    stop("A node named \"tie\" clashes with the draw entry; pass ties_allowed = FALSE.",
+         call. = FALSE)
+  }
   p <- .ch_direction_probabilities(native(fit), idx[1] - 1L,
                                    idx[2] - 1L, ties_allowed)
-  stats::setNames(p, if (ties_allowed) c("a_wins", "tie", "b_wins") else c("a_wins", "b_wins"))
+  stats::setNames(p, if (ties_allowed) c(names_ab[1], "tie", names_ab[2]) else names_ab)
 }
 
 #' Leave-one-out cross-validation of the edge directions
@@ -261,16 +276,22 @@ diagnostics <- function(fit, scores = FALSE) {
 
 #' @export
 print.ch_fit <- function(x, ...) {
+  # One line: the number of samples, and the posterior mean and 90% HDI of
+  # num_groups, sigma_T and ICC (ICC left out when the model fixes it).
   n_samples <- nrow(x$partitions)
-  cat(sprintf("<ch_fit> %d nodes, %d samples from %d chain(s), seed %d\n",
-              length(x$nodes), n_samples, x$settings$num_chains, x$seed))
+  line <- sprintf("<ch_fit>, %d samples", n_samples)
   if (n_samples > 0) {
     np <- network_properties(x)
-    rows <- np[np$parameter %in% c("num_groups", "individual_depth", "group_depth",
-                                   "sigma_T", "ICC", "ties_parameter"), ]
-    rownames(rows) <- NULL
-    print(rows, digits = 3)
+    row <- function(name) as.list(np[np$parameter == name, ])
+    g <- row("num_groups"); t <- row("sigma_T"); icc <- row("ICC")
+    parts <- c(sprintf("num_groups %.1f [%.0f, %.0f]", g$mean, g$hdi_lo, g$hdi_hi),
+               sprintf("sigma_T %.2f [%.2f, %.2f]", t$mean, t$hdi_lo, t$hdi_hi))
+    if (icc$std > 0) {
+      parts <- c(parts, sprintf("ICC %.2f [%.2f, %.2f]", icc$mean, icc$hdi_lo, icc$hdi_hi))
+    }
+    line <- paste0(line, ": ", paste(parts, collapse = ", "))
   }
+  cat(line, "\n", sep = "")
   invisible(x)
 }
 

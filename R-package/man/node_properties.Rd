@@ -7,7 +7,8 @@
 node_properties(
   fit,
   partition = c("consensus", "mdl"),
-  consensus_method = c("moc", "moc_modal_k", "binder")
+  consensus_method = c("moc", "moc_modal_k", "binder"),
+  sort = TRUE
 )
 }
 \arguments{
@@ -18,10 +19,12 @@ node_properties(
 shortest description length.}
 
 \item{consensus_method}{Passed to \code{\link[=consensus_partition]{consensus_partition()}}.}
+
+\item{sort}{\code{TRUE} (default): rows sorted by \code{score_mean}, highest first.
+\code{FALSE}: rows in the order of the vertices of \code{G}.}
 }
 \value{
-A data frame with one row per node, in the order of the vertices of
-\code{G}: \code{node}, \code{score_mean}, \code{score_std}, \code{group} (numbered from 1, the group
+A data frame with one row per node (see \code{sort}): \code{node}, \code{score_mean}, \code{score_std}, \code{group} (numbered from 1, the group
 with the lowest mean score first) and \code{group_score_mean} (the mean of
 \code{score_mean} over the node's group).
 }

@@ -87,7 +87,6 @@ def plot_node_properties(
     """
     import matplotlib.patheffects as pe
 
-
     if isinstance(result, Result):
         node_df = result.node_properties_df(partition=partition, consensus_method=consensus_method)
     elif isinstance(result, pd.DataFrame):
@@ -222,8 +221,8 @@ def plot_node_properties(
 
 
 def plot_adjacency_matrix(
-    result: "Result",
     G: nx.Graph,
+    result: "Result",
     *,
     partition: str = "auto",
     consensus_method: str = "moc",
@@ -244,14 +243,14 @@ def plot_adjacency_matrix(
 
     Parameters
     ----------
+    G : nx.Graph
+        Graph whose adjacency to display. Edge weights are taken from the
+        ``weight`` attribute; missing weights default to 1.0.
     result : Result
         Inference result from :func:`community_hierarchy.fit`. Provides the
         node ordering and community labels; does not need to be the result
         of fitting *G* specifically (e.g. you can pass a grooming graph
         while ``result`` was fitted on an aggression graph).
-    G : nx.Graph
-        Graph whose adjacency to display. Edge weights are taken from the
-        ``weight`` attribute; missing weights default to 1.0.
     partition : str
         Which partition to use; passed to :meth:`Result.node_properties_df`.
     consensus_method : {"moc", "moc_modal_k", "binder"}
@@ -280,7 +279,8 @@ def plot_adjacency_matrix(
     """
     import matplotlib.patches as mpatches
 
-
+    if isinstance(G, Result) and isinstance(result, nx.Graph):
+        raise TypeError("plot_adjacency_matrix takes (G, result): the graph first.")
     if not isinstance(result, Result):
         raise TypeError("result must be a community_hierarchy.Result instance.")
     if not isinstance(G, nx.Graph):
