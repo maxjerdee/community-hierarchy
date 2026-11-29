@@ -28,7 +28,7 @@ Sizes are line counts, to plan sittings.
 ### 1a. Documentation and a first run
 - [ ] `README.md` (143): install, first example, what the model is
 - [ ] `docs/index.md`, `docs/api.md` (52): the documented surface
-- [ ] Run `examples/python/example.py` (81) and look at its four figures
+- [ ] Run `examples/international_football/example.py` and `examples/journal_citations/example.py` (about 30 s each) and look at their figures
 - [ ] `help(ch.fit)`, `help(ch.Config)`, `help(ch.Result)`: the docstrings read on their own
 
 ### 1b. Python API
@@ -77,6 +77,10 @@ tempering).
 - [ ] `bindings/wasm/src/ds_wasm.cpp` (447), `bindings/wasm/js/{index,runner,worker}.js` (480)
 
 ### Notes (part 3)
+
+- Each binding keeps its own run defaults (`bindings/wasm/js/runner.js:104-119`,
+  `config.py`/`fitting.py`, `R/config.R`/`R/fit.R`). This is deliberate: the
+  browser may want lighter defaults than Python and R. Not a finding.
 
 ## Part 4: the tests (about 4,400 lines)
 

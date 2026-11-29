@@ -5,7 +5,7 @@
 
 #include "rng.h"
 
-std::vector<double> win_fraction_scores(const AdjacencyList& wins, const AdjacencyList& ties) {
+std::vector<double> win_fraction_scores(const AdjacencyList& wins, const AdjacencyList& draws) {
     const int n = static_cast<int>(wins.size());
     std::vector<int> w(static_cast<std::size_t>(n), 0), l(static_cast<std::size_t>(n), 0),
         t(static_cast<std::size_t>(n), 0);
@@ -15,8 +15,8 @@ std::vector<double> win_fraction_scores(const AdjacencyList& wins, const Adjacen
             ++w[static_cast<std::size_t>(i)];
             ++l[static_cast<std::size_t>(kv.first)];
         }
-    for (int i = 0; i < static_cast<int>(ties.size()) && i < n; ++i)
-        for (const auto& kv : ties[static_cast<std::size_t>(i)])
+    for (int i = 0; i < static_cast<int>(draws.size()) && i < n; ++i)
+        for (const auto& kv : draws[static_cast<std::size_t>(i)])
             if (kv.first != i) ++t[static_cast<std::size_t>(i)];
     std::vector<double> s(static_cast<std::size_t>(n));
     for (int i = 0; i < n; ++i) {
@@ -30,9 +30,9 @@ std::vector<double> win_fraction_scores(const AdjacencyList& wins, const Adjacen
 void complete_start(FitParams& p) {
     if (p.initial_partition.empty())
         p.initial_partition =
-            greedy_modularity_partition(p.wins, p.ties, p.group_adj, p.num_groups);
+            greedy_modularity_partition(p.wins, p.draws, p.group_adj, p.num_groups);
     if (p.initial_scores.empty()) {
-        p.initial_scores = win_fraction_scores(p.wins, p.ties);
+        p.initial_scores = win_fraction_scores(p.wins, p.draws);
     } else if (!p.scores_fixed && !p.individual_depth && !p.individual_depth_init) {
         double ss = 0.0;
         for (double x : p.initial_scores) ss += x * x;
@@ -51,15 +51,15 @@ MCMC new_chain(const FitParams& p, std::mt19937_64& init_rng) {
     const double gd = p.group_depth        ? *p.group_depth
                       : p.group_depth_init ? *p.group_depth_init
                                            : next_uniform(init_rng);
-    const double tp = p.ties_parameter.value_or(next_uniform(init_rng));
+    const double tp = p.draws_parameter.value_or(next_uniform(init_rng));
     const int q = *std::max_element(p.initial_partition.begin(), p.initial_partition.end()) + 1;
 
     MCMC chain(
-        p.wins, p.ties, p.group_adj, p.initial_partition, p.partition_fixed, p.initial_scores,
+        p.wins, p.draws, p.group_adj, p.initial_partition, p.partition_fixed, p.initial_scores,
         p.scores_fixed, p.num_groups.value_or(q), p.num_groups.has_value() || p.num_groups_fixed,
         p.assortative, vi, p.variation_in.has_value(), vo, p.variation_out.has_value(), dc,
         p.degree_correction.has_value(), id, p.individual_depth.has_value(), gd,
-        p.group_depth.has_value(), tp, p.ties_parameter.has_value(),
+        p.group_depth.has_value(), tp, p.draws_parameter.has_value(),
         /*seed=*/-1, /*density_in_initial=*/-1.0, /*density_out_initial=*/-1.0, p.weighted_SBM);
     chain.weighted_proposals = p.weighted_SBM && p.weighted_proposals;
     return chain;

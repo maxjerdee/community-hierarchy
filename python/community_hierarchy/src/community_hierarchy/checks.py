@@ -100,7 +100,7 @@ def _check_fit_arguments(
     num_param_warmup: int,
     beta: float,
     num_tempering_chains: int,
-    timeout: float,
+    timeout: Optional[float],
     show_progress: bool,
 ) -> None:
     """Check the arguments of fit() other than the model (checked by Config and
@@ -175,8 +175,8 @@ def _check_fit_arguments(
 
     if not _is_real(beta) or not math.isfinite(float(beta)) or float(beta) < 0.0:
         raise ValueError("beta must be a non-negative number.")
-    if not _is_real(timeout) or float(timeout) <= 0.0:
-        raise ValueError("timeout must be a positive number (seconds).")
+    if timeout is not None and (not _is_real(timeout) or float(timeout) <= 0.0):
+        raise ValueError("timeout must be a positive number (seconds) or None.")
     if not isinstance(show_progress, bool):
         raise TypeError("show_progress must be a boolean.")
 

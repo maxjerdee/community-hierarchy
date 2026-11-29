@@ -50,16 +50,16 @@ def _batch_se(trace, batches=50):
     return float(b.std(ddof=1) / np.sqrt(batches))
 
 
-# A small directed network with wins and a tie, scores fixed at distinct values,
+# A small directed network with wins and a draw, scores fixed at distinct values,
 # densities / variations / depths fixed: the only random variable is the
 # partition, whose posterior is q! exp(-(H_b + H_s + H_A_G_b)) over partitions.
 N6 = 6
 WINS6 = [{1: 1.0, 2: 1.0}, {2: 1.0}, {}, {4: 1.0, 5: 1.0}, {5: 1.0}, {0: 1.0}]
-TIES6 = [{}, {}, {3: 1.0}, {2: 1.0}, {}, {}]  # ties are listed in both directions
+DRAWS6 = [{}, {}, {3: 1.0}, {2: 1.0}, {}, {}]  # draws are listed in both directions
 SCORES6 = [0.9, 0.3, -0.4, 0.7, 0.1, -0.8]
 # The same network with uneven real-valued weights, for the weighted SBM
 WINS6W = [{1: 7.5, 2: 0.6}, {2: 3.2}, {}, {4: 0.4, 5: 9.0}, {5: 1.7}, {0: 2.3}]
-TIES6W = [{}, {}, {3: 4.1}, {2: 4.1}, {}, {}]
+DRAWS6W = [{}, {}, {3: 4.1}, {2: 4.1}, {}, {}]
 
 
 def _state6(partition, seed=0, weighted=False):
@@ -67,7 +67,7 @@ def _state6(partition, seed=0, weighted=False):
     vi = _c2v(1.0)
     return native.MCMC(
         WINS6W if weighted else WINS6,
-        TIES6W if weighted else TIES6,
+        DRAWS6W if weighted else DRAWS6,
         [],
         list(partition),
         False,
@@ -286,20 +286,20 @@ def test_fast_group_score_shift_matches_full_recompute():
     rng = np.random.default_rng(3)
     n = 30
     wins = [dict() for _ in range(n)]
-    ties = [dict() for _ in range(n)]
+    draws = [dict() for _ in range(n)]
     for _ in range(90):
         i, j = rng.integers(n, size=2)
         if i == j:
             continue
         i, j = int(i), int(j)
-        if rng.random() < 0.2:  # ties are listed in both directions
-            ties[i][j] = ties[i].get(j, 0.0) + 1.0
-            ties[j][i] = ties[j].get(i, 0.0) + 1.0
+        if rng.random() < 0.2:  # draws are listed in both directions
+            draws[i][j] = draws[i].get(j, 0.0) + 1.0
+            draws[j][i] = draws[j].get(i, 0.0) + 1.0
         else:
             wins[i][j] = wins[i].get(j, 0.0) + 1.0
     st = native.MCMC(
         wins,
-        ties,
+        draws,
         [],
         [i % 4 for i in range(n)],
         False,

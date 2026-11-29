@@ -31,18 +31,18 @@ def _parse_matrix_line(line: str) -> list[list[int]]:
     return [_parse_matrix_row(c) for c in cells]
 
 
-def _wins_ties_from_rows(win_rows: list[list[int]], tie_rows: list[list[int]]):
-    """Convert dense win/tie matrices to list-of-dicts format."""
+def _wins_draws_from_rows(win_rows: list[list[int]], draw_rows: list[list[int]]):
+    """Convert dense win/draw matrices to list-of-dicts format."""
     n = len(win_rows)
     wins = [{} for _ in range(n)]
-    ties = [{} for _ in range(n)]
+    draws = [{} for _ in range(n)]
     for i in range(n):
         for j in range(n):
             if win_rows[i][j]:
                 wins[i][j] = float(win_rows[i][j])
-            if tie_rows[i][j]:
-                ties[i][j] = float(tie_rows[i][j])
-    return wins, ties
+            if draw_rows[i][j]:
+                draws[i][j] = float(draw_rows[i][j])
+    return wins, draws
 
 
 def test_point_eval_entropy_components():
@@ -55,8 +55,8 @@ def test_point_eval_entropy_components():
     variations).  Regenerate with tests/mathematica/generate_fixtures.wls.
     Hnu, HsigmaI, HsigmaC are the half-Cauchy priors log(pi(w^2+x^2)/(2w)), w = 4.
     """
-    in_path = _DATA_IN / "wins_ties_3node_point_eval.csv"
-    out_path = _DATA_OUT / "wins_ties_3node_point_eval_components.csv"
+    in_path = _DATA_IN / "wins_draws_3node_point_eval.csv"
+    out_path = _DATA_OUT / "wins_draws_3node_point_eval_components.csv"
 
     lines = in_path.read_text().splitlines()
     # Input file: two brace-lines (all rows of Awins, then all rows of Aties),
@@ -65,8 +65,8 @@ def test_point_eval_entropy_components():
     scalar_lines = [ln for ln in lines if ln and "{" not in ln]
 
     win_rows = _parse_matrix_line(brace_lines[0])
-    tie_rows = _parse_matrix_line(brace_lines[1])
-    wins, ties = _wins_ties_from_rows(win_rows, tie_rows)
+    draw_rows = _parse_matrix_line(brace_lines[1])
+    wins, draws = _wins_draws_from_rows(win_rows, draw_rows)
 
     partition = [int(x) - 1 for x in scalar_lines[0].split(",")]
     scores = [float(x) for x in scalar_lines[1].split(",")]
@@ -78,7 +78,7 @@ def test_point_eval_entropy_components():
 
     state = native.MCMC(
         wins,
-        ties,
+        draws,
         [],
         partition,
         True,
@@ -98,7 +98,7 @@ def test_point_eval_entropy_components():
         sigma_c,
         True,  # group_depth σC
         nu,
-        True,  # ties_parameter ν
+        True,  # draws_parameter ν
         0,
         rho_in,  # density_in
         rho_out,  # density_out
@@ -192,27 +192,27 @@ def test_planted_partition_q_is_not_always_one():
     assert mean_q > 1.0, f"planted_partition collapsed to q=1 (mean_q={mean_q:.2f})"
 
 
-def _run_coincidence_native_wins_ties(
+def _run_coincidence_native_wins_draws(
     num_chains: int, burn: int, samples: int, sweeps: int, seed: int
 ) -> np.ndarray:
-    """Multi-chain MCMC for the wins+ties 3-node graph with Mathematica-matched fixed params.
+    """Multi-chain MCMC for the wins+draws 3-node graph with Mathematica-matched fixed params.
 
     This is the **coupled** model: scores {s[1], s[2], s[3]} are marginalized jointly
     with the partition, exactly as in the Mathematica NIntegrate (Out[271]).
 
-    Graph: wins 0→1, 0→2, 1→2; tie 0↔1.
+    Graph: wins 0→1, 0→2, 1→2; draw 0↔1.
     Fixed: variation params at concentration=1, σI=1, σC=2, ν=1.
     Free: partition, scores, density_in, density_out.
     """
     wins = [{1: 1.0, 2: 1.0}, {2: 1.0}, {}]
-    ties = [{1: 1.0}, {0: 1.0}, {}]
+    draws = [{1: 1.0}, {0: 1.0}, {}]
     n = 3
     vi = _c2v(1.0)
     acc = np.zeros((n, n))
     for chain in range(num_chains):
         state = native.MCMC(
             wins,
-            ties,
+            draws,
             [],
             list(range(n)),
             False,
@@ -250,7 +250,7 @@ def _run_coincidence_native_wins_ties(
 
 
 @pytest.mark.statistical
-def test_wins_ties_3node_coincidence():
+def test_wins_draws_3node_coincidence():
     """Coupled coincidence matrix against Mathematica NIntegrate — the primary coupled validation.
 
     The NIntegrate marginalizes over scores {s[1],s[2],s[3]} jointly with the partition b,
@@ -261,10 +261,10 @@ def test_wins_ties_3node_coincidence():
     Fixed: ν=1, σI=1, σC=2, concentration=1 (λIn=λOut=α=1); free: partition, scores, ρIn, ρOut.
     """
     expected = pd.read_csv(
-        _DATA_OUT / "wins_ties_3node_coincidence.csv",
+        _DATA_OUT / "wins_draws_3node_coincidence.csv",
         header=None,
     ).to_numpy(dtype=float)
-    coincidence = _run_coincidence_native_wins_ties(
+    coincidence = _run_coincidence_native_wins_draws(
         num_chains=64,
         burn=500,
         samples=500,
@@ -274,7 +274,7 @@ def test_wins_ties_3node_coincidence():
     max_abs_diff = np.max(np.abs(coincidence - expected))
     if max_abs_diff >= 0.05:
         # Retry with 2x chains and samples to reduce platform-specific variance
-        coincidence = _run_coincidence_native_wins_ties(
+        coincidence = _run_coincidence_native_wins_draws(
             num_chains=128,
             burn=500,
             samples=1000,
@@ -290,11 +290,11 @@ def _tempering_coincidence(seed, num_chains, num_samples, timeout):
 
     n = 3
     wins_adj = [{1: 1.0, 2: 1.0}, {2: 1.0}, {}]
-    ties_adj = [{1: 1.0}, {0: 1.0}, {}]
+    draws_adj = [{1: 1.0}, {0: 1.0}, {}]
     vi = _c2v(1.0)
     r = fit_backend(
         wins=wins_adj,
-        ties=ties_adj,
+        draws=draws_adj,
         initial_partition=list(range(n)),
         initial_scores=[0.0] * n,
         assortative=True,
@@ -303,7 +303,7 @@ def _tempering_coincidence(seed, num_chains, num_samples, timeout):
         variation_in=vi,
         variation_out=vi,
         degree_correction=vi,
-        ties_parameter=1.0,
+        draws_parameter=1.0,
         num_chains=num_chains,
         num_samples=num_samples,
         num_warmup=50,
@@ -328,7 +328,7 @@ def _tempering_coincidence(seed, num_chains, num_samples, timeout):
 def test_tempering_swap_uses_full_energy():
     """Parallel tempering swap criterion must use data terms only (H_A_G_b + H_Adir).
 
-    Graph: wins 0→1, 0→2, 1→2; tie 0↔1 (same as test_wins_ties_3node_coincidence).
+    Graph: wins 0→1, 0→2, 1→2; draw 0↔1 (same as test_wins_draws_3node_coincidence).
     Free: partition, scores, density_in, density_out.
 
     The CORRECT criterion is H_A_G_b + H_Adir_G_A_s_nu (data likelihood only).
@@ -337,7 +337,7 @@ def test_tempering_swap_uses_full_energy():
     Including H_s in the swap criterion causes systematic over-clustering (~0.06 bias).
     On first-pass failure the test retries with 4× more samples.
     """
-    expected = pd.read_csv(_DATA_OUT / "wins_ties_3node_coincidence.csv", header=None).to_numpy(
+    expected = pd.read_csv(_DATA_OUT / "wins_draws_3node_coincidence.csv", header=None).to_numpy(
         dtype=float
     )
 
@@ -374,14 +374,14 @@ def test_prior_q_uniform():
     """
     n = 8
     wins = [{(i + 1) % n: 1.0} for i in range(n)]  # ring so density_in != NaN
-    ties = [{} for _ in range(n)]
+    draws = [{} for _ in range(n)]
     vi = _c2v(1.0)
     expected_mean = (n + 1) / 2.0  # 4.5 for n=8
 
     def _make_state():
         return native.MCMC(
             wins,
-            ties,
+            draws,
             [],
             list(range(n)),
             False,

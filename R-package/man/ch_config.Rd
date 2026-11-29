@@ -15,7 +15,7 @@ ch_config(
   degree_correction = TRUE,
   individual_depth,
   group_depth,
-  ties_parameter,
+  draws_parameter,
   num_groups,
   group_attribute = NULL,
   hierarchy_attribute = NULL,
@@ -39,9 +39,9 @@ The default is the degree-corrected SBM, one density for all group pairs;
 the assortative presets give edges within and between groups separate
 densities.}
 
-\item{hierarchy_model}{\code{"bradley_terry"} (no draws: \code{ties_parameter} is fixed
-at 0, and a graph with neutral edges is an error) or \code{"bradley_terry_ties"}
-(draws as in Davidson 1970).  Left out: \code{"bradley_terry_ties"} if the graph
+\item{hierarchy_model}{\code{"bradley_terry"} (no draws: \code{draws_parameter} is fixed
+at 0, and a graph with neutral edges is an error) or \code{"bradley_terry_draws"}
+(draws as in Davidson 1970).  Left out: \code{"bradley_terry_draws"} if the graph
 has a neutral edge, else \code{"bradley_terry"}.}
 
 \item{interaction}{\code{"coupled"} (default): a score is its group's score plus an
@@ -68,7 +68,7 @@ group's score (sigma_I, > 0); \code{NULL} or left out infers it.}
 \item{group_depth}{Fixed spread of the group scores (sigma_G, >= 0); \code{NULL} or
 left out infers it (it is fixed at 0 by \code{interaction = "independent"}).}
 
-\item{ties_parameter}{Fixed draw propensity nu (>= 0); \code{NULL} or left out
+\item{draws_parameter}{Fixed draw propensity nu (>= 0); \code{NULL} or left out
 infers it (it is fixed at 0 by \code{hierarchy_model = "bradley_terry"}).}
 
 \item{num_groups}{Fixed number of groups; \code{NULL} or left out infers it.}

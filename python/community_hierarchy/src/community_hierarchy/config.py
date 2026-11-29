@@ -24,7 +24,7 @@ _GROUPS_MODELS = (
 )
 
 
-_HIERARCHY_MODELS = ("bradley_terry", "bradley_terry_ties")
+_HIERARCHY_MODELS = ("bradley_terry", "bradley_terry_draws")
 
 
 _INTERACTIONS = ("coupled", "independent")
@@ -38,7 +38,7 @@ _MODEL_SETTINGS = (
     "variation_out",
     "individual_depth",
     "group_depth",
-    "ties_parameter",
+    "draws_parameter",
     "num_groups",
 )
 
@@ -79,7 +79,7 @@ def _check_model(config: "Config") -> None:
             raise ValueError(f"{name} must be in [0, 1] or None (infer), got {x!r}.")
         if name == "individual_depth" and not x > 0.0:
             raise ValueError(f"individual_depth must be positive, got {x!r}.")
-        if name in ("group_depth", "ties_parameter") and not x >= 0.0:
+        if name in ("group_depth", "draws_parameter") and not x >= 0.0:
             raise ValueError(f"{name} must be non-negative, got {x!r}.")
         if name == "num_groups" and not (x >= 1 and x == int(x)):
             raise ValueError(f"num_groups must be a positive integer or None (infer), got {x!r}.")
@@ -87,11 +87,11 @@ def _check_model(config: "Config") -> None:
     def nonzero(x):  # given, and not 0 (None, "infer", counts as nonzero)
         return x is not _UNSET and not (x is not None and float(x) == 0.0)
 
-    if config.hierarchy_model == "bradley_terry" and nonzero(config.ties_parameter):
+    if config.hierarchy_model == "bradley_terry" and nonzero(config.draws_parameter):
         raise ValueError(
-            f"hierarchy_model='bradley_terry' fixes ties_parameter at 0, but "
-            f"ties_parameter={config.ties_parameter!r} was given. Use "
-            "hierarchy_model='bradley_terry_ties' to model draws."
+            f"hierarchy_model='bradley_terry' fixes draws_parameter at 0, but "
+            f"draws_parameter={config.draws_parameter!r} was given. Use "
+            "hierarchy_model='bradley_terry_draws' to model draws."
         )
     if config.interaction == "independent" and nonzero(config.group_depth):
         raise ValueError(
@@ -106,19 +106,19 @@ def _check_model_for_graph(config: "Config", has_neutral: bool, num_nodes: int) 
     if (
         config.hierarchy_model is _UNSET
         and not has_neutral
-        and config.ties_parameter is not _UNSET
-        and not (config.ties_parameter is not None and float(config.ties_parameter) == 0.0)
+        and config.draws_parameter is not _UNSET
+        and not (config.draws_parameter is not None and float(config.draws_parameter) == 0.0)
     ):
         raise ValueError(
-            f"ties_parameter={config.ties_parameter!r} was given, but G has no neutral "
+            f"draws_parameter={config.draws_parameter!r} was given, but G has no neutral "
             "edges, so hierarchy_model resolves to 'bradley_terry', which fixes "
-            "ties_parameter at 0. Pass hierarchy_model='bradley_terry_ties' to fit a draw "
+            "draws_parameter at 0. Pass hierarchy_model='bradley_terry_draws' to fit a draw "
             "rate anyway."
         )
     if config.hierarchy_model == "bradley_terry" and has_neutral:
         raise ValueError(
             "hierarchy_model='bradley_terry' has no draws, but G has neutral edges. Use "
-            "hierarchy_model='bradley_terry_ties' (the default when G has neutral edges), "
+            "hierarchy_model='bradley_terry_draws' (the default when G has neutral edges), "
             "or remove the neutral edges."
         )
     k = config.num_groups
@@ -154,11 +154,11 @@ class Config:
         for all group pairs.  The assortative presets (``*_ASBM``,
         ``planted_partition``) give edges within and between groups separate
         densities.
-    hierarchy_model : {"bradley_terry", "bradley_terry_ties"}, optional
-        ``"bradley_terry"`` fixes ``ties_parameter`` at 0 (no draws; neutral
+    hierarchy_model : {"bradley_terry", "bradley_terry_draws"}, optional
+        ``"bradley_terry"`` fixes ``draws_parameter`` at 0 (no draws; neutral
         edges are not used for the hierarchy, but still count in the community
-        structure).  ``"bradley_terry_ties"``
-        models draws.  Unset: ``"bradley_terry_ties"`` if the graph has a
+        structure).  ``"bradley_terry_draws"``
+        models draws.  Unset: ``"bradley_terry_draws"`` if the graph has a
         ``type="neutral"`` edge, else ``"bradley_terry"``.
     interaction : {"coupled", "independent"}
         ``"coupled"`` (default): scores are group mean plus individual
@@ -187,7 +187,7 @@ class Config:
         Spread of the group mean scores (sigma_G).  None or unset: inferred
         (fixed at 0 by ``interaction="independent"``; giving any other value
         together with ``"independent"`` raises ``ValueError``).
-    ties_parameter : float >= 0 or None, optional
+    draws_parameter : float >= 0 or None, optional
         Draw propensity nu: a draw between i and j has weight
         ``nu * exp((s_i + s_j) / 2)`` against ``exp(s_i)`` and ``exp(s_j)``
         for the two wins.  None or unset: inferred (fixed at 0 by
@@ -220,7 +220,7 @@ class Config:
     ValueError
         On an unknown preset name, an invalid value, or an explicit value
         that the chosen preset would override (see ``group_depth`` and
-        ``ties_parameter``).
+        ``draws_parameter``).
     """
 
     groups_model: str = "traditional_SBM"
@@ -233,7 +233,7 @@ class Config:
     degree_correction: bool = True
     individual_depth: object = _UNSET  # float | None | _UNSET
     group_depth: object = _UNSET  # float | None | _UNSET
-    ties_parameter: object = _UNSET  # float | None | _UNSET
+    draws_parameter: object = _UNSET  # float | None | _UNSET
     num_groups: object = _UNSET  # int | None | _UNSET
     group_attribute: Optional[str] = None
     hierarchy_attribute: Optional[str] = None

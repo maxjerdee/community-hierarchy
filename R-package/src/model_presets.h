@@ -20,7 +20,7 @@ struct ModelChoice {
     int assortative = -1;          // -1 = unset (from groups_model), 0 or 1
     bool degree_correction = true;
     // Explicit settings of variation_in, variation_out, individual_depth,
-    // group_depth, ties_parameter and num_groups.  A missing key is unset (the
+    // group_depth, draws_parameter and num_groups.  A missing key is unset (the
     // preset decides); a key with no value means "infer".
     std::map<std::string, std::optional<double>> given;
 };
@@ -30,12 +30,12 @@ struct ResolvedModel {
     bool assortative = true;
     std::optional<double> variation_in, variation_out;  // nullopt = inferred
     double degree_correction = 0.5;                     // variation of the degree prior
-    std::optional<double> individual_depth, group_depth, ties_parameter;
+    std::optional<double> individual_depth, group_depth, draws_parameter;
     std::optional<int> num_groups;
 };
 
 // has_neutral: whether the graph has neutral edges (draws), which decides an unset
-// hierarchy_model ("bradley_terry_ties" if so, else "bradley_terry").
+// hierarchy_model ("bradley_terry_draws" if so, else "bradley_terry").
 //
 //   groups_model         mixing_variation   assortative
 //   traditional_SBM      simple             false   (the default)
@@ -52,7 +52,7 @@ struct ResolvedModel {
 //   external             0 / 0.5
 //
 // Explicit values take precedence over both tables, except that hierarchy_model
-// "bradley_terry" fixes ties_parameter at 0 and interaction "independent" fixes
+// "bradley_terry" fixes draws_parameter at 0 and interaction "independent" fixes
 // group_depth at 0.  degree_correction true is the variation 0.5 (Dirichlet
 // concentration 1: uniform over degree sequences).  Throws std::invalid_argument
 // for an unknown preset name.

@@ -67,7 +67,7 @@ const std::vector<SampleField>& sample_fields() {
         CH_SAMPLE_FIELD(degree_correction, Double),
         CH_SAMPLE_FIELD(individual_depth, Double),
         CH_SAMPLE_FIELD(group_depth, Double),
-        CH_SAMPLE_FIELD(ties_parameter, Double),
+        CH_SAMPLE_FIELD(draws_parameter, Double),
         CH_SAMPLE_FIELD(H_A_b, Double),
         CH_SAMPLE_FIELD(H_b, Double),
         CH_SAMPLE_FIELD(H_M, Double),
@@ -576,28 +576,28 @@ std::vector<double> FitResult::score_stds() const {
 
 // Posterior-predictive outcome probabilities of one new interaction between
 // node_a and node_b, averaged over the samples, under the direction model of
-// calculate_H_Adir_G_A_s_nu (Davidson's Bradley-Terry with ties, pi = exp(s)):
-//   ties_allowed: {P(a beats b), P(tie), P(b beats a)} with each sample's nu;
+// calculate_H_Adir_G_A_s_nu (Davidson's Bradley-Terry with draws, pi = exp(s)):
+//   draws_allowed: {P(a beats b), P(draw), P(b beats a)} with each sample's nu;
 //   otherwise:    {P(a beats b), P(b beats a)}, plain Bradley-Terry (nu = 0).
 std::vector<double> FitResult::direction_probabilities(int node_a, int node_b,
-                                                       bool ties_allowed) const {
+                                                       bool draws_allowed) const {
     if (node_a < 0 || node_a >= num_nodes_ || node_b < 0 || node_b >= num_nodes_)
         throw std::out_of_range("direction_probabilities: node index out of range [0, " +
                                 std::to_string(num_nodes_) + ")");
     int ns = static_cast<int>(samples_.size());
     if (ns == 0)
-        return ties_allowed ? std::vector<double>{0.0, 0.0, 0.0} : std::vector<double>{0.0, 0.0};
-    double sum_a = 0.0, sum_tie = 0.0, sum_b = 0.0;
+        return draws_allowed ? std::vector<double>{0.0, 0.0, 0.0} : std::vector<double>{0.0, 0.0};
+    double sum_a = 0.0, sum_draw = 0.0, sum_b = 0.0;
     for (const auto& s : samples_) {
         const double sa = s.scores[node_a], sb = s.scores[node_b];
         const double log_nu =
-            ties_allowed ? std::log(s.ties_parameter) : -std::numeric_limits<double>::infinity();
+            draws_allowed ? std::log(s.draws_parameter) : -std::numeric_limits<double>::infinity();
         const double log_z = davidson_log_z(sa, sb, log_nu);
         sum_a += std::exp(sa - log_z);
-        sum_tie += std::exp(davidson_log_tie(sa, sb, log_nu) - log_z);
+        sum_draw += std::exp(davidson_log_draw(sa, sb, log_nu) - log_z);
         sum_b += std::exp(sb - log_z);
     }
-    if (ties_allowed) return {sum_a / ns, sum_tie / ns, sum_b / ns};
+    if (draws_allowed) return {sum_a / ns, sum_draw / ns, sum_b / ns};
     return {sum_a / ns, sum_b / ns};
 }
 
@@ -611,7 +611,7 @@ const std::vector<NetworkParameter>& network_parameters() {
         {"degree_correction", [](const SampleState& s) { return s.degree_correction; }},
         {"individual_depth", [](const SampleState& s) { return s.individual_depth; }},
         {"group_depth", [](const SampleState& s) { return s.group_depth; }},
-        {"ties_parameter", [](const SampleState& s) { return s.ties_parameter; }},
+        {"draws_parameter", [](const SampleState& s) { return s.draws_parameter; }},
         {"sigma_T", [](const SampleState& s) { return sigma_T(s); }},
         {"ICC", [](const SampleState& s) { return icc(s); }},
     };

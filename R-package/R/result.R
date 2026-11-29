@@ -26,7 +26,7 @@ groups_r <- function(g) as.integer(g) + 1L
 #' @return A data frame with columns `parameter`, `mean`, `std`, `hdi_lo` and
 #'   `hdi_hi`, one row for each of `num_groups`, `density_in`, `density_out`,
 #'   `variation_in`, `variation_out`, `degree_correction`, `individual_depth`
-#'   (sigma_I), `group_depth` (sigma_G), `ties_parameter` (nu), `sigma_T` =
+#'   (sigma_I), `group_depth` (sigma_G), `draws_parameter` (nu), `sigma_T` =
 #'   sqrt(sigma_G^2 + sigma_I^2) and `ICC` = sigma_G^2 / sigma_T^2, the share of
 #'   the variance in scores that the groups explain.  The interval is the
 #'   shortest one holding `floor(prob * n_samples)` samples.
@@ -149,30 +149,30 @@ coincidence_matrix <- function(fit) {
 #'
 #' @inheritParams network_properties
 #' @param a,b Two nodes, as named in `G`.
-#' @param ties_allowed `TRUE` (default): include a draw, with the sampled
-#'   `ties_parameter`.  `FALSE`: plain Bradley-Terry, given that the interaction
+#' @param draws_allowed `TRUE` (default): include a draw, with the sampled
+#'   `draws_parameter`.  `FALSE`: plain Bradley-Terry, given that the interaction
 #'   is decided.
 #' @return A vector named by outcome: `a`, the probability that `a` beats `b`;
-#'   `tie`, a draw (only with `ties_allowed = TRUE`); `b`, that `b` beats `a`.
-#'   For example `c(Spain = 0.62, tie = 0.24, Morocco = 0.14)`.  The values sum
+#'   `draw`, a draw (only with `draws_allowed = TRUE`); `b`, that `b` beats `a`.
+#'   For example `c(Spain = 0.62, draw = 0.24, Morocco = 0.14)`.  The values sum
 #'   to 1.  "Beats" is the win of the model, so with `source_high_rank = FALSE`
 #'   (for example citations) the `a` entry is the probability of an edge from
 #'   `b` to `a`.
 #' @export
-direction_probabilities <- function(fit, a, b, ties_allowed = TRUE) {
+direction_probabilities <- function(fit, a, b, draws_allowed = TRUE) {
   check_fit(fit)
   idx <- match(as.character(c(a, b)), as.character(fit$nodes))
   if (length(idx) != 2 || anyNA(idx)) stop("a and b must be nodes of the fitted graph.", call. = FALSE)
-  if (!is_flag(ties_allowed)) stop("ties_allowed must be TRUE or FALSE.", call. = FALSE)
+  if (!is_flag(draws_allowed)) stop("draws_allowed must be TRUE or FALSE.", call. = FALSE)
   if (idx[1] == idx[2]) stop("a and b are the same node.", call. = FALSE)
   names_ab <- as.character(fit$nodes[idx])
-  if (ties_allowed && "tie" %in% names_ab) {
-    stop("A node named \"tie\" clashes with the draw entry; pass ties_allowed = FALSE.",
+  if (draws_allowed && "draw" %in% names_ab) {
+    stop("A node named \"draw\" clashes with the draw entry; pass draws_allowed = FALSE.",
          call. = FALSE)
   }
   p <- .ch_direction_probabilities(native(fit), idx[1] - 1L,
-                                   idx[2] - 1L, ties_allowed)
-  stats::setNames(p, if (ties_allowed) c(names_ab[1], "tie", names_ab[2]) else names_ab)
+                                   idx[2] - 1L, draws_allowed)
+  stats::setNames(p, if (draws_allowed) c(names_ab[1], "draw", names_ab[2]) else names_ab)
 }
 
 #' Leave-one-out cross-validation of the edge directions
@@ -227,7 +227,7 @@ direction_loo <- function(fit, r_eff = 1) {
 #'   - `chain_id` (from 1) and `beta`, the inverse temperature of the replica;
 #'   - the parameters `num_groups`, `density_in`, `density_out`, `variation_in`,
 #'     `variation_out`, `degree_correction`, `individual_depth`, `group_depth`,
-#'     `ties_parameter`, and the derived `sigma_T` and `ICC`;
+#'     `draws_parameter`, and the derived `sigma_T` and `ICC`;
 #'   - the description-length terms in nats: `H_b` (partition prior), `H_M`,
 #'     `H_k`, `H_A_G_k_M_b`, `H_W` (`weighted_SBM` only, else 0), `H_A_G_b`
 #'     (undirected network given the partition), `H_A_b` = `H_A_G_b + H_b`,

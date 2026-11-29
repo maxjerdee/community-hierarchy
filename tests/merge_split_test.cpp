@@ -29,12 +29,12 @@ namespace {
 int failures = 0;
 
 MCMC build(const std::vector<std::unordered_map<int, double>>& wins,
-           const std::vector<std::unordered_map<int, double>>& ties, int N,
+           const std::vector<std::unordered_map<int, double>>& draws, int N,
            const std::vector<int>& partition, int q, int seed, double group_depth = 0.5) {
     std::vector<std::unordered_map<int, double>> gadj;
     std::vector<double> scores(N);
     for (int i = 0; i < N; ++i) scores[i] = (i - N / 2) / static_cast<double>(N);
-    return MCMC(wins, ties, gadj, partition, false, scores, /*scores_fixed=*/true, q, false, false,
+    return MCMC(wins, draws, gadj, partition, false, scores, /*scores_fixed=*/true, q, false, false,
                 0.5, true, 0.5, true, 0.0, true, 0.5, true, group_depth, true, 0.5, true, seed, 0.4,
                 0.4, false);
 }
@@ -56,14 +56,14 @@ void score_prior_check(bool enabled, int moves, const char* label, int sweeps = 
     const int N = 5;
     const double GD = 0.8;  // group_depth > 0: H_s depends on b
     MERGE_SPLIT_MOVES = moves;
-    std::vector<std::unordered_map<int, double>> wins(N), ties(N);  // NO data
+    std::vector<std::unordered_map<int, double>> wins(N), draws(N);  // NO data
     // exact: all set partitions (restricted growth strings), weight q! exp(-H_b - H_s)
     std::map<std::vector<int>, double> exact;
     std::vector<int> rgs(N, 0);
     double wsum = 0.0;
     std::function<void(int, int)> rec = [&](int i, int qmax) {
         if (i == N) {
-            MCMC st = build(wins, ties, N, rgs, qmax, 1, GD);
+            MCMC st = build(wins, draws, N, rgs, qmax, 1, GD);
             const double lw = std::lgamma(qmax + 1.0) - st.H_b - st.H_s_G_b_depths;
             exact[rgs] = lw;
             return;
@@ -94,7 +94,7 @@ void score_prior_check(bool enabled, int moves, const char* label, int sweeps = 
             for (int i = 0; i < N; ++i) part[i] = i;
             q = N;
         }
-        MCMC st = build(wins, ties, N, part, q, 5001 + c, GD);
+        MCMC st = build(wins, draws, N, part, q, 5001 + c, GD);
         for (int i = 0; i < sweeps / 10; ++i) st.MCMC_sweep(0.0, 1, enabled);
         for (int i = 0; i < sweeps; ++i) {
             st.MCMC_sweep(0.0, 1, enabled);
@@ -113,7 +113,7 @@ void score_prior_check(bool enabled, int moves, const char* label, int sweeps = 
 // ---- 2. beta=0 prior: P(q) must be uniform ----
 void prior_check(int N, bool enabled, int moves, const char* label, int sweeps = 60000) {
     MERGE_SPLIT_MOVES = moves;
-    std::vector<std::unordered_map<int, double>> wins(N), ties(N);  // NO data
+    std::vector<std::unordered_map<int, double>> wins(N), draws(N);  // NO data
     const int CH = 4;
     std::vector<std::vector<double>> frac(CH, std::vector<double>(N + 1, 0.0));
     for (int c = 0; c < CH; ++c) {
@@ -126,7 +126,7 @@ void prior_check(int N, bool enabled, int moves, const char* label, int sweeps =
             for (int i = 0; i < N; ++i) part[i] = i;
             q = N;
         }
-        MCMC st = build(wins, ties, N, part, q, 3001 + c, /*group_depth=*/0.0);
+        MCMC st = build(wins, draws, N, part, q, 3001 + c, /*group_depth=*/0.0);
         for (int i = 0; i < sweeps / 10; ++i) st.MCMC_sweep(0.0, 1, enabled);
         std::vector<double> cnt(N + 1, 0.0);
         for (int i = 0; i < sweeps; ++i) {
@@ -151,7 +151,7 @@ void prior_check(int N, bool enabled, int moves, const char* label, int sweeps =
 std::vector<double> coincidence(int N, bool enabled, int moves, int sweeps) {
     MERGE_SPLIT_MOVES = moves;
     std::mt19937 g(99);
-    std::vector<std::unordered_map<int, double>> wins(N), ties(N);
+    std::vector<std::unordered_map<int, double>> wins(N), draws(N);
     std::uniform_int_distribution<int> pick(0, N - 1);
     for (int i = 0; i < N; ++i) wins[i][(i + 1) % N] += 1.0;
     for (int e = 0; e < 3 * N; ++e) {
@@ -170,7 +170,7 @@ std::vector<double> coincidence(int N, bool enabled, int moves, int sweeps) {
             for (int i = 0; i < N; ++i) part[i] = i;
             q = N;
         }
-        MCMC st = build(wins, ties, N, part, q, 7001 + c);
+        MCMC st = build(wins, draws, N, part, q, 7001 + c);
         for (int i = 0; i < sweeps / 5; ++i) st.MCMC_sweep(1.0, 1, enabled);
         for (int i = 0; i < sweeps; ++i) {
             st.MCMC_sweep(1.0, 1, enabled);
@@ -190,10 +190,10 @@ int main() {
     // 1. bookkeeping integrity
     {
         const int N = 8;
-        std::vector<std::unordered_map<int, double>> wins(N), ties(N);
+        std::vector<std::unordered_map<int, double>> wins(N), draws(N);
         for (int i = 0; i < N; ++i) wins[i][(i + 1) % N] += 1.0;
         std::vector<int> part(N, 0);
-        MCMC st = build(wins, ties, N, part, 1, 12);
+        MCMC st = build(wins, draws, N, part, 1, 12);
         st.beta = 1.0;
         for (int i = 0; i < 4000; ++i) {
             if (i % 3 == 0)

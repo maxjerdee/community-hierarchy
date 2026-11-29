@@ -55,8 +55,9 @@
 #'   With the same seed, a fit is identical on every platform and to the
 #'   'Python' package's (version 0.6.0 or later; earlier versions made their
 #'   default start in 'Python').
-#' @param timeout Wall-clock limit in seconds.  When it expires, the fit stops and
-#'   returns the samples recorded so far, with a warning.
+#' @param timeout Wall-clock limit in seconds, or `NULL` (default) for no limit.
+#'   When it expires, the fit stops and returns the samples recorded so far, with
+#'   a warning.  Interrupting (Esc or Ctrl-C) stops a fit at any time.
 #' @param show_progress Print progress to the console.
 #'
 #' @return An object of class `ch_fit`.  See [network_properties()],
@@ -79,7 +80,7 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
                    merge_split_enabled = TRUE, initial_partition = NULL,
                    initial_scores = NULL, initial_individual_depth = NULL,
                    initial_group_depth = NULL, num_groups_fixed = FALSE, seed = NULL,
-                   timeout = 60, show_progress = interactive()) {
+                   timeout = NULL, show_progress = interactive()) {
   if (!inherits(config, "ch_config")) stop("config must come from ch_config().", call. = FALSE)
   g <- as_directed_graph(G, vertices)
   n <- igraph::vcount(g)
@@ -101,7 +102,9 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
     num_tempering_chains = check_count(num_tempering_chains, "num_tempering_chains", 1)
   )
   if (!(is_number(beta) && beta >= 0)) stop("beta must be a number >= 0.", call. = FALSE)
-  if (!(is_number(timeout) && timeout > 0)) stop("timeout must be a positive number.", call. = FALSE)
+  if (!is.null(timeout) && !(is_number(timeout) && timeout > 0)) {
+    stop("timeout must be a positive number or NULL.", call. = FALSE)
+  }
   for (name in c("source_high_rank", "merge_split_enabled", "num_groups_fixed", "show_progress")) {
     if (!is_flag(get(name))) stop(name, " must be TRUE or FALSE.", call. = FALSE)
   }
@@ -160,11 +163,11 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
     num_groups_fixed = num_groups_fixed, weighted_SBM = config$weighted_SBM,
     weighted_proposals = config$weighted_proposals, beta = as.numeric(beta),
     merge_split_enabled = merge_split_enabled, seed = as.integer(seed),
-    timeout = as.numeric(timeout)))
+    timeout = if (is.null(timeout)) Inf else as.numeric(timeout)))
   opts <- opts[!vapply(opts, is.null, logical(1))]
   # C++ reads absent optional entries as NULL (inferred).
   for (name in c("variation_in", "variation_out", "individual_depth", "group_depth",
-                 "ties_parameter", "num_groups", "initial_individual_depth",
+                 "draws_parameter", "num_groups", "initial_individual_depth",
                  "initial_group_depth")) {
     if (!name %in% names(opts)) opts[name] <- list(NULL)
   }

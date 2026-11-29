@@ -118,7 +118,7 @@ def test_result_network_properties_df_agrees_with_draws():
         "degree_correction",
         "individual_depth",
         "group_depth",
-        "ties_parameter",
+        "draws_parameter",
         "sigma_T",
         "ICC",
     ):
@@ -354,15 +354,15 @@ def test_consensus_thinning_floor_and_ess():
     assert abs(ess - float(az.ess(x, method="bulk"))) <= 0.02 * float(az.ess(x, method="bulk")) + 1
 
 
-def test_direction_probabilities_ties_allowed(ranked_result):
-    p = ranked_result.direction_probabilities("A", "D", ties_allowed=True)
-    assert list(p) == ["A", "tie", "D"]
+def test_direction_probabilities_draws_allowed(ranked_result):
+    p = ranked_result.direction_probabilities("A", "D", draws_allowed=True)
+    assert list(p) == ["A", "draw", "D"]
     assert sum(p.values()) == pytest.approx(1.0)
     assert p["A"] > 0.5
 
 
-def test_direction_probabilities_no_ties(ranked_result):
-    p = ranked_result.direction_probabilities("A", "D", ties_allowed=False)
+def test_direction_probabilities_no_draws(ranked_result):
+    p = ranked_result.direction_probabilities("A", "D", draws_allowed=False)
     assert list(p) == ["A", "D"]
     assert sum(p.values()) == pytest.approx(1.0)
     assert p["A"] > 0.5
@@ -380,24 +380,24 @@ def test_direction_probabilities_agrees_with_samples(ranked_result):
     exp overflow on samples with large score magnitudes.
     """
     samp = ranked_result.to_frame()
-    for ties_allowed in (True, False):
-        p_cpp = ranked_result.direction_probabilities("A", "D", ties_allowed=ties_allowed)
+    for draws_allowed in (True, False):
+        p_cpp = ranked_result.direction_probabilities("A", "D", draws_allowed=draws_allowed)
         sa = samp["A_score"].values
         sd = samp["D_score"].values
         # Subtract per-sample max to match C++ overflow-safe computation
-        if ties_allowed:
-            nu = samp["ties_parameter"].values
+        if draws_allowed:
+            nu = samp["draws_parameter"].values
             shift = np.maximum(np.maximum(sa, sd), (sa + sd) / 2.0)
-            tie = nu * np.exp((sa + sd) / 2.0 - shift)
+            draw = nu * np.exp((sa + sd) / 2.0 - shift)
         else:
             shift = np.maximum(sa, sd)
-            tie = np.zeros(len(sa))
+            draw = np.zeros(len(sa))
         ea = np.exp(sa - shift)
         ed = np.exp(sd - shift)
-        Z = ea + ed + tie
+        Z = ea + ed + draw
         p_py = {"A": float((ea / Z).mean()), "D": float((ed / Z).mean())}
-        if ties_allowed:
-            p_py["tie"] = float((tie / Z).mean())
+        if draws_allowed:
+            p_py["draw"] = float((draw / Z).mean())
         for key in p_cpp:
             assert p_cpp[key] == pytest.approx(p_py[key], abs=1e-12)
 

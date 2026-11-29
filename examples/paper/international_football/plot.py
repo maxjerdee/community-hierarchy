@@ -2,11 +2,10 @@
 
 Reads:    results/scores_coupled.csv  [+ results/scores_independent.csv for --diffs]
           data/football.gml
-          (the *_quick.csv files with --quick, writing figures/*_quick)
 Outputs:  figures/football_scores.{png,pdf}  scores by group
           figures/football_diffs.{png,pdf}   coupled vs independent scores  (--diffs)
 Run with:
-    python plot.py [--diffs] [--quick]
+    python plot.py [--diffs]
 
 Each group has its own colour; the strongest nation of each is named.
 """
@@ -26,9 +25,7 @@ import matplotlib.patheffects as pe
 
 HERE = Path(__file__).parent
 DATA = HERE / "data"
-QUICK = "--quick" in sys.argv  # results of fit.py's QUICK settings
 RESULTS = HERE / "results"
-SUFFIX = "_quick" if QUICK else ""  # file-name suffix of results and figures
 FIGURES = HERE / "figures"
 FIGURES.mkdir(exist_ok=True)
 
@@ -79,7 +76,7 @@ def load_scores(path):
     return d
 
 
-df = load_scores(RESULTS / f"scores_coupled{SUFFIX}.csv")
+df = load_scores(RESULTS / f"scores_coupled.csv")
 
 # one colour per group, in order of mean score (shared by both figures)
 _order = df.groupby("group")["mean"].mean().sort_values().index
@@ -133,7 +130,7 @@ ax.legend(
     handletextpad=0.4,
 )
 for _ext in ("png", "pdf"):
-    out = FIGURES / f"football_scores{SUFFIX}.{_ext}"
+    out = FIGURES / f"football_scores.{_ext}"
     fig.savefig(out, dpi=300, bbox_inches="tight", pad_inches=0.02)
     print(f"Saved {out}")
 plt.close(fig)
@@ -142,7 +139,7 @@ plt.close(fig)
 
 if "--diffs" in sys.argv:
     na = df.copy().rename(columns={"mean": "score_na", "std": "std_na"})
-    ind = load_scores(RESULTS / f"scores_independent{SUFFIX}.csv")
+    ind = load_scores(RESULTS / f"scores_independent.csv")
     ind = ind.rename(columns={"mean": "score_ind", "std": "std_ind"})
 
     merged = na.merge(ind[["nation", "score_ind", "std_ind"]], on="nation")
@@ -276,7 +273,7 @@ if "--diffs" in sys.argv:
     fig2.subplots_adjust(left=0.16, right=0.97, bottom=0.13, top=0.96)
 
     for _ext in ("png", "pdf"):
-        out2 = FIGURES / f"football_diffs{SUFFIX}.{_ext}"
+        out2 = FIGURES / f"football_diffs.{_ext}"
         fig2.savefig(out2, dpi=300, bbox_inches="tight", pad_inches=0.02)
         print(f"Saved {out2}")
     plt.close(fig2)

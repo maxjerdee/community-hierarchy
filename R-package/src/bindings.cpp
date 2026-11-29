@@ -125,7 +125,7 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
                            as<std::vector<double>>(weight), source_high_rank);
     FitParams p;
     p.wins = edges.wins;
-    p.ties = edges.ties;
+    p.draws = edges.draws;
     if (two_layer)
         p.group_adj =
             build_group_layer(n, as<std::vector<int>>(group_a), as<std::vector<int>>(group_b),
@@ -143,7 +143,7 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
     p.individual_depth_init = opt_double(opts, "initial_individual_depth");
     p.group_depth = opt_double(opts, "group_depth");
     p.group_depth_init = opt_double(opts, "initial_group_depth");
-    p.ties_parameter = opt_double(opts, "ties_parameter");
+    p.draws_parameter = opt_double(opts, "draws_parameter");
     p.num_groups = opt_int(opts, "num_groups");
     p.num_groups_fixed = as<bool>(opts["num_groups_fixed"]);
     p.weighted_SBM = as<bool>(opts["weighted_SBM"]);
@@ -279,8 +279,8 @@ NumericMatrix ch_coincidence_matrix(XPtr<FitResult> res) {
 }
 
 // [[Rcpp::export(.ch_direction_probabilities)]]
-NumericVector ch_direction_probabilities(XPtr<FitResult> res, int a, int b, bool ties_allowed) {
-    return wrap(res->direction_probabilities(a, b, ties_allowed));
+NumericVector ch_direction_probabilities(XPtr<FitResult> res, int a, int b, bool draws_allowed) {
+    return wrap(res->direction_probabilities(a, b, draws_allowed));
 }
 
 // [[Rcpp::export(.ch_direction_loo)]]
@@ -357,7 +357,7 @@ List ch_resolve_model(std::string groups_model, std::string hierarchy_model,
         _["variation_in"] = opt(r.variation_in), _["variation_out"] = opt(r.variation_out),
         _["degree_correction"] = r.degree_correction,
         _["individual_depth"] = opt(r.individual_depth), _["group_depth"] = opt(r.group_depth),
-        _["ties_parameter"] = opt(r.ties_parameter),
+        _["draws_parameter"] = opt(r.draws_parameter),
         _["num_groups"] = r.num_groups ? wrap(*r.num_groups) : R_NilValue);
     return out;
 }

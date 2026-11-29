@@ -24,14 +24,14 @@ const double VARIATION_OUT_STEP_SIZE = PARAMETER_PROPOSAL_STEP_SIZE;
 const double DEGREE_CORRECTION_STEP_SIZE = PARAMETER_PROPOSAL_STEP_SIZE;
 const double INDIVIDUAL_DEPTH_STEP_SIZE = PARAMETER_PROPOSAL_STEP_SIZE;
 const double GROUP_DEPTH_STEP_SIZE = PARAMETER_PROPOSAL_STEP_SIZE;
-const double TIES_PARAMETER_STEP_SIZE = PARAMETER_PROPOSAL_STEP_SIZE;
+const double DRAWS_PARAMETER_STEP_SIZE = PARAMETER_PROPOSAL_STEP_SIZE;
 const double GROUP_SCORE_STEP_SIZE =
     0.1;  // INITIAL RW step (scaled-score units) for the group-score shift; adapted in burn-in
 
 // ---- step-size adaptation (burn-in only; frozen for sampling) ----
 // Robbins-Monro on log step: log s += gamma_t (accepted - target),
 // gamma_t = ADAPT_GAIN / (1 + t / ADAPT_T0)^ADAPT_KAPPA.  Applied to every
-// continuous move: scores, group-score shifts, both kernels of each depth, ties,
+// continuous move: scores, group-score shifts, both kernels of each depth, draws,
 // densities, variations and degree correction (each with its own step).  Adapting only during burn-in leaves the sampling kernel fixed, so the
 // chain stays exactly invariant.  Target 0.44 is the optimal one-dimensional
 // random-walk rate (Roberts & Rosenthal 2001); the gain schedule is ad hoc.
@@ -41,7 +41,7 @@ const double ADAPT_T0 = 20.0;
 const double ADAPT_KAPPA = 0.6;
 const double ADAPT_MIN_STEP = 1e-5;
 const double ADAPT_MAX_STEP_CDF =
-    0.5;  // CDF-space steps (scores, depths, ties, densities, variations)
+    0.5;  // CDF-space steps (scores, depths, draws, densities, variations)
 const double ADAPT_MAX_STEP_GROUP_SCORE = 10.0;
 const double SCORE_STEP_SIZE = 0.01;  // INITIAL CDF-space step of single-node score moves
 
@@ -82,7 +82,7 @@ const double BLOCK_SITE_EPS = 0.5;
 const double BLOCK_NEW_GROUP_PROB = 0.01;
 
 const double DEPTH_PRIOR_WIDTH =
-    4.0;  // scale of the half-Cauchy prior on individual_depth, group_depth and ties_parameter
+    4.0;  // scale of the half-Cauchy prior on individual_depth, group_depth and draws_parameter
 
 // One generator PER THREAD.  fit() runs each chain on its own std::async thread,
 // and MCMC constructors call rng.seed(seed).  With a single shared

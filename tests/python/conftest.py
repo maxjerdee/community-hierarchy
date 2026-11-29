@@ -22,7 +22,7 @@ def small_result():
 def ranked_result():
     G = _ranked_graph()
     return fit(
-        Config(hierarchy_model="bradley_terry_ties"),
+        Config(hierarchy_model="bradley_terry_draws"),
         G,
         num_chains=2,
         num_samples=100,

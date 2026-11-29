@@ -1,7 +1,6 @@
 # The model
 
-`community_hierarchy` fits a joint model of community structure and ranking in a
-directed network, and measures how far the ranking is explained by the communities.
+`community_hierarchy` implements the model of Jerdee, Bruch, Newman (arxiv link), which jointly models communities, hierarchy, and their link in an observed network
 
 ## What is inferred
 
@@ -13,7 +12,7 @@ Every node $i$ belongs to a group $b_i$ and has a score $s_i$ (its rank or stren
   - The number of groups is inferred.
 - **Hierarchy.**
   - Each interaction between $i$ and $j$ is decided in favour of $i$ with the Bradley–Terry probability $e^{s_i} / (e^{s_i} + e^{s_j})$.
-  - With ties allowed (`hierarchy_model="bradley_terry_ties"`, chosen automatically when the network has neutral edges), the interaction is drawn with probability proportional to $\nu\, e^{(s_i + s_j)/2}$ (Davidson 1970).
+  - With draws allowed (`hierarchy_model="bradley_terry_draws"`, chosen automatically when the network has neutral edges), the interaction is drawn with probability proportional to $\nu\, e^{(s_i + s_j)/2}$ (Davidson 1970).
 - **Coupling.** In the coupled model (`interaction="coupled"`, the default), a node's score is its group's score plus an individual deviation,
 
   $$s_i = c_{b_i} + \epsilon_i, \qquad c_r \sim N(0, \sigma_G^2/2), \quad \epsilon_i \sim N(0, \sigma_I^2/2).$$
@@ -28,7 +27,7 @@ The summaries reported for a fit are:
 | $\sigma_G$ | `group_depth` | spread of group scores |
 | $\sigma_T = \sqrt{\sigma_I^2 + \sigma_G^2}$ | `sigma_T` | total depth of the hierarchy |
 | $\text{ICC} = \sigma_G^2 / \sigma_T^2$ | `ICC` | fraction of the variance in scores attributable to the groups |
-| $\nu$ | `ties_parameter` | propensity for ties |
+| $\nu$ | `draws_parameter` | propensity for draws |
 | $q$ | `num_groups` | number of groups |
 
 Because the score difference of two randomly chosen nodes has variance $\sigma_T^2$, a
@@ -52,7 +51,7 @@ Any of them can be fixed through {class}`~community_hierarchy.Config`.
 - **Neutral edges.** An edge with `type="neutral"` is a draw (a tie, or a reciprocated nomination); its direction is ignored.
   - `hierarchy_model="bradley_terry"` has no draws, so it raises a ValueError on a graph with neutral edges.
   - If any edge has a `type`, every edge must have one, either `"dominant"` or `"neutral"`.
-  - Draws count towards the community structure as well as towards the tie rate.
+  - Draws count towards the community structure as well as towards the draw rate.
 - **Self-loops** are not allowed: a node cannot interact with itself.
 - **Node order.** Every array in a {class}`~community_hierarchy.Result`, and every node table, follows the order of `G.nodes()`.
 
@@ -90,7 +89,7 @@ It then sorts nodes into groups by degree, and so by status, which inflates the 
   - The weights between two groups are uniform on the simplex of their total (Peixoto 2018).
   - The totals of the group pairs joined by an edge are uniform on the simplex of the overall weight.
   - As a result, the inferred groups do not depend on the unit in which the weights are measured.
-- **Use it** for weights such as citation counts, or association indices such as the simple ratio index, when you want communities from the pattern of strong and weak ties.
+- **Use it** for weights such as citation counts, or association indices such as the simple ratio index, when you want communities from the pattern of strong and weak draws.
 - **Weights** must be finite and positive.
 
 ### Two-layer networks
@@ -128,4 +127,4 @@ It then sorts nodes into groups by degree, and so by status, which inflates the 
 - **Network-level parameters.** {meth}`~community_hierarchy.Result.network_properties_df` gives the posterior mean, standard deviation and highest-density interval of each one, including `ICC` and `sigma_T`.
 - **Node-level summaries.** {meth}`~community_hierarchy.Result.node_properties_df` gives each node's posterior mean score, its standard deviation and its consensus group.
 - **Consensus partition.** The point estimate of the partition is the maximum-overlap consensus (Peixoto 2021): the partition that agrees with the most labels across samples after optimal relabelling.
-- **Predictions.** {meth}`~community_hierarchy.Result.direction_probabilities` gives the posterior predictive probability that one node beats another, or that they tie.
+- **Predictions.** {meth}`~community_hierarchy.Result.direction_probabilities` gives the posterior predictive probability that one node beats another, or that they draw.

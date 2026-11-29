@@ -12,7 +12,7 @@ using AdjacencyList = std::vector<std::unordered_map<int, double>>;
 
 // Greedy modularity partition (Clauset, Newman and Moore 2004, PRE 70:066111) of the
 // undirected simple network underlying the interactions: the union of the edges of
-// `wins` (directed, adj[i][j]) and `ties` (undirected), or of `group_adj` when it
+// `wins` (directed, adj[i][j]) and `draws` (undirected), or of `group_adj` when it
 // is non-empty (two-layer mode).  Weights and multiplicities are ignored.
 //
 // Communities start as single nodes; the pair with the largest modularity gain is
@@ -27,7 +27,7 @@ using AdjacencyList = std::vector<std::unordered_map<int, double>>;
 //
 // Labels 0..K-1 number the communities by size, largest first (ties: the community
 // with the smaller first node); merged satellites keep their target's label.
-std::vector<int> greedy_modularity_partition(const AdjacencyList& wins, const AdjacencyList& ties,
+std::vector<int> greedy_modularity_partition(const AdjacencyList& wins, const AdjacencyList& draws,
                                              const AdjacencyList& group_adj,
                                              std::optional<int> num_groups);
 

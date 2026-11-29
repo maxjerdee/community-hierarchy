@@ -9,40 +9,37 @@ Each folder has the same layout:
 | File | What it does |
 |---|---|
 | `data/` | the network, as GML |
-| `fit.py` | minimal: loads the network, fits the model, writes `results/` |
-| `results/` | `*.csv`: the output of `fit.py` with its `REPRODUCE` settings (committed, so the plots run without refitting); `*_quick.csv`: with its default `QUICK` settings (not committed) |
-| `figures/` | the output of `plot.py` (`*_quick` with `--quick`) |
-| `plot.py` | the full figure code: reads `results/` (the `_quick` files with `--quick`), writes `figures/` |
+| `fit.py` | loads the network, fits the model with the paper's settings, writes `results/` |
+| `results/` | the output of `fit.py` (committed, so the plots run without refitting) |
+| `plot.py` | the figure code: reads `results/`, writes `figures/` |
+| `figures/` | the output of `plot.py` |
 
 ```bash
-pip install community-hierarchy arviz   # arviz for the football cross-validation
+pip install community-hierarchy
 cd international_football
-python fit.py                    # quick look, under a minute (see below): results/*_quick.csv
-python plot.py --diffs           # the committed full run: figures/football_scores.png, football_diffs.png
-python plot.py --diffs --quick   # your quick run: figures/*_quick.png
-python predict.py                # predictions: 2026 knockouts vs the market, and cross-validation
+python fit.py            # about 10 minutes: results/
+python plot.py --diffs   # figures/football_scores.png, football_diffs.png
+python predict.py        # predictions: 2026 knockouts vs the market, and cross-validation
 cd ../journal_citations
-python fit.py            # quick look, about a minute: results/*_quick.csv
-python plot.py           # figures/journal_scores.png (add --quick for your run)
+python fit.py            # about 35 minutes: results/
+python plot.py           # figures/journal_scores.png
 ```
 
-Each `fit.py` has two settings. The active one, `QUICK`, runs in about a
-minute: enough to explore the results, but too short for the group structure to
-settle. Its fixed seed makes a run repeatable, but its groups and numbers differ
-from the paper's. The
-commented `REPRODUCE` block is the run behind the committed `results/*.csv`
-and the paper's figures; uncomment it (and comment out `QUICK`) to regenerate
-them:
+Each `fit.py` holds the settings behind the committed results and the paper's
+figures:
 
-- football: 4 chains, 1,000 burn-in samples and 5,000 recorded samples, 10
-  sweeps per sample, seed 1 (about 5 minutes per model);
+- football: 4 chains, 1,000 warm-up and 5,000 recorded samples, 10 sweeps per
+  sample, seed 1 (about 5 minutes per model);
 - journals: the same, with each chain run at 8 temperatures (parallel
   tempering), seed 1 (about 35 minutes). The weighted network mixes slowly
   between competing partitions without tempering.
 
-Times are for a 16-core desktop, with the four chains running in parallel.
-Label positions in `plot.py` are tuned to the committed fit; a different seed
-can need small adjustments.
+Times are for a 16-core desktop, with the four chains running in parallel. For a
+fit in under a minute with the default settings, see the
+[international football](../international_football/example.py) and
+[journal citations](../journal_citations/example.py) examples. Label positions
+in `plot.py` are tuned to the committed fit; a different seed can need small
+adjustments.
 
 `fit.py` saves two tables per model (football fits the coupled and independent
 models, the journals only the coupled one):
@@ -53,7 +50,7 @@ models, the journals only the coupled one):
   and the group's mean score.
 - `parameters_<model>.csv` from `Result.network_properties_df()`: posterior
   means and 90% highest-density intervals of the network-level parameters
-  (σ_G, σ_I, ICC, the ties parameter, densities, number of groups).
+  (σ_G, σ_I, ICC, the draws parameter, densities, number of groups).
 
 `<model>` is `coupled` (group mean scores and individual scores fitted jointly,
 the model of the paper) or `independent` (the community and hierarchy models
@@ -78,7 +75,7 @@ computes them while the samples are in memory, and writes
   `predict.py`): how many each called correctly and the log-likelihood of the
   results;
 - leave-one-match-out cross-validation of the 2,134 group-stage results
-  (PSIS-LOO, Vehtari, Gelman & Gabry 2017; needs `arviz`): each model's expected
+  (PSIS-LOO, Vehtari, Gelman & Gabry 2017): each model's expected
   log predictive density, and accuracy and log-likelihood on the decisive
   matches.
 

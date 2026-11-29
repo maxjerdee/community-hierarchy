@@ -25,13 +25,13 @@ Interactions build_interactions(int n, const std::vector<int>& from, const std::
         throw std::invalid_argument("interactions: edge vectors of different lengths");
     Interactions r;
     r.wins.assign(static_cast<std::size_t>(n), {});
-    r.ties.assign(static_cast<std::size_t>(n), {});
+    r.draws.assign(static_cast<std::size_t>(n), {});
     for (std::size_t k = 0; k < m; ++k) {
         const int a = draw[k] || source_high_rank ? from[k] : to[k];
         const int b = draw[k] || source_high_rank ? to[k] : from[k];
         if (draw[k]) {
-            r.ties[a][b] += weight[k];
-            r.ties[b][a] += weight[k];
+            r.draws[a][b] += weight[k];
+            r.draws[b][a] += weight[k];
             r.has_neutral = true;
         } else {
             r.wins[a][b] += weight[k];

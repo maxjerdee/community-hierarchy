@@ -25,15 +25,15 @@
 
 *Maximilian Jerdee*
 
-This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of Jerdee, Bruch, and Newman (add arxiv) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) based on public data.
+This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of Jerdee, Bruch, and Newman (add arxiv) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) analyzing sports matches and and citation flows.
 
 ## Installation
+The package can be installed through [PyPI](https://pypi.org/project/community-hierarchy/)
 ### Python
 ```bash
 pip install community-hierarchy
 ```
-
-Or build locally by cloning this repository and running
+or built locally by cloning this repository and running
 
 ```bash
 pip install .
@@ -52,10 +52,16 @@ This code is ported to webassembly and can be run in browser as part of the [edg
 
 ## Usage
 
+Import the package as 
+```python
+import community_hierarchy as ch
+```
+note that the module name is `community_hierarchy` not `community-hierarchy`, because Python module names cannot contain hyphens.
+
+
 ### Load a network
 Networks are loaded with [NetworkX](https://networkx.org), here from a GML (Graph Modelling Language) file.
 ```python
-import community_hierarchy as ch
 import networkx as nx
 
 # International football 2023-2026, before World Cup bracket
@@ -70,7 +76,7 @@ print(result)
 # Result, 1000 samples: num_groups 12.0 [11, 13], sigma_T 4.35 [3.26, 5.46], ICC 0.63 [0.45, 0.82]
 ```
 
-`ch.Config()` is the default model configuration, in this case 1000 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins losses and ties
+`ch.Config()` is the default model configuration, in this case 1000 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws
 
 Returns a `ch.Result()` object which prints the number of inferred groups, the `ICC` fraction of the variance in scores explained by the groups, the depth
 `sigma_T` that counts hierarchical tiers, and 90% uncertainities on these.
@@ -94,7 +100,7 @@ print(result.node_properties_df())
 # ..                            ...         ...  ...    ...               ...
 # 215  United_States_Virgin_Islands      -7.310  ...      0            -4.176
 
-result.direction_probabilities("Spain", "Argentina", ties_allowed=False) # Predicted outcome
+print(result.direction_probabilities("Spain", "Argentina", draws_allowed=False)) # Predicted outcome, here excluding draws
 # {'Spain': 0.72, 'Argentina': 0.28}
 
 samples = result.to_frame()             # one row per sample
@@ -106,18 +112,25 @@ Results can also be visualized and exported
 ch.plot_node_properties(result)         # scatter plot of scores and groups
 ch.plot_adjacency_matrix(G, result)     # network's adjacency matrix ordered by ranked groups
 ch.plot_MCMC_entropy(result)            # description lengths across samples to observe MCMC mixing
-ch.write_gml_with_inferences(G, "football_inferred.gml", result) # Save the graph as gml including the fit results
+ch.write_gml_with_inferences(G, "football_inferred.gml", result) # Save the graph as gml including fit results
 ```
 
 ### Model options
 Customize model with `ch.Config()` before running `ch.fit()`
 ```python
-ch.Config(interaction="independent")       # separately infer groups and ranks
-ch.Config(groups_model="planted_partition")     # type of SBM
-ch.Config(degree_correction=False) # remove degree-correction
-ch.Config(group_attribute="confederation") # groups fixed to a node attribute
-ch.Config(num_groups=4)                    # fixed number of groups
-ch.Config(weighted_SBM=True)               # model edge weights with weighted SBM instead of as multigraph
+ch.Config(interaction="independent")         # separately infer groups and ranks
+ch.Config(groups_model="planted_partition")  # type of SBM
+ch.Config(degree_correction=False)           # remove degree-correction
+ch.Config(group_attribute="confederation")   # groups fixed to a node attribute
+ch.Config(num_groups=4)                      # fixed number of groups
+ch.Config(weighted_SBM=True)                 # model edge weights with weighted SBM instead of as multigraph
+```
+
+Change sampling options in `ch.fit()`
+```python
+ch.fit(ch.Config(), num_samples=5000) # Maximum # samples (default 1000)
+ch.fit(ch.Config(), timeout=10.0) # Maximum runtime (default unlimited)
+ch.fit(ch.Config(), num_chains=4) # Run multiple MCMC chains in parallel
 ```
 
 Further options and API details may be found in the [documentation][rtd-link].
@@ -125,6 +138,5 @@ Further options and API details may be found in the [documentation][rtd-link].
 
 ## Development
 
-Large language models have aided in developing this package. The code has been
-read by the author and is checked against hand-coded replication tests.
+Large language models have aided in developing this package. The code has been read by the author and is checked against hand-coded replication tests. For maintenance, details on the package code can be found at `docs/ARCHITECTURE.md`.
 

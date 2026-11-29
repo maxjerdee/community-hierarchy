@@ -13,7 +13,7 @@
 
 // (wins - losses) / (wins + losses + draws + 1e-6) for each node, each counted over
 // distinct opponents (not interactions).
-std::vector<double> win_fraction_scores(const AdjacencyList& wins, const AdjacencyList& ties);
+std::vector<double> win_fraction_scores(const AdjacencyList& wins, const AdjacencyList& draws);
 
 // Fill in the default starting state: greedy modularity partition (with num_groups
 // groups when it is set) when initial_partition is empty, and win fractions when
@@ -26,7 +26,7 @@ void complete_start(FitParams& p);
 // draw from init_rng.  The order of the draws is part of the seeded result:
 // variation_in, variation_out and degree_correction always consume a draw (even
 // when fixed), individual_depth and group_depth only when they have neither a
-// fixed nor a starting value, and ties_parameter always.
+// fixed nor a starting value, and draws_parameter always.
 MCMC new_chain(const FitParams& p, std::mt19937_64& init_rng);
 
 #endif  // INITIAL_STATE_H

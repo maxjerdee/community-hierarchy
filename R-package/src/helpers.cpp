@@ -129,7 +129,7 @@ double log_sum_exp(const std::vector<double>& xs) {
 }
 
 double davidson_log_z(double s_a, double s_b, double log_nu) {
-    const double t = davidson_log_tie(s_a, s_b, log_nu);
+    const double t = davidson_log_draw(s_a, s_b, log_nu);
     const double mx = std::max(std::max(s_a, s_b), t);
     return mx + std::log(std::exp(s_a - mx) + std::exp(s_b - mx) + std::exp(t - mx));
 }

@@ -1,9 +1,13 @@
 # API reference
 
-The public API is three objects: {class}`~community_hierarchy.Config` describes the
-model, {func}`~community_hierarchy.fit` runs the sampler, and
-{class}`~community_hierarchy.Result` holds the samples and their summaries.  Plotting and
-export helpers work on a `Result`.
+The package API is based on three objects:
+
+{class}`~community_hierarchy.Config` describes the model
+
+{func}`~community_hierarchy.fit` runs the sampler and controls its options
+
+{class}`~community_hierarchy.Result` holds the samples, their summaries, and includes visualization functions
+
 
 ## Model and inference
 

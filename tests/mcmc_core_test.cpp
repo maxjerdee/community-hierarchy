@@ -1,7 +1,7 @@
 // Core model checks for community_hierarchy (plain main(), exits non-zero on failure).
 //
-//  1. INPUT VALIDATION -- self-loops (wins and ties), non-finite / non-positive
-//     weights in weighted_SBM and two-layer mode, asymmetric ties, and a fixed
+//  1. INPUT VALIDATION -- self-loops (wins and draws), non-finite / non-positive
+//     weights in weighted_SBM and two-layer mode, asymmetric draws, and a fixed
 //     num_groups that disagrees with the partition all throw std::invalid_argument.
 //  2. DESCRIPTION LENGTH, EXACT -- H_A_G_k_M_b = -log P(A | k, e, b) of the
 //     microcanonical configuration model (Peixoto 2017), checked against a brute-
@@ -15,7 +15,7 @@
 //     ~1e-15 relative over (1e-300, 1); the CDF-space score proposal, accepted
 //     every time, leaves N(mu, sigma^2) invariant (its Hastings cancellation),
 //     including from a start far in the upper tail.
-//  5. PLAIN BRADLEY-TERRY -- with ties_parameter fixed at 0, neutral edges count in
+//  5. PLAIN BRADLEY-TERRY -- with draws_parameter fixed at 0, neutral edges count in
 //     the SBM exactly as with draws modelled, and are absent from H_Adir.
 //  6. MISCELLANEOUS -- value_check's tolerance on negative values, the n*n
 //     density initialisation beyond n = 46341, change_parameter("density_out")
@@ -105,19 +105,19 @@ void test_validation() {
     {
         Adj W = ring(), T(N), G;
         T[1][1] = 1.0;  // used to throw log_factorial2 deep inside
-        expect_invalid([&] { build(W, T, G, part, sc, o); }, "self-loop", "tie self-loop rejected");
+        expect_invalid([&] { build(W, T, G, part, sc, o); }, "self-loop", "draw self-loop rejected");
     }
     {
         Adj W = ring(), T(N), G;
         T[1][1] = 2.0;  // used to be silently counted as half
         expect_invalid([&] { build(W, T, G, part, sc, o); }, "self-loop",
-                       "even-weight tie self-loop rejected");
+                       "even-weight draw self-loop rejected");
     }
     {
         Adj W = ring(), T(N), G;
         T[0][2] = 1.0;  // one direction only
         expect_invalid([&] { build(W, T, G, part, sc, o); }, "both directions",
-                       "asymmetric ties rejected");
+                       "asymmetric draws rejected");
     }
     {
         Adj W = ring(), T(N), G;
@@ -140,7 +140,7 @@ void test_validation() {
         T[0][2] = 0.0;
         T[2][0] = 0.0;
         expect_invalid([&] { build(W, T, G, part, sc, w); }, "> 0",
-                       "weighted_SBM zero-weight tie rejected");
+                       "weighted_SBM zero-weight draw rejected");
     }
     {
         Adj W = ring(), T(N), G(N);
@@ -251,7 +251,7 @@ void test_description_length() {
     A[1][2] = 1;
     A[2][3] = 2;
     A[0][3] = 1;
-    // given as wins (multiplicities) plus one tie, which counts in the SBM like any edge
+    // given as wins (multiplicities) plus one draw, which counts in the SBM like any edge
     Adj W(N), T(N), G;
     W[0][1] = 2.0;
     W[1][2] = 1.0;
@@ -454,7 +454,7 @@ void test_gaussian_proposal() {
 // 5. plain Bradley-Terry keeps neutral edges in the SBM
 // ---------------------------------------------------------------------------
 void test_bradley_terry_neutral() {
-    std::printf("\n5. ties_parameter fixed at 0: ties count in the SBM, not in H_Adir\n");
+    std::printf("\n5. draws_parameter fixed at 0: draws count in the SBM, not in H_Adir\n");
     const int N = 8;
     Adj W(N), T(N), Tnone(N), G;
     for (int i = 0; i < N; ++i) W[i][(i + 1) % N] = 1.0;
@@ -475,13 +475,13 @@ void test_bradley_terry_neutral() {
     MCMC m_bt = build(W, T, G, part, sc, bt);
     MCMC m_btt = build(W, T, G, part, sc, btt);
     MCMC m_wins = build(W, Tnone, G, part, sc, bt);
-    check(std::isfinite(m_bt.H_Adir_G_A_s_nu), "H_Adir finite with ties and ties_parameter = 0");
+    check(std::isfinite(m_bt.H_Adir_G_A_s_nu), "H_Adir finite with draws and draws_parameter = 0");
     check(std::fabs(m_bt.H_A_G_b - m_btt.H_A_G_b) < 1e-12 &&
               std::fabs(m_bt.H_k - m_btt.H_k) < 1e-12 &&
               std::fabs(m_bt.H_A_G_k_M_b - m_btt.H_A_G_k_M_b) < 1e-12,
           "SBM terms identical with and without draws modelled");
     check(std::fabs(m_bt.H_A_G_b - m_wins.H_A_G_b) > 1e-6,
-          "SBM terms differ from the graph without the ties");
+          "SBM terms differ from the graph without the draws");
     check(std::fabs(m_bt.H_Adir_G_A_s_nu - m_wins.H_Adir_G_A_s_nu) < 1e-12,
           "H_Adir equals that of the wins alone");
     Opts fr = bt;

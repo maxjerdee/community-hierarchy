@@ -256,7 +256,7 @@ def plot_adjacency_matrix(
     consensus_method : {"moc", "moc_modal_k", "binder"}
         Consensus method; passed to :meth:`Result.node_properties_df`.
     cmap : str or colormap, optional
-        Colormap for the matrix cells. Defaults to ``"Greens"``.
+        Colormap for the matrix cells. Defaults to ``"Greys"`` (white to black).
     ax : matplotlib.axes.Axes, optional
         Axes to draw into. If *None* a new figure is created.
     title : str
@@ -324,7 +324,7 @@ def plot_adjacency_matrix(
 
     # Colormap
     if cmap is None:
-        cmap = "Greens"
+        cmap = "Greys"
 
     # Axes
     if ax is None:

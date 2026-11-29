@@ -34,7 +34,7 @@ int count_nonzero(const MCMC& m) {
     return c;
 }
 
-void random_graph(std::mt19937& g, int N, int n_wins, int n_ties, Adj& W, Adj& T) {
+void random_graph(std::mt19937& g, int N, int n_wins, int n_draws, Adj& W, Adj& T) {
     std::uniform_real_distribution<double> U(0.05, 3.0);
     std::uniform_int_distribution<int> pick(0, N - 1);
     W.assign(N, {});
@@ -43,7 +43,7 @@ void random_graph(std::mt19937& g, int N, int n_wins, int n_ties, Adj& W, Adj& T
         int a = pick(g), b = pick(g);
         if (a != b && !W[b].count(a)) W[a][b] += U(g);
     }
-    for (int e = 0; e < n_ties; e++) {
+    for (int e = 0; e < n_draws; e++) {
         int a = pick(g), b = pick(g);
         if (a != b) {
             double w = U(g);
@@ -126,7 +126,7 @@ void test_two_layer() {
     for (int rep = 0; rep < 50; rep++) {
         Adj W, T, Gw;
         random_graph(g, N, 25, 5, W, T);
-        // integer-valued wins/ties (multiplicities for the direction model)
+        // integer-valued wins/draws (multiplicities for the direction model)
         for (auto& row : W)
             for (auto& e : row) e.second = std::ceil(e.second);
         for (int i = 0; i < N; ++i)

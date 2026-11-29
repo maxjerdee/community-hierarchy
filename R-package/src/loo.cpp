@@ -124,8 +124,8 @@ DirectionLooResult direction_loo(const FitResult& result, const std::vector<int>
     for (std::size_t i = 0; i < m; ++i) {
         for (std::size_t s = 0; s < S; ++s) {
             const double sa = samples[s].scores[a[i]], sb = samples[s].scores[b[i]];
-            const double log_nu = std::log(samples[s].ties_parameter);
-            const double log_outcome = draw[i] ? davidson_log_tie(sa, sb, log_nu) : sa;
+            const double log_nu = std::log(samples[s].draws_parameter);
+            const double log_outcome = draw[i] ? davidson_log_draw(sa, sb, log_nu) : sa;
             ll[s] = weight[i] * (log_outcome - davidson_log_z(sa, sb, log_nu));
             neg[s] = -ll[s];
         }

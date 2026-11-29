@@ -7,9 +7,9 @@
 
 model.md
 api.md
-examples/quickstart.md
+examples/international_football.md
+examples/journal_citations.md
 examples/paper.md
-design.md
 ```
 
 ```{include} ../README.md

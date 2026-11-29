@@ -1,8 +1,6 @@
 # community_hierarchy: architecture
 
-How the package is put together, what each part of the model is, why each MCMC
-move is valid, and where each property is tested. Read this before changing
-the sampler.
+LLM generated overview of the architecture of this package. Core MCMC sampler is written in C++ to serve as a shared ground truth for the Python and R wrappers, along with the WebAssembly/JavaScript port.
 
 ## Layers
 
@@ -54,7 +52,7 @@ the end of every sweep (`check_state_bookkeeping`, which throws on mismatch):
 | `H_A_G_k_M_b` | edge placement given block counts and degrees (microcanonical configuration model, Peixoto 2017 PRE 95:012317): multi-edges contribute Σ_{i<j} log A_ij! once per pair; the term is a constant in `weighted_SBM` and two-layer mode and is skipped there | b |
 | `H_W` | weighted SBM only: edge weights uniform on the simplex of each block pair's total, and the totals of the Q block pairs with edges uniform on the simplex of the overall weight, (Q−1)!/w^(Q−1); counting only pairs with edges keeps the partition posterior independent of the weight unit | b |
 | `H_A_G_b` | `H_M + H_k + H_A_G_k_M_b (+ H_W)`: the undirected network given b | |
-| `H_Adir_G_A_s_nu` | edge directions given scores: Bradley–Terry with ties (a tie ∝ `ties_parameter·e^{(s_i+s_j)/2}`) | s, ties_parameter |
+| `H_Adir_G_A_s_nu` | edge directions given scores: Bradley–Terry with draws (a draw ∝ `draws_parameter·e^{(s_i+s_j)/2}`) | s, draws_parameter |
 | `H_s_G_b_depths` | score prior given the partition: `s_i = c_r + ε_i`, group means `c_r` integrated out | s, b, individual_depth, group_depth |
 
 `H_A_b = H_A_G_b + H_b`, and the description length of a sample is
@@ -62,20 +60,20 @@ the end of every sweep (`check_state_bookkeeping`, which throws on mismatch):
 Each term is computed from scratch by `MCMC::calculate_<term>`
 (`MCMC_bookkeeping.cpp`) and updated incrementally by the moves.
 
-The undirected network is `wins + ties`, or, in **two-layer mode**
+The undirected network is `wins + draws`, or, in **two-layer mode**
 (`group_graph=`), a separate undirected graph drives the communities while
-`wins`/`ties` still drive the directions. Edge weights are integer
+`wins`/`draws` still drive the directions. Edge weights are integer
 multiplicities except in `weighted_SBM` mode. `fit()` rejects
-`hierarchy_model="bradley_terry"` (ties fixed at zero) on a graph with neutral edges,
-because a draw has probability 0 under it. The core itself, if given ties with
-`ties_parameter` fixed at 0, keeps them in the SBM and out of `H_Adir`.
+`hierarchy_model="bradley_terry"` (draws fixed at zero) on a graph with neutral edges,
+because a draw has probability 0 under it. The core itself, if given draws with
+`draws_parameter` fixed at 0, keeps them in the SBM and out of `H_Adir`.
 
 Input handling (`checks.py`, and `R/fit.R` in R) rejects, before the core is built: self-loops in
 either layer; weights that are not finite and positive (and non-integer weights unless
 `weighted_SBM`); explicit values that the chosen model fixes (e.g. `group_depth` with
 `interaction="independent"`). The initial partition is built in `G.nodes()` order in
 both modes. The core checks again and throws `std::invalid_argument` on self-loops in
-any layer, node ids out of range, ties not listed in both directions, weights that are
+any layer, node ids out of range, draws not listed in both directions, weights that are
 not finite (or not positive in `weighted_SBM` and two-layer mode), and a fixed
 `num_groups` that disagrees with the initial partition (q is always read from the
 partition).
@@ -114,7 +112,7 @@ Each kernel has its own step size. Steps adapt during warm-up only (Robbins–Mo
 on the log step towards acceptance 0.44) and are frozen for sampling.
 
 Priors on parameters: variations and degree correction Uniform(0,1); densities
-Exponential(1); `individual_depth`, `group_depth`, `ties_parameter`
+Exponential(1); `individual_depth`, `group_depth`, `draws_parameter`
 half-Cauchy(4).
 
 ## The driver (`src/fit.cpp`)

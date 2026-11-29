@@ -130,12 +130,12 @@ def test_negative_seed_does_not_reseed_the_generator():
     wins = [dict() for _ in range(12)]
     for u, v in G.edges():
         wins[u][v] = 1.0
-    ties = [dict() for _ in range(12)]
+    draws = [dict() for _ in range(12)]
 
     def make(seed):
         return native.MCMC(
             wins=wins,
-            ties=ties,
+            draws=draws,
             partition=[i % 3 for i in range(12)],
             scores=[0.0] * 12,
             num_groups=3,
@@ -166,7 +166,7 @@ def test_raw_mcmc_degree_correction_default_and_range():
 
     kw = dict(
         wins=[{1: 1.0}, {}, {}],
-        ties=[{}, {}, {}],
+        draws=[{}, {}, {}],
         partition=[0, 0, 1],
         scores=[0.0, 0.0, 0.0],
         num_groups=2,
@@ -192,3 +192,16 @@ def test_num_thin_keeps_every_kth_iteration_as_in_stan():
         show_progress=False,
     )
     assert len(r.to_frame()) == 2 * 3
+
+
+def test_fit_has_no_time_limit_by_default():
+    """timeout=None (the default) runs to completion; a number is a limit."""
+    import inspect
+
+    assert inspect.signature(fit).parameters["timeout"].default is None
+    G = nx.DiGraph([(0, 1), (1, 2), (0, 2)])
+    result = fit(Config(), G, num_samples=5, num_warmup=5, seed=1, timeout=None,
+                 show_progress=False)
+    assert len(result.to_frame()) == 5
+    with pytest.raises(ValueError, match="or None"):
+        fit(Config(), G, timeout=0)

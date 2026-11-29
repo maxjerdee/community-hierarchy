@@ -229,7 +229,7 @@ void MCMC::propose_single_site_move() {
  * at 0 and 1), so the prior cancels from the Hastings ratio:
  *   variation_in/out, degree_correction ~ Uniform(0,1)
  *   density_in/out                     ~ Exponential(mean 1)
- *   individual_depth, group_depth, ties_parameter ~ half-Cauchy(DEPTH_PRIOR_WIDTH)
+ *   individual_depth, group_depth, draws_parameter ~ half-Cauchy(DEPTH_PRIOR_WIDTH)
  * change_parameter() recomputes the affected entropy and accepts or restores.
  *
  * sigma_I and sigma_G each have several kernels, chosen by state-independent
@@ -288,9 +288,9 @@ void MCMC::propose_parameter_move() {
             return;
         }
         new_value = half_cauchy_proposal(group_depth, DEPTH_PRIOR_WIDTH, group_depth_kernel.step);
-    } else if (parameter == "ties_parameter") {
-        new_value = half_cauchy_proposal(ties_parameter, DEPTH_PRIOR_WIDTH,
-                                         ties_kernel.step);  // Must remain positive
+    } else if (parameter == "draws_parameter") {
+        new_value = half_cauchy_proposal(draws_parameter, DEPTH_PRIOR_WIDTH,
+                                         draws_kernel.step);  // Must remain positive
     } else {
         return;  // Unknown parameter
     }
@@ -303,8 +303,8 @@ void MCMC::propose_parameter_move() {
         adapt_step(individual_depth_kernel, individual_depth == new_value, ADAPT_MAX_STEP_CDF);
     else if (parameter == "group_depth")
         adapt_step(group_depth_kernel, group_depth == new_value, ADAPT_MAX_STEP_CDF);
-    else if (parameter == "ties_parameter")
-        adapt_step(ties_kernel, ties_parameter == new_value, ADAPT_MAX_STEP_CDF);
+    else if (parameter == "draws_parameter")
+        adapt_step(draws_kernel, draws_parameter == new_value, ADAPT_MAX_STEP_CDF);
     else if (parameter == "density_in")
         adapt_step(density_in_kernel, density_in == new_value, ADAPT_MAX_STEP_CDF);
     else if (parameter == "density_out")
@@ -462,7 +462,7 @@ void MCMC::propose_score_move() {
                       score_prior_group_term(partition[node]);
 
     // H_Adir_G_A_s_nu, subtract terms
-    const double log_nu = std::log(ties_parameter);
+    const double log_nu = std::log(draws_parameter);
     for (const auto& edge : wins[node]) {
         int j = edge.first;
         double Adir_ij = edge.second;
@@ -475,12 +475,12 @@ void MCMC::propose_score_move() {
         double log_p_win_ji = scores[j] - davidson_log_z(scores[j], scores[node], log_nu);
         H_Adir_G_A_s_nu -= 0.0 - Adir_ji * log_p_win_ji;
     }
-    for (const auto& edge : ties[node]) {
+    for (const auto& edge : draws[node]) {
         int j = edge.first;
-        double Aties_ij = edge.second;
-        double log_p_tie_ij = davidson_log_tie(scores[node], scores[j], log_nu) -
+        double Adraws_ij = edge.second;
+        double log_p_draw_ij = davidson_log_draw(scores[node], scores[j], log_nu) -
                               davidson_log_z(scores[node], scores[j], log_nu);
-        H_Adir_G_A_s_nu -= 0.0 - Aties_ij * log_p_tie_ij;
+        H_Adir_G_A_s_nu -= 0.0 - Adraws_ij * log_p_draw_ij;
     }
 
     // Apply proposed change
@@ -504,12 +504,12 @@ void MCMC::propose_score_move() {
         double log_p_win_ji = scores[j] - davidson_log_z(scores[j], scores[node], log_nu);
         H_Adir_G_A_s_nu += 0.0 - Adir_ji * log_p_win_ji;
     }
-    for (const auto& edge : ties[node]) {
+    for (const auto& edge : draws[node]) {
         int j = edge.first;
-        double Aties_ij = edge.second;
-        double log_p_tie_ij = davidson_log_tie(scores[node], scores[j], log_nu) -
+        double Adraws_ij = edge.second;
+        double log_p_draw_ij = davidson_log_draw(scores[node], scores[j], log_nu) -
                               davidson_log_z(scores[node], scores[j], log_nu);
-        H_Adir_G_A_s_nu += 0.0 - Aties_ij * log_p_tie_ij;
+        H_Adir_G_A_s_nu += 0.0 - Adraws_ij * log_p_draw_ij;
     }
 
     // Metropolis-Hastings acceptance
@@ -577,17 +577,17 @@ void MCMC::propose_group_score_move(int r) {
 
 // Exact change of H_Adir when every raw score in group r shifts by d.  Within-group
 // games are invariant (they depend on score differences only).  For each
-// cross-group opponent pair (i in r, j not in r) the win, loss and tie counts share
+// cross-group opponent pair (i in r, j not in r) the win, loss and draw counts share
 // one denominator L = logsumexp(s_i, s_j, log nu + (s_i + s_j)/2), so
 //   H_pair = -[w s_i + l s_j + t (log nu + (s_i + s_j)/2)] + (w + l + t) L,
-// whose change is -(w + t/2) d + (w + l + t)(L1 - L0).  wins/losses/ties are sorted
+// whose change is -(w + t/2) d + (w + l + t)(L1 - L0).  wins/losses/draws are sorted
 // by node id, so a 3-way merge visits each opponent once (the result is exact in
 // any order: the terms are linear in the counts).
 double MCMC::group_cross_dA(int r, double d) const {
-    const double lnu = std::log(ties_parameter);
+    const double lnu = std::log(draws_parameter);
     double dA = 0.0;
     for (int i : group_members[r]) {
-        const auto &W = wins[i], &Lo = losses[i], &T = ties[i];
+        const auto &W = wins[i], &Lo = losses[i], &T = draws[i];
         std::size_t a = 0, b = 0, c = 0;
         const double si = scores[i], si1 = si + d;
         while (a < W.size() || b < Lo.size() || c < T.size()) {

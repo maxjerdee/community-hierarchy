@@ -144,7 +144,7 @@ class Result:
             one row for each of ``num_groups``, ``density_in``,
             ``density_out``, ``variation_in``, ``variation_out``,
             ``degree_correction``, ``individual_depth`` (sigma_I),
-            ``group_depth`` (sigma_G), ``ties_parameter``, ``sigma_T`` =
+            ``group_depth`` (sigma_G), ``draws_parameter``, ``sigma_T`` =
             sqrt(sigma_G^2 + sigma_I^2) and ``ICC`` = sigma_G^2 / sigma_T^2
             (the share of score variance explained by the groups).  ``std`` is
             the sample standard deviation; the HDI is the shortest interval
@@ -281,7 +281,7 @@ class Result:
               (group labels are raw sampler labels, not relabelled);
             - parameters ``num_groups``, ``density_in``, ``density_out``,
               ``variation_in``, ``variation_out``, ``degree_correction``,
-              ``individual_depth``, ``group_depth``, ``ties_parameter``;
+              ``individual_depth``, ``group_depth``, ``draws_parameter``;
             - derived ``sigma_T`` and ``ICC`` (see :meth:`network_properties_df`);
             - description-length terms in nats: ``H_b`` (partition prior),
               ``H_M``, ``H_k``, ``H_A_G_k_M_b``, ``H_W`` (weighted_SBM only,
@@ -425,7 +425,7 @@ class Result:
         )
 
     def direction_probabilities(
-        self, node_a, node_b, ties_allowed: bool = True
+        self, node_a, node_b, draws_allowed: bool = True
     ) -> dict[str, float]:
         """Posterior-predictive probabilities of the outcome of a new
         interaction between ``node_a`` and ``node_b``.
@@ -434,20 +434,20 @@ class Result:
         ----------
         node_a, node_b : hashable
             Node labels exactly as in the graph passed to :func:`fit`.
-        ties_allowed : bool
+        draws_allowed : bool
             True (default): include a draw, with the sampled
-            ``ties_parameter`` (always 0 under ``hierarchy_model=
+            ``draws_parameter`` (always 0 under ``hierarchy_model=
             "bradley_terry"``).  False: plain Bradley-Terry, conditioned on
-            the interaction being decided; the result has no ``"tie"`` key.
+            the interaction being decided; the result has no ``"draw"`` key.
 
         Returns
         -------
         dict
             Keyed by outcome: ``node_a``, the probability that ``node_a`` beats
-            (ranks above) ``node_b``; ``"tie"``, the probability of a draw (only
-            with ``ties_allowed=True``); ``node_b``, the probability that
+            (ranks above) ``node_b``; ``"draw"``, the probability of a draw (only
+            with ``draws_allowed=True``); ``node_b``, the probability that
             ``node_b`` beats ``node_a``.  For example
-            ``{"Spain": 0.62, "tie": 0.24, "Morocco": 0.14}``.  The values are
+            ``{"Spain": 0.62, "draw": 0.24, "Morocco": 0.14}``.  The values are
             averaged over the samples and sum to 1.  "Beats" is the win of the
             model, so with ``source_high_rank=False`` (e.g. citations) the
             ``node_a`` entry is the probability of an edge from ``node_b`` to
@@ -457,7 +457,7 @@ class Result:
         ------
         ValueError
             If either node is not in the fitted graph, the two are the same
-            node, or (with ``ties_allowed=True``) either is named ``"tie"``.
+            node, or (with ``draws_allowed=True``) either is named ``"draw"``.
         """
         nodes = list(self._node_order)
         for name, node in (("node_a", node_a), ("node_b", node_b)):
@@ -465,15 +465,15 @@ class Result:
                 raise ValueError(f"{name}={node!r} not found in fitted graph")
         if node_a == node_b:
             raise ValueError(f"node_a and node_b are the same node, {node_a!r}.")
-        if ties_allowed and "tie" in (node_a, node_b):
+        if draws_allowed and "draw" in (node_a, node_b):
             raise ValueError(
-                'A node named "tie" clashes with the draw entry; pass ties_allowed=False.'
+                'A node named "draw" clashes with the draw entry; pass draws_allowed=False.'
             )
         probs = self._native.direction_probabilities(
-            nodes.index(node_a), nodes.index(node_b), ties_allowed
+            nodes.index(node_a), nodes.index(node_b), draws_allowed
         )
-        if ties_allowed:
-            return {node_a: probs[0], "tie": probs[1], node_b: probs[2]}
+        if draws_allowed:
+            return {node_a: probs[0], "draw": probs[1], node_b: probs[2]}
         return {node_a: probs[0], node_b: probs[1]}
 
     def __getstate__(self) -> dict:

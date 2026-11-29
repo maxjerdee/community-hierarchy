@@ -27,7 +27,7 @@ exclude_patterns = [
     ".DS_Store",
     ".env",
     ".venv",
-    "ARCHITECTURE.md",   # included by design.md
+    "ARCHITECTURE.md",   # not part of the docs: read on GitHub
 ]
 
 html_theme = "furo"

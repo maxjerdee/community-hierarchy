@@ -21,10 +21,10 @@
  * Sets up all bookkeeping data structures for efficient entropy calculation updates.
  * 
  * @param wins: Adjacency list for dominant edges (wins[i][j] = weight of dominant edge from i to j)
- * @param ties: Adjacency list for neutral edges.  An undirected tie must be given in
- *              BOTH directions with the same weight (ties[i][j] == ties[j][i]).
+ * @param draws: Adjacency list for neutral edges.  An undirected draw must be given in
+ *              BOTH directions with the same weight (draws[i][j] == draws[j][i]).
  * @param group_adj: Optional separate undirected graph driving the communities (two-layer
- *                   mode); empty = the communities are fitted to wins + ties
+ *                   mode); empty = the communities are fitted to wins + draws
  * @param partition, partition_fixed: Initial group assignment, labels 0..q-1; fixed = no
  *                   partition moves
  * @param scores, scores_fixed: Initial hierarchy scores; fixed = no move changes them
@@ -37,9 +37,9 @@
  * @param variation_in/out: Overdispersion of within/between-group edge counts
  * @param degree_correction: Degree correction (0 = none, 0.5 = uniform over degree sequences)
  * @param individual_depth, group_depth: spread of scores within groups / of group means
- * @param ties_parameter: frequency of ties in the direction model.  Fixed at 0 means
+ * @param draws_parameter: frequency of draws in the direction model.  Fixed at 0 means
  *        plain Bradley-Terry: neutral edges still count in the SBM (H_A_G_b), but are
- *        left out of the direction likelihood H_Adir_G_A_s_nu, where a tie would have
+ *        left out of the direction likelihood H_Adir_G_A_s_nu, where a draw would have
  *        probability 0.
  * @param *_fixed: Flags for fixed (not inferred) parameters
  * @param seed: >= 0 reseeds this thread's generator (see globals.h); < 0 leaves
@@ -50,17 +50,17 @@
  *
  * What the weights mean:
  *   - plain mode: edge MULTIPLICITIES, non-negative integers.  The SBM sees the
- *     multigraph wins + ties; the direction model counts w_ij wins of i over j.
+ *     multigraph wins + draws; the direction model counts w_ij wins of i over j.
  *   - weighted_SBM: the SBM sees the binary graph (one edge per neighbour pair) and
  *     H_W models the real weights, which must be finite and > 0.
  *   - two-layer (group_adj non-empty): the SBM sees group_adj as a binary graph;
- *     wins/ties only drive the scores.  All weights must be finite and > 0.
+ *     wins/draws only drive the scores.  All weights must be finite and > 0.
  * Self-loops are rejected in every mode (std::invalid_argument).  Peixoto's
  * convention would store a self-loop as A_ii = 2 x its multiplicity, with a
  * log A_ii!! term in H_A_G_k_M_b; the direction model has no meaning for i vs i.
  */
 MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
-           const std::vector<std::unordered_map<int, double>>& ties_in,
+           const std::vector<std::unordered_map<int, double>>& draws_in,
            const std::vector<std::unordered_map<int, double>>& group_adj,
            const std::vector<int>& partition, const bool& partition_fixed,
            const std::vector<double>& scores, const bool& scores_fixed, int num_groups,
@@ -69,14 +69,14 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
            const bool& variation_out_fixed, const double& degree_correction,
            const bool& degree_correction_fixed, const double& individual_depth,
            const bool& individual_depth_fixed, const double& group_depth,
-           const bool& group_depth_fixed, const double& ties_parameter,
-           const bool& ties_parameter_fixed, int seed, double density_in_initial,
+           const bool& group_depth_fixed, const double& draws_parameter,
+           const bool& draws_parameter_fixed, int seed, double density_in_initial,
            double density_out_initial, bool weighted_SBM)
     : n(0),
       m(0),
       wins(),
       losses(),
-      ties(),
+      draws(),
       neighbors(),
       neighbors_com(),
       two_layer_mode(false),
@@ -91,7 +91,7 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
       degree_correction(degree_correction),
       individual_depth(individual_depth),
       group_depth(group_depth),
-      ties_parameter(ties_parameter),
+      draws_parameter(draws_parameter),
       partition_fixed(partition_fixed),
       scores_fixed(scores_fixed),
       variation_in_fixed(variation_in_fixed),
@@ -100,7 +100,7 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
       num_groups_fixed(num_groups_fixed),
       individual_depth_fixed(individual_depth_fixed),
       group_depth_fixed(group_depth_fixed),
-      ties_parameter_fixed(ties_parameter_fixed),
+      draws_parameter_fixed(draws_parameter_fixed),
       assortative(assortative),
       H_b(0.0),
       H_M(0.0),
@@ -137,19 +137,19 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
     n = static_cast<int>(this->partition.size());  // Number of nodes in the graph
     if (n == 0)
         throw std::invalid_argument("the partition is empty: the network needs at least one node");
-    if (static_cast<int>(wins_in.size()) != n || static_cast<int>(ties_in.size()) != n ||
+    if (static_cast<int>(wins_in.size()) != n || static_cast<int>(draws_in.size()) != n ||
         static_cast<int>(scores.size()) != n ||
         (!group_adj.empty() && static_cast<int>(group_adj.size()) != n))
         throw std::invalid_argument(
-            "wins, ties, scores (and group_adj, if given) must have one entry per node of the "
+            "wins, draws, scores (and group_adj, if given) must have one entry per node of the "
             "partition");
     for (int i = 0; i < n; ++i)
         if (this->partition[static_cast<std::size_t>(i)] < 0)
             throw std::invalid_argument("partition labels must be >= 0");
 
     two_layer_mode = !group_adj.empty();
-    check_input(wins_in, ties_in, group_adj);
-    build_adjacency(wins_in, ties_in, group_adj, ties_parameter_fixed);
+    check_input(wins_in, draws_in, group_adj);
+    build_adjacency(wins_in, draws_in, group_adj, draws_parameter_fixed);
 
     // Block-informed proposals use binary edge counts unless the caller switches
     // weighted_proposals on afterwards (weighted_SBM only; see block_move_prob).
@@ -176,7 +176,7 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
     edge_counts_sum.resize(num_groups);  // edge_counts_sum[r] = total degree of group r
 
     set_free_parameters(variation_in_fixed, variation_out_fixed, degree_correction_fixed,
-                        individual_depth_fixed, group_depth_fixed, ties_parameter_fixed);
+                        individual_depth_fixed, group_depth_fixed, draws_parameter_fixed);
 
     // Sentinel: -1 means "initialize from data"; use explicit values if provided.
     density_in = density_in_initial;
@@ -189,15 +189,15 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
 // The constructor's input checks (std::invalid_argument), before anything is
 // built from the edges:
 //   * node ids in range;
-//   * no self-loops in any mode: wins and ties count a self-loop differently
+//   * no self-loops in any mode: wins and draws count a self-loop differently
 //     (twice vs once), the binary modes would make e_rr odd, and the direction
 //     model has no meaning for a node against itself;
 //   * weights finite; > 0 in weighted_SBM and two-layer mode (a zero weight there
 //     still counts as one binary edge, and H_W needs log mu > -inf); the plain
 //     mode's integer check is in count_edges, on the combined graph;
-//   * ties symmetric (each undirected tie given in both directions).
+//   * draws symmetric (each undirected draw given in both directions).
 void MCMC::check_input(const std::vector<std::unordered_map<int, double>>& wins_in,
-                       const std::vector<std::unordered_map<int, double>>& ties_in,
+                       const std::vector<std::unordered_map<int, double>>& draws_in,
                        const std::vector<std::unordered_map<int, double>>& group_adj) {
     const bool positive_weights = this->weighted_SBM || two_layer_mode;
     auto validate = [&](const std::vector<std::unordered_map<int, double>>& adj, const char* name) {
@@ -220,26 +220,26 @@ void MCMC::check_input(const std::vector<std::unordered_map<int, double>>& wins_
         }
     };
     validate(wins_in, "wins");
-    validate(ties_in, "ties");
+    validate(draws_in, "draws");
     if (two_layer_mode) validate(group_adj, "group_adj");
     for (int i = 0; i < n; ++i) {
-        for (const auto& [j, w] : ties_in[static_cast<std::size_t>(i)]) {
-            const auto& back = ties_in[static_cast<std::size_t>(j)];
+        for (const auto& [j, w] : draws_in[static_cast<std::size_t>(i)]) {
+            const auto& back = draws_in[static_cast<std::size_t>(j)];
             const auto it = back.find(i);
             if (it == back.end() || it->second != w)
                 throw std::invalid_argument(
-                    "ties edge (" + std::to_string(i) + ", " + std::to_string(j) +
-                    "): ties must be given in both directions with the same weight");
+                    "draws edge (" + std::to_string(i) + ", " + std::to_string(j) +
+                    "): draws must be given in both directions with the same weight");
         }
     }
 }
 
-// wins, losses, ties, neighbors and neighbors_com from the input maps, and the
+// wins, losses, draws, neighbors and neighbors_com from the input maps, and the
 // constant H_Adir_counts_term.
 void MCMC::build_adjacency(const std::vector<std::unordered_map<int, double>>& wins_in,
-                           const std::vector<std::unordered_map<int, double>>& ties_in,
+                           const std::vector<std::unordered_map<int, double>>& draws_in,
                            const std::vector<std::unordered_map<int, double>>& group_adj,
-                           bool ties_parameter_fixed) {
+                           bool draws_parameter_fixed) {
     // Built as maps (accumulating duplicate entries), then stored SORTED: the
     // members are summed over, and unordered_map iteration order differs between
     // standard libraries, which would make a seeded run diverge between the
@@ -259,14 +259,14 @@ void MCMC::build_adjacency(const std::vector<std::unordered_map<int, double>>& w
         }
     }
 
-    // Process ties: symmetric edges (both directions are in ties_in)
+    // Process draws: symmetric edges (both directions are in draws_in)
     for (int i = 0; i < n; i++) {
-        for (const auto& edge : ties_in[static_cast<std::size_t>(i)]) {
+        for (const auto& edge : draws_in[static_cast<std::size_t>(i)]) {
             int j = edge.first;
             double weight = edge.second;
             neighbors_map[static_cast<std::size_t>(i)][j] +=
                 weight;  // other direction will be present
-            // Ties don't contribute to wins/losses asymmetry
+            // Draws don't contribute to wins/losses asymmetry
         }
     }
 
@@ -285,18 +285,18 @@ void MCMC::build_adjacency(const std::vector<std::unordered_map<int, double>>& w
         return out;
     };
     wins = to_sorted(wins_in, n);
-    ties = to_sorted(ties_in, n);
+    draws = to_sorted(draws_in, n);
     losses = to_sorted(losses_map, n);
     neighbors = to_sorted(neighbors_map, n);
     neighbors_com = two_layer_mode ? to_sorted(group_adj, n) : neighbors;
 
-    // Plain Bradley-Terry (ties_parameter fixed at 0): a tie has probability 0, so
+    // Plain Bradley-Terry (draws_parameter fixed at 0): a draw has probability 0, so
     // neutral edges cannot be outcomes of the direction model.  They stay in
     // neighbors (hence in the SBM, unless group_adj replaces it) and are dropped
     // from the direction likelihood only.
-    ties_in_direction_model = !(ties_parameter_fixed && ties_parameter == 0.0);
-    if (!ties_in_direction_model)
-        for (auto& row : ties) row.clear();
+    draws_in_direction_model = !(draws_parameter_fixed && draws_parameter == 0.0);
+    if (!draws_in_direction_model)
+        for (auto& row : draws) row.clear();
 
     // Constant part of H_Adir_G_A_s_nu: for each unordered pair {i, j} with
     // outcome counts w_ij, w_ji (and t_ij), the multinomial coefficient
@@ -306,12 +306,12 @@ void MCMC::build_adjacency(const std::vector<std::unordered_map<int, double>>& w
     for (int i = 0; i < n; ++i) {
         for (const auto& [j, w] : wins[static_cast<std::size_t>(i)])
             H_Adir_counts_term += log_factorial_real(w);
-        for (const auto& [j, t] : ties[static_cast<std::size_t>(i)])
+        for (const auto& [j, t] : draws[static_cast<std::size_t>(i)])
             if (i < j) H_Adir_counts_term += log_factorial_real(t);
-        // A^dir_ij over the pairs i < j: merge i's sorted wins, losses and ties rows.
+        // A^dir_ij over the pairs i < j: merge i's sorted wins, losses and draws rows.
         const auto &W = wins[static_cast<std::size_t>(i)],
                    &Lo = losses[static_cast<std::size_t>(i)],
-                   &T = ties[static_cast<std::size_t>(i)];
+                   &T = draws[static_cast<std::size_t>(i)];
         std::size_t a = 0, b = 0, c = 0;
         while (a < W.size() || b < Lo.size() || c < T.size()) {
             int j = std::numeric_limits<int>::max();
@@ -378,7 +378,7 @@ void MCMC::count_edges() {
 // The continuous parameters the moves update, in the order they are proposed.
 void MCMC::set_free_parameters(bool variation_in_fixed, bool variation_out_fixed,
                                bool degree_correction_fixed, bool individual_depth_fixed,
-                               bool group_depth_fixed, bool ties_parameter_fixed) {
+                               bool group_depth_fixed, bool draws_parameter_fixed) {
     // Collect names of free (inferred) parameters
     free_parameters.clear();
     if (!variation_in_fixed) {
@@ -396,8 +396,8 @@ void MCMC::set_free_parameters(bool variation_in_fixed, bool variation_out_fixed
     if (!group_depth_fixed) {
         free_parameters.push_back("group_depth");
     }
-    if (!ties_parameter_fixed) {
-        free_parameters.push_back("ties_parameter");
+    if (!draws_parameter_fixed) {
+        free_parameters.push_back("draws_parameter");
     }
     if (assortative) {
         free_parameters.push_back("density_in");
@@ -435,7 +435,7 @@ SampleState MCMC::snapshot(int chain_id) const {
     s.degree_correction = degree_correction;
     s.individual_depth = individual_depth;
     s.group_depth = group_depth;
-    s.ties_parameter = ties_parameter;
+    s.draws_parameter = draws_parameter;
     s.H_A_b = H_A_b;
     s.H_b = H_b;
     s.H_M = H_M;
@@ -524,7 +524,7 @@ void MCMC::MCMC_sweep(double beta, int num_sweeps, bool merge_split_enabled) {
  * - individual_depth -> H_s_G_b_depths and H_Adir_G_A_s_nu (every score scales with
  *   sigma_I); with scores_fixed, H_s_G_b_depths only (the scores are held fixed)
  * - group_depth -> H_s_G_b_depths
- * - ties_parameter -> H_Adir_G_A_s_nu
+ * - draws_parameter -> H_Adir_G_A_s_nu
  * Tempering: only the likelihood terms are multiplied by beta; H_s_G_b_depths is
  * the score prior and is not (see MCMC_core.h).
  * 
@@ -650,15 +650,15 @@ void MCMC::change_parameter(const std::string& param_name, double new_value) {
                 return calculate_H_s_G_b_depths();
             },
             [&] { group_depth = old; }, /*tempered=*/false, /*sbm_term=*/false);
-    } else if (param_name == "ties_parameter") {
-        const double old = ties_parameter;
+    } else if (param_name == "draws_parameter") {
+        const double old = draws_parameter;
         metropolis_step(
             H_Adir_G_A_s_nu,
             [&] {
-                ties_parameter = new_value;
+                draws_parameter = new_value;
                 return calculate_H_Adir_G_A_s_nu();
             },
-            [&] { ties_parameter = old; }, /*tempered=*/true, /*sbm_term=*/false);
+            [&] { draws_parameter = old; }, /*tempered=*/true, /*sbm_term=*/false);
     } else {
         throw std::invalid_argument("change_parameter: unknown parameter \"" + param_name + "\"");
     }

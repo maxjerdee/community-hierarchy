@@ -4,21 +4,21 @@
 \alias{direction_probabilities}
 \title{Predicted outcome of an interaction}
 \usage{
-direction_probabilities(fit, a, b, ties_allowed = TRUE)
+direction_probabilities(fit, a, b, draws_allowed = TRUE)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
 
 \item{a, b}{Two nodes, as named in \code{G}.}
 
-\item{ties_allowed}{\code{TRUE} (default): include a draw, with the sampled
-\code{ties_parameter}.  \code{FALSE}: plain Bradley-Terry, given that the interaction
+\item{draws_allowed}{\code{TRUE} (default): include a draw, with the sampled
+\code{draws_parameter}.  \code{FALSE}: plain Bradley-Terry, given that the interaction
 is decided.}
 }
 \value{
 A vector named by outcome: \code{a}, the probability that \code{a} beats \code{b};
-\code{tie}, a draw (only with \code{ties_allowed = TRUE}); \code{b}, that \code{b} beats \code{a}.
-For example \code{c(Spain = 0.62, tie = 0.24, Morocco = 0.14)}.  The values sum
+\code{draw}, a draw (only with \code{draws_allowed = TRUE}); \code{b}, that \code{b} beats \code{a}.
+For example \code{c(Spain = 0.62, draw = 0.24, Morocco = 0.14)}.  The values sum
 to 1.  "Beats" is the win of the model, so with \code{source_high_rank = FALSE}
 (for example citations) the \code{a} entry is the probability of an edge from
 \code{b} to \code{a}.

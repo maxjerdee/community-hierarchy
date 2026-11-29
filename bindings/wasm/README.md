@@ -29,10 +29,10 @@ import { load } from "community-hierarchy";
 const m = await load();
 
 // wins: [[u, v], ...] -- a directed edge u -> v means u beats v (u ranks above v)
-// ties: [[u, v], ...] -- undirected draws (neutral / reciprocated edges)
+// draws: [[u, v], ...] -- undirected draws (neutral / reciprocated edges)
 const run = m.fit(
   wins,
-  ties,
+  draws,
   { num_nodes: N, num_warmup: 500, num_samples: 500, sweeps_per_sample: 10, seed: 42 },
   { onProgress(p) { console.log(p.fraction.toFixed(2)); } }
 );
@@ -50,7 +50,7 @@ const result = await run.result;
 // result.samples             -- per-sample snapshots: chain, numGroups,
 //                               descriptionLength, hAdirGAsNu, hSGbDepths,
 //                               individualDepth, groupDepth, variationIn,
-//                               variationOut, degreeCorrection, tiesParameter
+//                               variationOut, degreeCorrection, drawsParameter
 
 // Cancel early (run.result then resolves with the samples so far):
 run.cancel();
@@ -65,7 +65,7 @@ before the consensus is computed.
 
 ### Edge format
 
-Both `wins` and `ties` accept:
+Both `wins` and `draws` accept:
 - an array of `[u, v]` or `[u, v, weight]`;
 - an object `{from, to, weight?}` of equal-length arrays (typed or plain);
 - `[]` or `null` for no edges.
@@ -95,14 +95,14 @@ errors found by the core (a self-loop, a bad `initialPartition`) reject
 | `initialPartition` | greedy modularity | Starting labels: length `num_nodes`, using every label 0..K-1 |
 | `initialScores` | win rates | Starting scores: length `num_nodes`, used as given; their RMS is the starting `individual_depth` |
 
-The draw rate (`ties_parameter`) is inferred when there is a tie edge and
+The draw rate (`draws_parameter`) is inferred when there is a draw edge and
 fixed at 0 (plain Bradley-Terry) otherwise.
 
 ### Differences from the Python `fit()`
 
 The model, the C++ core and the defaults are the same; the wrapper is smaller:
 
-| | Python `fit(Config(), G, ...)` | wasm `m.fit(wins, ties, options)` |
+| | Python `fit(Config(), G, ...)` | wasm `m.fit(wins, draws, options)` |
 |---|---|---|
 | input | NetworkX graph; direction read via `source_high_rank` | edge lists; a win `[u, v]` always means u beats v |
 | number of groups | `Config(num_groups=k)` fixes K | `num_groups` with `num_groups_fixed: true` |
@@ -110,9 +110,9 @@ The model, the C++ core and the defaults are the same; the wrapper is smaller:
 | weighted SBM | `Config(weighted_SBM=True)` | `weighted_sbm: 1` |
 | independent model | `Config(interaction="independent")` | `independent_coupling: 1` |
 | mixing presets | `Config(groups_model=..., mixing_variation=...)` | `variation_in` / `variation_out` values |
-| hierarchy model | `Config(hierarchy_model=...)` | automatic: draws are modelled iff there are tie edges |
+| hierarchy model | `Config(hierarchy_model=...)` | automatic: draws are modelled iff there are draw edges |
 | chains | `num_chains`, `num_tempering_chains`, `timeout` | one chain, no tempering, no timeout (use `cancel()`) |
-| not available | | `group_graph` (two-layer mode), `group_attribute` / `hierarchy_attribute`, fixed depths or ties parameter, `weighted_proposals`, `num_param_warmup`, `num_thin`, `beta` |
+| not available | | `group_graph` (two-layer mode), `group_attribute` / `hierarchy_attribute`, fixed depths or draws parameter, `weighted_proposals`, `num_param_warmup`, `num_thin`, `beta` |
 | summaries | `Result` methods (HDIs, ICC, `node_properties_df`, ...) | the arrays above; summarise `samples` yourself |
 
 Given the same seed, options and explicit starting state, a single-chain

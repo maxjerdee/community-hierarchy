@@ -47,7 +47,7 @@ class Interactions:
     @property
     def has_neutral(self) -> bool: ...
     @property
-    def ties(self) -> list[dict[int, float]]: ...
+    def draws(self) -> list[dict[int, float]]: ...
     @property
     def weight(self) -> list[float]: ...
     @property
@@ -62,7 +62,7 @@ class MCMC:
     def __init__(
         self,
         wins: list[dict[int, float]],
-        ties: list[dict[int, float]],
+        draws: list[dict[int, float]],
         *,
         group_adj: list[dict[int, float]] = [],
         partition: list[int],
@@ -82,8 +82,8 @@ class MCMC:
         individual_depth_fixed: bool = False,
         group_depth: float = 1.0,
         group_depth_fixed: bool = False,
-        ties_parameter: float = 1.0,
-        ties_parameter_fixed: bool = False,
+        draws_parameter: float = 1.0,
+        draws_parameter_fixed: bool = False,
         seed: int = 0,
         density_in: float = -1.0,
         density_out: float = -1.0,
@@ -177,9 +177,9 @@ class MCMC:
     @property
     def step_score(self) -> float: ...
     @property
-    def step_ties(self) -> float: ...
+    def step_draws(self) -> float: ...
     @property
-    def ties_parameter(self) -> float: ...
+    def draws_parameter(self) -> float: ...
     @property
     def vacate_proposals(self) -> int: ...
     @property
@@ -212,7 +212,7 @@ class FitResult:
         ESS and R-hat of each node's score (src/diagnostics.h).
         """
     def direction_probabilities(
-        self, node_a: int, node_b: int, ties_allowed: bool = True
+        self, node_a: int, node_b: int, draws_allowed: bool = True
     ) -> list[float]: ...
     def mdl_partition(self) -> list[int]: ...
     def modal_num_groups(self) -> int: ...
@@ -241,7 +241,7 @@ def build_interactions(
 ) -> Interactions: ...
 def fit_backend(
     wins: list[dict[int, float]],
-    ties: list[dict[int, float]],
+    draws: list[dict[int, float]],
     *,
     group_adj: list[dict[int, float]] = [],
     initial_partition: list[int],
@@ -256,7 +256,7 @@ def fit_backend(
     initial_individual_depth: float | None = None,
     group_depth: float | None = None,
     initial_group_depth: float | None = None,
-    ties_parameter: float | None = None,
+    draws_parameter: float | None = None,
     num_groups: int | None = None,
     num_groups_fixed: bool = False,
     num_chains: int = 1,
@@ -269,7 +269,7 @@ def fit_backend(
     num_tempering_chains: int = 1,
     merge_split_enabled: bool = True,
     seed: int = 0,
-    timeout: float = 60.0,
+    timeout: float = ...,
     show_progress: bool = False,
     weighted_SBM: bool = False,
     weighted_proposals: bool = False,
@@ -281,7 +281,7 @@ def get_prestage_mode() -> int: ...
 def get_staging_sweeps() -> int: ...
 def greedy_modularity_partition(
     wins: list[dict[int, float]],
-    ties: list[dict[int, float]],
+    draws: list[dict[int, float]],
     group_adj: list[dict[int, float]],
     num_groups: int | None = None,
 ) -> list[int]:
@@ -339,7 +339,7 @@ def sort_groups_by_score(partition: list[int], score_means: list[float]) -> list
     Relabel groups 0..K-1 in increasing order of their mean score.
     """
 
-def win_fraction_scores(wins: list[dict[int, float]], ties: list[dict[int, float]]) -> list[float]:
+def win_fraction_scores(wins: list[dict[int, float]], draws: list[dict[int, float]]) -> list[float]:
     """
     (wins - losses) / (wins + losses + draws + 1e-6) over distinct opponents.
     """

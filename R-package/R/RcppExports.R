@@ -37,8 +37,8 @@
     .Call(`_communityhierarchy_ch_coincidence_matrix`, res)
 }
 
-.ch_direction_probabilities <- function(res, a, b, ties_allowed) {
-    .Call(`_communityhierarchy_ch_direction_probabilities`, res, a, b, ties_allowed)
+.ch_direction_probabilities <- function(res, a, b, draws_allowed) {
+    .Call(`_communityhierarchy_ch_direction_probabilities`, res, a, b, draws_allowed)
 }
 
 .ch_direction_loo <- function(res, a, b, draw, weight, r_eff) {

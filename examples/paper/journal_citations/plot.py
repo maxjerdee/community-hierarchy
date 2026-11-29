@@ -1,10 +1,9 @@
 """Journal citations: the paper figure, from the output of fit.py.
 
 Reads:    results/scores_coupled.csv
-          (the *_quick.csv file with --quick, writing figures/*_quick)
 Outputs:  figures/journal_scores.{png,pdf}  journal scores by group
 Run with:
-    python plot.py [--quick]
+    python plot.py
 
 Each group has its own colour; every journal is named.
 """
@@ -21,7 +20,6 @@ import matplotlib.pyplot as plt
 import community_hierarchy as ch
 
 HERE = Path(__file__).parent
-SUFFIX = "_quick" if "--quick" in sys.argv else ""  # results of fit.py's QUICK settings
 RESULTS = HERE / "results"
 FIGURES = HERE / "figures"
 FIGURES.mkdir(exist_ok=True)
@@ -144,7 +142,7 @@ ABBREV = {
 }
 
 
-scores_csv = RESULTS / f"scores_coupled{SUFFIX}.csv"
+scores_csv = RESULTS / f"scores_coupled.csv"
 if not scores_csv.exists():
     sys.exit(f"{scores_csv} not found: run `python fit.py` first.")
 df = pd.read_csv(scores_csv)
@@ -161,7 +159,7 @@ ch.plot_node_properties(
 ax.yaxis.label.set_size(8)
 ax.tick_params(axis="y", labelsize=7)
 for ext in ("png", "pdf"):
-    out = FIGURES / f"journal_scores{SUFFIX}.{ext}"
+    out = FIGURES / f"journal_scores.{ext}"
     fig.savefig(out, dpi=300, bbox_inches="tight", pad_inches=0.02)
     print(f"Saved {out}")
 plt.close(fig)

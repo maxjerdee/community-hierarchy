@@ -26,11 +26,10 @@ Two tests, both on matches the model scores from the fitted posterior:
 
 fit.py calls knockout_probabilities() and result.direction_loo_df() on each fit (they
 need the samples) and writes results/knockouts_<model>.csv and results/loo_<model>.csv;
-    python predict.py [--quick]
+    python predict.py
 prints the comparison.
 """
 
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -85,18 +84,17 @@ def knockout_probabilities(result):
     winners = [w.replace(" ", "_") for w in df.winner]
     losers = [l.replace(" ", "_") for l in df.loser]
     df["p"] = [
-        result.direction_probabilities(w, l, ties_allowed=False)[w] for w, l in zip(winners, losers)
+        result.direction_probabilities(w, l, draws_allowed=False)[w] for w, l in zip(winners, losers)
     ]
     return df
 
 
 if __name__ == "__main__":
     RESULTS = Path(__file__).parent / "results"
-    SUFFIX = "_quick" if "--quick" in sys.argv else ""
 
     df = pd.DataFrame(KNOCKOUTS, columns=["winner", "loser", "round", "market"])
     for model in ("coupled", "independent"):
-        df[model] = pd.read_csv(RESULTS / f"knockouts_{model}{SUFFIX}.csv")["p"].values
+        df[model] = pd.read_csv(RESULTS / f"knockouts_{model}.csv")["p"].values
 
     print(f"{len(df)} knockout matches of the 2026 World Cup: probability given to the winner")
     print(
@@ -112,7 +110,7 @@ if __name__ == "__main__":
         )
 
     print("\nLeave-one-match-out cross-validation of the group-stage results (PSIS-LOO)")
-    loo = {m: pd.read_csv(RESULTS / f"loo_{m}{SUFFIX}.csv") for m in ("coupled", "independent")}
+    loo = {m: pd.read_csv(RESULTS / f"loo_{m}.csv") for m in ("coupled", "independent")}
     for m, d in loo.items():
         dec = d[~d.draw]
         print(

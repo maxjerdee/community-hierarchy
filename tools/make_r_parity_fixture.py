@@ -40,7 +40,7 @@ cols = [
     "num_groups",
     "individual_depth",
     "group_depth",
-    "ties_parameter",
+    "draws_parameter",
     "H_A_b",
     "H_Adir_G_A_s_nu",
     "H_s_G_b_depths",

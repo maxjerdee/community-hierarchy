@@ -40,7 +40,7 @@ def test_fixed_scores_give_the_plain_log_likelihood():
     nx.set_node_attributes(G, s, "s")
     nu = 0.7
     res = ch.fit(
-        ch.Config(hierarchy_attribute="s", ties_parameter=nu),
+        ch.Config(hierarchy_attribute="s", draws_parameter=nu),
         G,
         num_chains=1,
         num_samples=30,
@@ -101,7 +101,7 @@ def test_direction_loo_matches_arviz_loo():
     s = res.to_frame()
     sa = s[[f"{n}_score" for n in d.winner]].to_numpy()
     sb = s[[f"{n}_score" for n in d.loser]].to_numpy()
-    log_nu = np.log(s["ties_parameter"].to_numpy())[:, None]
+    log_nu = np.log(s["draws_parameter"].to_numpy())[:, None]
     log_z = np.logaddexp(np.logaddexp(sa, sb), log_nu + (sa + sb) / 2)
     ll = d.weight.to_numpy() * (np.where(d.draw, log_nu + (sa + sb) / 2, sa) - log_z)
     ll = ll.reshape(2, -1, ll.shape[1])  # (chains, draws, edges)

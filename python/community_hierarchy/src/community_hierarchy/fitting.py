@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import warnings
 from typing import Optional
 
@@ -41,7 +42,7 @@ def fit(
     initial_group_depth: Optional[float] = None,
     num_groups_fixed: bool = False,
     seed: Optional[int] = None,
-    timeout: float = 60.0,
+    timeout: Optional[float] = None,
     show_progress: bool = True,
 ) -> Result:
     """Sample the posterior of the community and hierarchy model for a directed graph.
@@ -121,9 +122,9 @@ def fit(
         Random seed in [0, 2**30); chain c uses ``seed + c``.  Default: drawn
         from numpy's global generator.
     timeout : float
-        Wall-clock limit in seconds (> 0).  When it expires the fit stops and
-        returns the samples recorded so far, with a ``RuntimeWarning``.
-        Default 60.0.
+        Wall-clock limit in seconds (> 0), or None (default) for no limit.
+        When it expires the fit stops and returns the samples recorded so far,
+        with a ``RuntimeWarning``.  Ctrl-C stops a fit at any time.
     show_progress : bool
         Print progress (warm-up and sampling) to stderr.  Default True.
 
@@ -206,7 +207,7 @@ def fit(
 
     # The model's parameters from the presets and the explicit values (C++ core).
     # An unset hierarchy_model models draws only when the graph has neutral edges:
-    # without one, ties are not an outcome the data could record.
+    # without one, draws are not an outcome the data could record.
     _check_model_for_graph(config, interactions.has_neutral, len(node_order))
     model = _resolve_model(**config._model_choice(), has_neutral=interactions.has_neutral)
 
@@ -214,7 +215,7 @@ def fit(
     variation_in, variation_out = model["variation_in"], model["variation_out"]
     degree_correction = model["degree_correction"]
     individual_depth, group_depth = model["individual_depth"], model["group_depth"]
-    ties_parameter, num_groups = model["ties_parameter"], model["num_groups"]
+    draws_parameter, num_groups = model["draws_parameter"], model["num_groups"]
 
     if seed is None:
         seed = int(np.random.randint(0, 1_000_000))
@@ -236,7 +237,7 @@ def fit(
 
     native_result = _fit_backend(
         wins=interactions.wins,
-        ties=interactions.ties,
+        draws=interactions.draws,
         group_adj=group_adj,
         initial_partition=list(initial_partition),
         partition_fixed=bool(partition_fixed),
@@ -252,7 +253,7 @@ def fit(
         else float(initial_individual_depth),
         group_depth=None if group_depth is None else float(group_depth),
         initial_group_depth=None if initial_group_depth is None else float(initial_group_depth),
-        ties_parameter=None if ties_parameter is None else float(ties_parameter),
+        draws_parameter=None if draws_parameter is None else float(draws_parameter),
         num_groups=None if num_groups is None else int(num_groups),
         num_groups_fixed=bool(num_groups_fixed),
         num_chains=int(num_chains),
@@ -265,7 +266,7 @@ def fit(
         num_tempering_chains=int(num_tempering_chains),
         merge_split_enabled=bool(merge_split_enabled),
         seed=seed,
-        timeout=float(timeout),
+        timeout=math.inf if timeout is None else float(timeout),
         show_progress=bool(show_progress),
         weighted_SBM=bool(config.weighted_SBM),
         weighted_proposals=bool(config.weighted_proposals),
@@ -285,7 +286,7 @@ def fit(
                 f"community_hierarchy: the {timeout:g}s timeout expired during burn-in, "
                 f"before a single sample was recorded. The returned result is NOT a fit: "
                 f"it will show one group and all-zero scores. Pass a larger timeout= "
-                f"(it defaults to 60s) or reduce num_warmup/num_samples.",
+                f"(or None) or reduce num_warmup/num_samples.",
                 RuntimeWarning,
                 stacklevel=2,
             )

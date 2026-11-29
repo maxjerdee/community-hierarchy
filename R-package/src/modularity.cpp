@@ -12,7 +12,7 @@ namespace {
 
 // Sorted neighbour lists of the undirected simple network.
 std::vector<std::vector<int>> simple_undirected(const AdjacencyList& wins,
-                                                const AdjacencyList& ties,
+                                                const AdjacencyList& draws,
                                                 const AdjacencyList& group_adj) {
     const int n = static_cast<int>(wins.size());
     std::vector<std::set<int>> nb(static_cast<std::size_t>(n));
@@ -29,7 +29,7 @@ std::vector<std::vector<int>> simple_undirected(const AdjacencyList& wins,
         add(group_adj);
     } else {
         add(wins);
-        add(ties);
+        add(draws);
     }
     std::vector<std::vector<int>> out(static_cast<std::size_t>(n));
     for (int i = 0; i < n; ++i)
@@ -40,14 +40,14 @@ std::vector<std::vector<int>> simple_undirected(const AdjacencyList& wins,
 
 }  // namespace
 
-std::vector<int> greedy_modularity_partition(const AdjacencyList& wins, const AdjacencyList& ties,
+std::vector<int> greedy_modularity_partition(const AdjacencyList& wins, const AdjacencyList& draws,
                                              const AdjacencyList& group_adj,
                                              std::optional<int> num_groups) {
     const int n = static_cast<int>(wins.size());
     if (n == 0) return {};
     if (num_groups && (*num_groups < 1 || *num_groups > n))
         throw std::invalid_argument("num_groups must be in [1, number of nodes]");
-    const auto G = simple_undirected(wins, ties, group_adj);
+    const auto G = simple_undirected(wins, draws, group_adj);
     std::int64_t two_m = 0;
     for (const auto& row : G) two_m += static_cast<std::int64_t>(row.size());
 

@@ -25,7 +25,7 @@ ch_fit(
   initial_group_depth = NULL,
   num_groups_fixed = FALSE,
   seed = NULL,
-  timeout = 60,
+  timeout = NULL,
   show_progress = interactive()
 )
 }
@@ -100,8 +100,9 @@ With the same seed, a fit is identical on every platform and to the
 'Python' package's (version 0.6.0 or later; earlier versions made their
 default start in 'Python').}
 
-\item{timeout}{Wall-clock limit in seconds.  When it expires, the fit stops and
-returns the samples recorded so far, with a warning.}
+\item{timeout}{Wall-clock limit in seconds, or \code{NULL} (default) for no limit.
+When it expires, the fit stops and returns the samples recorded so far, with
+a warning.  Interrupting (Esc or Ctrl-C) stops a fit at any time.}
 
 \item{show_progress}{Print progress to the console.}
 }

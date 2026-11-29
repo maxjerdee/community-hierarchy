@@ -51,12 +51,12 @@ void expect_eq(int a, int b, const std::string& what) {
 }
 
 const int N = 14;
-std::vector<std::unordered_map<int, double>> WINS, TIES, GADJ;
+std::vector<std::unordered_map<int, double>> WINS, DRAWS, GADJ;
 
-// A deterministic tournament: ring of wins plus random extra wins and ties.
+// A deterministic tournament: ring of wins plus random extra wins and draws.
 void make_graph(unsigned seed) {
     WINS.assign(N, {});
-    TIES.assign(N, {});
+    DRAWS.assign(N, {});
     GADJ.clear();
     std::mt19937 rng(seed);
     std::uniform_int_distribution<int> pick(0, N - 1);
@@ -68,26 +68,26 @@ void make_graph(unsigned seed) {
     for (int e = 0; e < N; ++e) {
         int a = pick(rng), b = pick(rng);
         if (a != b) {
-            TIES[a][b] += 1.0;
-            TIES[b][a] += 1.0;
+            DRAWS[a][b] += 1.0;
+            DRAWS[b][a] += 1.0;
         }
     }
 }
 
 MCMC build(const std::vector<int>& partition, int q, int seed) {
-    // Depth/ties parameters default to U(0,1) draws in fit.cpp, so 0.0 is
+    // Depth/draws parameters default to U(0,1) draws in fit.cpp, so 0.0 is
     // degenerate (the score prior divides by sigma_I).  Use 0.5, and give the nodes
     // distinct scores so the score-dependent terms are actually exercised.
     std::vector<double> scores(N);
     for (int i = 0; i < N; ++i) scores[i] = (i - N / 2) / static_cast<double>(N);
-    return MCMC(WINS, TIES, GADJ, partition, /*partition_fixed=*/false, scores,
+    return MCMC(WINS, DRAWS, GADJ, partition, /*partition_fixed=*/false, scores,
                 /*scores_fixed=*/true, q, /*num_groups_fixed=*/false, /*assortative=*/false, 0.5,
                 true,       // variation_in fixed
                 0.5, true,  // variation_out fixed
                 0.0, true,  // degree_correction fixed
                 0.5, true,  // individual_depth fixed
                 0.5, true,  // group_depth fixed
-                0.5, true,  // ties_parameter fixed
+                0.5, true,  // draws_parameter fixed
                 seed, 0.4, 0.4, /*weighted_SBM=*/false);
 }
 

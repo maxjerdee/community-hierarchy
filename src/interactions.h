@@ -12,7 +12,7 @@
 
 struct Interactions {
     AdjacencyList wins;  // wins[i][j]: total weight of i's wins over j
-    AdjacencyList ties;  // ties[i][j] = ties[j][i]: total weight of their draws
+    AdjacencyList draws;  // draws[i][j] = draws[j][i]: total weight of their draws
     // One entry per input edge, in input order: a won against b, or (draw) they drew.
     std::vector<int> a, b;
     std::vector<bool> draw;

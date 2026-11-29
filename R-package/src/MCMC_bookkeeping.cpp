@@ -441,19 +441,19 @@ double MCMC::calculate_H_W() {
  * calculate_H_Adir_G_A_s_nu: Compute the outcome entropy H(Adir|A,s,nu)
  *
  * Each unordered pair {i, j} with A^dir_ij = w_ij + w_ji + t_ij interactions has
- * multinomial outcome counts (w_ij wins of i, w_ji wins of j, t_ij ties):
- *     P(Adir|A,s) = prod_{i<j} A^dir_ij! / (w_ij! w_ji! t_ij!) p_ij^w_ij p_ji^w_ji p_tie^t_ij,
+ * multinomial outcome counts (w_ij wins of i, w_ji wins of j, t_ij draws):
+ *     P(Adir|A,s) = prod_{i<j} A^dir_ij! / (w_ij! w_ji! t_ij!) p_ij^w_ij p_ji^w_ji p_draw^t_ij,
  * with Davidson's (1970, J. Am. Stat. Assoc. 65:317) extension of the
- * Bradley-Terry model to ties, pi_i = exp(s_i):
- *     p_ij  = pi_i / Z,   p_tie = nu sqrt(pi_i pi_j) / Z,
+ * Bradley-Terry model to draws, pi_i = exp(s_i):
+ *     p_ij  = pi_i / Z,   p_draw = nu sqrt(pi_i pi_j) / Z,
  *     Z     = pi_i + pi_j + nu sqrt(pi_i pi_j).
- * nu = 0 is plain Bradley-Terry; with ties_parameter fixed at 0 the ties are not
- * outcomes (ties_in_direction_model = false) and t_ij is dropped from A^dir.
+ * nu = 0 is plain Bradley-Terry; with draws_parameter fixed at 0 the draws are not
+ * outcomes (draws_in_direction_model = false) and t_ij is dropped from A^dir.
  * The multinomial coefficients are the constant H_Adir_counts_term (constructor).
  */
 double MCMC::calculate_H_Adir_G_A_s_nu() {
     double H_Adir_G_A_s_nu_actual = 0.0;
-    const double log_nu = std::log(ties_parameter);
+    const double log_nu = std::log(draws_parameter);
     // Iterate over all undirected edges
     for (int i = 0; i < n; i++) {
         for (const auto& edge : wins[i]) {
@@ -463,14 +463,14 @@ double MCMC::calculate_H_Adir_G_A_s_nu() {
                 scores[i] - davidson_log_z(scores[i], scores[j], log_nu);  // P(i -> j|i - j)
             H_Adir_G_A_s_nu_actual -= Awins_ij * log_p_win_ij;
         }
-        for (const auto& edge : ties[i]) {
+        for (const auto& edge : draws[i]) {
             int j = edge.first;
-            double Aties_ij = edge.second;
+            double Adraws_ij = edge.second;
             if (i < j) {
-                double log_p_tie_ij =
-                    davidson_log_tie(scores[i], scores[j], log_nu) -
+                double log_p_draw_ij =
+                    davidson_log_draw(scores[i], scores[j], log_nu) -
                     davidson_log_z(scores[i], scores[j], log_nu);  // P(i <-> j|i - j)
-                H_Adir_G_A_s_nu_actual -= Aties_ij * log_p_tie_ij;
+                H_Adir_G_A_s_nu_actual -= Adraws_ij * log_p_draw_ij;
             }
         }
     }

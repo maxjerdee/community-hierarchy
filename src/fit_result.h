@@ -17,7 +17,7 @@ struct SampleState {
     double variation_in, variation_out;
     double degree_correction;
     double individual_depth, group_depth;
-    double ties_parameter;
+    double draws_parameter;
     double H_A_b;
     double H_b, H_M, H_k, H_A_G_k_M_b, H_A_G_b;
     double H_Adir_G_A_s_nu;
@@ -110,7 +110,7 @@ public:
     std::vector<double> score_means() const;
     std::vector<double> score_stds() const;
     std::vector<double> direction_probabilities(int node_a, int node_b,
-                                                bool ties_allowed = true) const;
+                                                bool draws_allowed = true) const;
 
     // New posterior-summary methods (C++ core; language wrappers convert to DataFrames).
     NetworkPropertiesResult network_properties(double prob = 0.90) const;

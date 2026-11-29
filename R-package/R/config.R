@@ -20,9 +20,9 @@
 #'   The default is the degree-corrected SBM, one density for all group pairs;
 #'   the assortative presets give edges within and between groups separate
 #'   densities.
-#' @param hierarchy_model `"bradley_terry"` (no draws: `ties_parameter` is fixed
-#'   at 0, and a graph with neutral edges is an error) or `"bradley_terry_ties"`
-#'   (draws as in Davidson 1970).  Left out: `"bradley_terry_ties"` if the graph
+#' @param hierarchy_model `"bradley_terry"` (no draws: `draws_parameter` is fixed
+#'   at 0, and a graph with neutral edges is an error) or `"bradley_terry_draws"`
+#'   (draws as in Davidson 1970).  Left out: `"bradley_terry_draws"` if the graph
 #'   has a neutral edge, else `"bradley_terry"`.
 #' @param interaction `"coupled"` (default): a score is its group's score plus an
 #'   individual deviation, and `group_depth` is inferred.  `"independent"`:
@@ -41,7 +41,7 @@
 #'   group's score (sigma_I, > 0); `NULL` or left out infers it.
 #' @param group_depth Fixed spread of the group scores (sigma_G, >= 0); `NULL` or
 #'   left out infers it (it is fixed at 0 by `interaction = "independent"`).
-#' @param ties_parameter Fixed draw propensity nu (>= 0); `NULL` or left out
+#' @param draws_parameter Fixed draw propensity nu (>= 0); `NULL` or left out
 #'   infers it (it is fixed at 0 by `hierarchy_model = "bradley_terry"`).
 #' @param num_groups Fixed number of groups; `NULL` or left out infers it.
 #' @param group_attribute Name of a node attribute holding known groups.  The
@@ -67,7 +67,7 @@
 ch_config <- function(groups_model = "traditional_SBM", hierarchy_model, interaction = "coupled",
                       assortative, mixing_variation, variation_in, variation_out,
                       degree_correction = TRUE, individual_depth, group_depth,
-                      ties_parameter, num_groups, group_attribute = NULL,
+                      draws_parameter, num_groups, group_attribute = NULL,
                       hierarchy_attribute = NULL, weighted_SBM = FALSE,
                       weighted_proposals = FALSE) {
   cfg <- list(groups_model = groups_model, interaction = interaction,
@@ -82,7 +82,7 @@ ch_config <- function(groups_model = "traditional_SBM", hierarchy_model, interac
   if (!missing(variation_out)) cfg["variation_out"] <- list(variation_out)
   if (!missing(individual_depth)) cfg["individual_depth"] <- list(individual_depth)
   if (!missing(group_depth)) cfg["group_depth"] <- list(group_depth)
-  if (!missing(ties_parameter)) cfg["ties_parameter"] <- list(ties_parameter)
+  if (!missing(draws_parameter)) cfg["draws_parameter"] <- list(draws_parameter)
   if (!missing(num_groups)) cfg["num_groups"] <- list(num_groups)
   validate_config(cfg)
   structure(cfg, class = "ch_config")
@@ -94,7 +94,7 @@ is_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzch
 given <- function(cfg, name) name %in% names(cfg)
 
 .model_settings <- c("variation_in", "variation_out", "individual_depth", "group_depth",
-                     "ties_parameter", "num_groups")
+                     "draws_parameter", "num_groups")
 
 # The configuration as the C++ core's ModelChoice (src/model_presets.h).
 model_choice <- function(cfg) {
@@ -109,7 +109,7 @@ model_choice <- function(cfg) {
 
 .groups_models <- c("traditional_SBM", "general_ASBM", "simple_ASBM", "hybrid_ASBM",
                     "planted_partition")
-.hierarchy_models <- c("bradley_terry", "bradley_terry_ties")
+.hierarchy_models <- c("bradley_terry", "bradley_terry_draws")
 .interactions <- c("coupled", "independent")
 .mixing_variations <- c("general", "simple", "none", "internal", "external")
 
@@ -163,7 +163,7 @@ validate_config <- function(cfg) {
     if (name == "individual_depth" && !(x > 0)) {
       stop("individual_depth must be positive, got ", x, ".", call. = FALSE)
     }
-    if (name %in% c("group_depth", "ties_parameter") && !(x >= 0)) {
+    if (name %in% c("group_depth", "draws_parameter") && !(x >= 0)) {
       stop(name, " must be non-negative, got ", x, ".", call. = FALSE)
     }
     if (name == "num_groups" && !(x >= 1 && x == round(x))) {
@@ -174,9 +174,9 @@ validate_config <- function(cfg) {
 
   # Given, and not 0 (NULL, "infer", counts as nonzero).
   nonzero <- function(name) given(cfg, name) && !identical(cfg[[name]], 0) && !identical(cfg[[name]], 0L)
-  if (given(cfg, "hierarchy_model") && cfg$hierarchy_model == "bradley_terry" && nonzero("ties_parameter")) {
-    stop("hierarchy_model \"bradley_terry\" fixes ties_parameter at 0, but ties_parameter = ",
-         format(cfg$ties_parameter), " was given. Use hierarchy_model \"bradley_terry_ties\" ",
+  if (given(cfg, "hierarchy_model") && cfg$hierarchy_model == "bradley_terry" && nonzero("draws_parameter")) {
+    stop("hierarchy_model \"bradley_terry\" fixes draws_parameter at 0, but draws_parameter = ",
+         format(cfg$draws_parameter), " was given. Use hierarchy_model \"bradley_terry_draws\" ",
          "to model draws.", call. = FALSE)
   }
   if (cfg$interaction == "independent" && nonzero("group_depth")) {
@@ -190,16 +190,16 @@ validate_config <- function(cfg) {
 # The checks that need the graph, then the sampler's parameters from the presets
 # and the explicit values (C++ core).
 resolve_config <- function(cfg, has_neutral, num_nodes) {
-  if (!given(cfg, "hierarchy_model") && !has_neutral && given(cfg, "ties_parameter") &&
-      !identical(as.numeric(cfg$ties_parameter), 0)) {
-    stop("ties_parameter = ", format(cfg$ties_parameter), " was given, but G has no neutral ",
+  if (!given(cfg, "hierarchy_model") && !has_neutral && given(cfg, "draws_parameter") &&
+      !identical(as.numeric(cfg$draws_parameter), 0)) {
+    stop("draws_parameter = ", format(cfg$draws_parameter), " was given, but G has no neutral ",
          "edges, so hierarchy_model resolves to \"bradley_terry\", which fixes ",
-         "ties_parameter at 0. Pass hierarchy_model \"bradley_terry_ties\" to fit a draw ",
+         "draws_parameter at 0. Pass hierarchy_model \"bradley_terry_draws\" to fit a draw ",
          "rate anyway.", call. = FALSE)
   }
   if (given(cfg, "hierarchy_model") && cfg$hierarchy_model == "bradley_terry" && has_neutral) {
     stop("hierarchy_model \"bradley_terry\" has no draws, but G has neutral edges. Use ",
-         "hierarchy_model \"bradley_terry_ties\" (the default when G has neutral edges), ",
+         "hierarchy_model \"bradley_terry_draws\" (the default when G has neutral edges), ",
          "or remove the neutral edges.", call. = FALSE)
   }
   if (!is.null(cfg$num_groups) && cfg$num_groups > num_nodes) {

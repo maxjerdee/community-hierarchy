@@ -134,16 +134,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // ch_direction_probabilities
-NumericVector ch_direction_probabilities(XPtr<FitResult> res, int a, int b, bool ties_allowed);
-RcppExport SEXP _communityhierarchy_ch_direction_probabilities(SEXP resSEXP, SEXP aSEXP, SEXP bSEXP, SEXP ties_allowedSEXP) {
+NumericVector ch_direction_probabilities(XPtr<FitResult> res, int a, int b, bool draws_allowed);
+RcppExport SEXP _communityhierarchy_ch_direction_probabilities(SEXP resSEXP, SEXP aSEXP, SEXP bSEXP, SEXP draws_allowedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<FitResult> >::type res(resSEXP);
     Rcpp::traits::input_parameter< int >::type a(aSEXP);
     Rcpp::traits::input_parameter< int >::type b(bSEXP);
-    Rcpp::traits::input_parameter< bool >::type ties_allowed(ties_allowedSEXP);
-    rcpp_result_gen = Rcpp::wrap(ch_direction_probabilities(res, a, b, ties_allowed));
+    Rcpp::traits::input_parameter< bool >::type draws_allowed(draws_allowedSEXP);
+    rcpp_result_gen = Rcpp::wrap(ch_direction_probabilities(res, a, b, draws_allowed));
     return rcpp_result_gen;
 END_RCPP
 }

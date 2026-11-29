@@ -15,7 +15,7 @@ the columns
 \item \code{chain_id} (from 1) and \code{beta}, the inverse temperature of the replica;
 \item the parameters \code{num_groups}, \code{density_in}, \code{density_out}, \code{variation_in},
 \code{variation_out}, \code{degree_correction}, \code{individual_depth}, \code{group_depth},
-\code{ties_parameter}, and the derived \code{sigma_T} and \code{ICC};
+\code{draws_parameter}, and the derived \code{sigma_T} and \code{ICC};
 \item the description-length terms in nats: \code{H_b} (partition prior), \code{H_M},
 \code{H_k}, \code{H_A_G_k_M_b}, \code{H_W} (\code{weighted_SBM} only, else 0), \code{H_A_G_b}
 (undirected network given the partition), \code{H_A_b} = \code{H_A_G_b + H_b},

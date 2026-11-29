@@ -20,17 +20,17 @@ public:
     // Adjacency rows are kept SORTED by node id: they are summed over, and an
     // unordered_map's iteration order differs between standard libraries, which
     // makes a seeded run diverge between the native and wasm builds (see rng.h).
-    // wins/ties: directed and neutral edges (adjacency maps).  group_adj: optional separate
+    // wins/draws: directed and neutral edges (adjacency maps).  group_adj: optional separate
     // undirected graph that drives the community structure (two-layer mode; empty = use
-    // wins + ties).  *_fixed flags exclude a variable from the moves.  density_*_initial < 0
+    // wins + draws).  *_fixed flags exclude a variable from the moves.  density_*_initial < 0
     // means "estimate from the initial partition".  Input rules (std::invalid_argument
-    // otherwise): no self-loops, ties given in both directions, finite weights --
+    // otherwise): no self-loops, draws given in both directions, finite weights --
     // non-negative integers (multiplicities) in the plain mode, > 0 with weighted_SBM
     // or a group_adj.  q is taken from the partition; num_groups must match it when
-    // num_groups_fixed.  ties_parameter fixed at 0 = plain Bradley-Terry: ties then
+    // num_groups_fixed.  draws_parameter fixed at 0 = plain Bradley-Terry: draws then
     // count in the SBM but not in the direction likelihood.  See MCMC_core.cpp.
     MCMC(const std::vector<std::unordered_map<int, double>>& wins,
-         const std::vector<std::unordered_map<int, double>>& ties,
+         const std::vector<std::unordered_map<int, double>>& draws,
          const std::vector<std::unordered_map<int, double>>& group_adj,
          const std::vector<int>& partition, const bool& partition_fixed,
          const std::vector<double>& scores, const bool& scores_fixed, int num_groups,
@@ -39,8 +39,8 @@ public:
          const bool& variation_out_fixed, const double& degree_correction,
          const bool& degree_correction_fixed, const double& individual_depth,
          const bool& individual_depth_fixed, const double& group_depth,
-         const bool& group_depth_fixed, const double& ties_parameter,
-         const bool& ties_parameter_fixed, int seed = 0, double density_in_initial = -1.0,
+         const bool& group_depth_fixed, const double& draws_parameter,
+         const bool& draws_parameter_fixed, int seed = 0, double density_in_initial = -1.0,
          double density_out_initial = -1.0, bool weighted_SBM = false);
 
     /* Fixed information */
@@ -52,19 +52,19 @@ public:
     std::vector<std::vector<std::pair<int, double>>>
         losses;  // losses[i] = dominant edges j -> i, SORTED by node id
     std::vector<std::vector<std::pair<int, double>>>
-        ties;  // ties[i] = neutral edges at i, SORTED by node id
+        draws;  // draws[i] = neutral edges at i, SORTED by node id
     std::vector<std::vector<std::pair<int, double>>>
-        neighbors;  // neighbors[i] = undirected adjacency wins + ties, SORTED by node id
+        neighbors;  // neighbors[i] = undirected adjacency wins + draws, SORTED by node id
     std::vector<std::vector<std::pair<int, double>>>
         neighbors_com;  // undirected adjacency driving the groups (= neighbors, or group_adj in two-layer mode), SORTED by node id
     bool two_layer_mode;        // true when a separate group_adj graph drives community structure
     bool weighted_SBM = false;  // true → model real-valued edge weights via uniform simplex prior
     bool weighted_proposals =
         false;  // block-informed proposals use edge weights (weighted_SBM only; off by default, as in FitParams)
-    // false when ties_parameter is fixed at 0 (plain Bradley-Terry): a tie then has
+    // false when draws_parameter is fixed at 0 (plain Bradley-Terry): a draw then has
     // probability 0, so neutral edges are left out of the direction likelihood
-    // (ties is emptied) while still counting in the SBM through neighbors.
-    bool ties_in_direction_model = true;
+    // (draws is emptied) while still counting in the SBM through neighbors.
+    bool draws_in_direction_model = true;
     // The partition- and score-independent part of H_Adir_G_A_s_nu:
     // sum over outcome counts of log w_ij! (+ log t_ij!) - sum_{i<j} log A^dir_ij!.
     double H_Adir_counts_term = 0.0;
@@ -99,7 +99,7 @@ public:
         degree_correction;  // Degree correction parameter (0 = non-degree corrected, 0.5 = traditional degree correction)
     double individual_depth;  // Depth of individuals within each group
     double group_depth;       // Depth of groups within the hierarchy
-    double ties_parameter;    // Parameter controlling the frequency of ties
+    double draws_parameter;    // Parameter controlling the frequency of draws
 
     // Parameter controls (whether proposals change these parameters)
     bool partition_fixed;  // Fix the partition (no single-site, merge, or split moves)
@@ -114,7 +114,7 @@ public:
     bool num_groups_fixed;        // Fix the number of groups
     bool individual_depth_fixed;  // Fix the individual depth parameter
     bool group_depth_fixed;       // Fix the group depth parameter
-    bool ties_parameter_fixed;    // Fix the ties parameter
+    bool draws_parameter_fixed;    // Fix the draws parameter
     bool
         assortative;  // false indicates density_in = density_out, true allows them to vary independently
 
@@ -139,7 +139,7 @@ public:
 
     // Direction likelihood, H(Adir|A,s)
     double
-        H_Adir_G_A_s_nu;  // Entropy of the edge outcomes given the undirected edges and scores: Bradley-Terry with Davidson (1970) ties
+        H_Adir_G_A_s_nu;  // Entropy of the edge outcomes given the undirected edges and scores: Bradley-Terry with Davidson (1970) draws
 
     // Score-community coupling
     double H_s_G_b_depths;  // Entropy of the scores given the partition and depth parameters
@@ -207,7 +207,7 @@ public:
     Kernel individual_depth_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};  // all scores scaled (SCALE_MOVE 0)
     Kernel group_depth_kernel{GROUP_DEPTH_STEP_SIZE};            // scores held
     Kernel group_depth_rescale_kernel{GROUP_DEPTH_STEP_SIZE};    // group means scaled
-    Kernel ties_kernel{TIES_PARAMETER_STEP_SIZE};
+    Kernel draws_kernel{DRAWS_PARAMETER_STEP_SIZE};
     Kernel density_in_kernel{PARAMETER_PROPOSAL_STEP_SIZE};
     Kernel density_out_kernel{PARAMETER_PROPOSAL_STEP_SIZE};
     Kernel variation_in_kernel{VARIATION_IN_STEP_SIZE};
@@ -310,16 +310,16 @@ public:
     // mismatch with the cached values (value_check tolerance), else just repair.
     // The constructor's steps.
     void check_input(const std::vector<std::unordered_map<int, double>>& wins_in,
-                     const std::vector<std::unordered_map<int, double>>& ties_in,
+                     const std::vector<std::unordered_map<int, double>>& draws_in,
                      const std::vector<std::unordered_map<int, double>>& group_adj);
     void build_adjacency(const std::vector<std::unordered_map<int, double>>& wins_in,
-                         const std::vector<std::unordered_map<int, double>>& ties_in,
+                         const std::vector<std::unordered_map<int, double>>& draws_in,
                          const std::vector<std::unordered_map<int, double>>& group_adj,
-                         bool ties_parameter_fixed);
+                         bool draws_parameter_fixed);
     void count_edges();
     void set_free_parameters(bool variation_in_fixed, bool variation_out_fixed,
                              bool degree_correction_fixed, bool individual_depth_fixed,
-                             bool group_depth_fixed, bool ties_parameter_fixed);
+                             bool group_depth_fixed, bool draws_parameter_fixed);
 
     void check_state_bookkeeping(bool throw_error = true);
     // Its parts: the groups, the block counts, the parameters, the entropies.

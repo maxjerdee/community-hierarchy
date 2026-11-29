@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -12,7 +13,7 @@
 // All parameters controlling a single call to fit().
 struct FitParams {
     std::vector<std::unordered_map<int, double>> wins;
-    std::vector<std::unordered_map<int, double>> ties;
+    std::vector<std::unordered_map<int, double>> draws;
     std::vector<std::unordered_map<int, double>> group_adj;  // empty = single-layer mode
     bool weighted_SBM = false;
     bool weighted_proposals =
@@ -35,7 +36,7 @@ struct FitParams {
     std::optional<double> individual_depth_init;  // starting value only, not fixed
     std::optional<double> group_depth;
     std::optional<double> group_depth_init;  // starting value only, not fixed
-    std::optional<double> ties_parameter;
+    std::optional<double> draws_parameter;
     std::optional<int> num_groups;
     bool num_groups_fixed = false;
 
@@ -47,7 +48,7 @@ struct FitParams {
     int sweeps_per_sample = 10;
     // Iterations before warm-up with the partition and scores fixed, so that the
     // continuous parameters (variation_in/out, degree_correction,
-    // individual_depth, group_depth, ties_parameter) settle on the initial
+    // individual_depth, group_depth, draws_parameter) settle on the initial
     // partition before it is free to move.
     int num_param_warmup = 0;
     double beta = 1.0;
@@ -63,7 +64,7 @@ struct FitParams {
 
     int num_tempering_chains = 1;
     int seed = 0;
-    double timeout = 60.0;
+    double timeout = std::numeric_limits<double>::infinity();  // seconds; infinity: no limit
 
     // Optional callbacks for progress reporting (all thread-safe).
     // Each receives (completed, total) where total = num_chains × phase_length.

@@ -49,7 +49,7 @@ function peekCurrent(core, handle) {
 /**
  * Run a fit.
  * @param core   the instantiated wasm module
- * @param job    { numNodes, winsFrom, winsTo, winsWeight, tiesFrom, tiesTo, tiesWeight,
+ * @param job    { numNodes, winsFrom, winsTo, winsWeight, drawsFrom, drawsTo, drawsWeight,
  *                 options: { assortative, num_groups, num_groups_fixed,
  *                            merge_split_enabled, num_warmup, num_samples,
  *                            sweeps_per_sample, seed },
@@ -81,21 +81,21 @@ export async function runFit(core, job, { onProgress, isCancelled } = {}) {
     const winsFromPtr   = copyIn32(job.winsFrom);
     const winsToPtr     = copyIn32(job.winsTo);
     const winsWeightPtr = copyInF64(job.winsWeight);
-    const tiesFromPtr   = copyIn32(job.tiesFrom);
-    const tiesToPtr     = copyIn32(job.tiesTo);
-    const tiesWeightPtr = copyInF64(job.tiesWeight);
+    const drawsFromPtr   = copyIn32(job.drawsFrom);
+    const drawsToPtr     = copyIn32(job.drawsTo);
+    const drawsWeightPtr = copyInF64(job.drawsWeight);
     const partPtr       = copyIn32(job.initialPartition);
     const scoresPtr     = copyInF64(job.initialScores);
 
     const numWins = job.winsFrom ? job.winsFrom.length : 0;
-    const numTies = job.tiesFrom ? job.tiesFrom.length : 0;
+    const numDraws = job.drawsFrom ? job.drawsFrom.length : 0;
     const partLen = job.initialPartition ? job.initialPartition.length : 0;
     const scLen   = job.initialScores   ? job.initialScores.length   : 0;
 
     handle = core._ds_session_create(
       job.numNodes,
       winsFromPtr, winsToPtr, winsWeightPtr, numWins,
-      tiesFromPtr, tiesToPtr, tiesWeightPtr, numTies,
+      drawsFromPtr, drawsToPtr, drawsWeightPtr, numDraws,
       o.assortative    ? 1 : 0,
       o.num_groups     ?? 0,
       o.num_groups_fixed ? 1 : 0,
@@ -198,7 +198,7 @@ export async function runFit(core, job, { onProgress, isCancelled } = {}) {
         variationIn: s.variation_in,
         variationOut: s.variation_out,
         degreeCorrection: s.degree_correction,
-        tiesParameter: s.ties_parameter,
+        drawsParameter: s.draws_parameter,
       })),
     };
   } finally {

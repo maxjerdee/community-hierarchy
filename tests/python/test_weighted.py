@@ -61,7 +61,7 @@ def test_weighted_SBM_point_eval():
 
     mcmc = native.MCMC(
         wins=wins,
-        ties=[{} for _ in range(n)],
+        draws=[{} for _ in range(n)],
         group_adj=group_adj,
         partition=[0, 0, 1],
         scores=[0.0, 0.0, 0.0],
@@ -194,7 +194,7 @@ def make_mcmc_from_fixture(partition, w01, w02, w12):
     """
     3-node symmetric graph: nodes 0,1 in group 0; node 2 in group 1.
       group_adj encodes SRI-like undirected weights (both directions, 1x each).
-      No wins/ties (all edges are 'neutral').
+      No wins/draws (all edges are 'neutral').
     """
     n = 3
     group_adj = [{} for _ in range(n)]
@@ -207,7 +207,7 @@ def make_mcmc_from_fixture(partition, w01, w02, w12):
 
     mcmc = native.MCMC(
         wins=[{} for _ in range(n)],
-        ties=[{} for _ in range(n)],
+        draws=[{} for _ in range(n)],
         group_adj=group_adj,
         partition=list(partition),
         scores=[0.0, 0.0, 0.0],
@@ -299,7 +299,7 @@ def _make_mcmc(partition, degree_correction=0.5):
     group_adj[2][1] = W12
     return native.MCMC(
         wins=[{} for _ in range(n)],
-        ties=[{} for _ in range(n)],
+        draws=[{} for _ in range(n)],
         group_adj=group_adj,
         partition=list(partition),
         scores=[0.0] * n,
@@ -472,7 +472,7 @@ def test_weighted_sbm_prefers_correct_partition():
     # K=1: all nodes in group 0
     mcmc_k1 = native.MCMC(
         wins=[{}] * n,
-        ties=[{}] * n,
+        draws=[{}] * n,
         group_adj=group_adj,
         partition=[0] * n,
         scores=[0.0] * n,
@@ -486,7 +486,7 @@ def test_weighted_sbm_prefers_correct_partition():
     part_k2 = [i // n_per_block for i in range(n)]
     mcmc_k2 = native.MCMC(
         wins=[{}] * n,
-        ties=[{}] * n,
+        draws=[{}] * n,
         group_adj=group_adj,
         partition=part_k2,
         scores=[0.0] * n,
@@ -527,7 +527,7 @@ def test_HW_differences_do_not_depend_on_the_unit_of_weight():
             adj[i][j] = adj[j][i] = c * w
         return native.MCMC(
             wins=[{} for _ in range(n)],
-            ties=[{} for _ in range(n)],
+            draws=[{} for _ in range(n)],
             group_adj=adj,
             partition=list(partition),
             scores=[0.0] * n,

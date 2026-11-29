@@ -30,8 +30,8 @@ double log_sum_exp(const std::vector<double>& xs);
 //     Z = e^{s_a} + e^{s_b} + nu e^{(s_a + s_b)/2}.
 // With log_nu = log(nu) (-inf for nu = 0, plain Bradley-Terry):
 //     log P(a beats b) = s_a - davidson_log_z(...),
-//     log P(draw)      = davidson_log_tie(...) - davidson_log_z(...).
-inline double davidson_log_tie(double s_a, double s_b, double log_nu) {
+//     log P(draw)      = davidson_log_draw(...) - davidson_log_z(...).
+inline double davidson_log_draw(double s_a, double s_b, double log_nu) {
     return log_nu + s_a / 2.0 + s_b / 2.0;
 }
 double davidson_log_z(double s_a, double s_b, double log_nu);

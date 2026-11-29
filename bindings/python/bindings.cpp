@@ -1,3 +1,4 @@
+#include <limits>
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -191,7 +192,7 @@ PYBIND11_MODULE(MCMC_core, m) {
     // The interactions of a fit from the edges of G (src/interactions.h).
     py::class_<Interactions>(m, "Interactions", py::module_local())
         .def_readonly("wins", &Interactions::wins)
-        .def_readonly("ties", &Interactions::ties)
+        .def_readonly("draws", &Interactions::draws)
         .def_readonly("a", &Interactions::a)
         .def_readonly("b", &Interactions::b)
         .def_readonly("draw", &Interactions::draw)
@@ -212,7 +213,7 @@ PYBIND11_MODULE(MCMC_core, m) {
         py::arg("log_ratios"), py::arg("r_eff") = 1.0,
         "Pareto-smoothed importance sampling (src/loo.h): (log_weights, pareto_k).");
     m.def("greedy_modularity_partition", &greedy_modularity_partition, py::arg("wins"),
-          py::arg("ties"), py::arg("group_adj"), py::arg("num_groups") = py::none(),
+          py::arg("draws"), py::arg("group_adj"), py::arg("num_groups") = py::none(),
           "Greedy modularity starting partition (Clauset-Newman-Moore), labels by size.");
     // Model presets (src/model_presets.h), for a choice the caller has checked.
     // given: the explicit settings, None = infer.
@@ -242,14 +243,14 @@ PYBIND11_MODULE(MCMC_core, m) {
             d["degree_correction"] = r.degree_correction;
             d["individual_depth"] = r.individual_depth;
             d["group_depth"] = r.group_depth;
-            d["ties_parameter"] = r.ties_parameter;
+            d["draws_parameter"] = r.draws_parameter;
             d["num_groups"] = r.num_groups;
             return d;
         },
         py::arg("groups_model"), py::arg("hierarchy_model"), py::arg("interaction"),
         py::arg("mixing_variation"), py::arg("assortative"), py::arg("degree_correction"),
         py::arg("given"), py::arg("has_neutral"));
-    m.def("win_fraction_scores", &win_fraction_scores, py::arg("wins"), py::arg("ties"),
+    m.def("win_fraction_scores", &win_fraction_scores, py::arg("wins"), py::arg("draws"),
           "(wins - losses) / (wins + losses + draws + 1e-6) over distinct opponents.");
 
     // Merge/split tuning dials.  Auxiliary variables: they change the proposal
@@ -296,7 +297,7 @@ PYBIND11_MODULE(MCMC_core, m) {
                       const double&, const bool&, const double&, const bool&, const double&,
                       const bool&, const double&, const bool&, const double&, const bool&,
                       const double&, const bool&, int, double, double, bool>(),
-             py::arg("wins"), py::arg("ties"),
+             py::arg("wins"), py::arg("draws"),
              py::arg("group_adj") = std::vector<std::unordered_map<int, double>>{},
              py::arg("partition"), py::arg("partition_fixed") = false, py::arg("scores"),
              py::arg("scores_fixed") = false, py::arg("num_groups"),
@@ -306,7 +307,7 @@ PYBIND11_MODULE(MCMC_core, m) {
              py::arg("degree_correction") = 0.5, py::arg("degree_correction_fixed") = false,
              py::arg("individual_depth") = 1.0, py::arg("individual_depth_fixed") = false,
              py::arg("group_depth") = 1.0, py::arg("group_depth_fixed") = false,
-             py::arg("ties_parameter") = 1.0, py::arg("ties_parameter_fixed") = false,
+             py::arg("draws_parameter") = 1.0, py::arg("draws_parameter_fixed") = false,
              py::arg("seed") = 0, py::arg("density_in") = -1.0, py::arg("density_out") = -1.0,
              py::arg("weighted_SBM") = false)
         .def_readonly("num_groups", &MCMC::num_groups)
@@ -319,7 +320,7 @@ PYBIND11_MODULE(MCMC_core, m) {
         .def_readonly("degree_correction", &MCMC::degree_correction)
         .def_readonly("individual_depth", &MCMC::individual_depth)
         .def_readonly("group_depth", &MCMC::group_depth)
-        .def_readonly("ties_parameter", &MCMC::ties_parameter)
+        .def_readonly("draws_parameter", &MCMC::draws_parameter)
         .def_readonly("H_A_b", &MCMC::H_A_b)
         .def_readonly("H_b", &MCMC::H_b)
         .def_readonly("H_M", &MCMC::H_M)
@@ -338,7 +339,7 @@ PYBIND11_MODULE(MCMC_core, m) {
                                [](const MCMC& m) { return m.individual_depth_kernel.step; })
         .def_property_readonly("step_group_depth",
                                [](const MCMC& m) { return m.group_depth_kernel.step; })
-        .def_property_readonly("step_ties", [](const MCMC& m) { return m.ties_kernel.step; })
+        .def_property_readonly("step_draws", [](const MCMC& m) { return m.draws_kernel.step; })
         .def_property_readonly("step_group_score",
                                [](const MCMC& m) { return m.group_score_kernel.step; })
         .def_property_readonly("score_proposals",
@@ -398,7 +399,7 @@ PYBIND11_MODULE(MCMC_core, m) {
         .def("score_means", &FitResultNative::score_means)
         .def("score_stds", &FitResultNative::score_stds)
         .def("direction_probabilities", &FitResultNative::direction_probabilities,
-             py::arg("node_a"), py::arg("node_b"), py::arg("ties_allowed") = true)
+             py::arg("node_a"), py::arg("node_b"), py::arg("draws_allowed") = true)
         .def(
             "direction_loo",
             [](const FitResultNative& self, std::vector<int> a, std::vector<int> b,
@@ -450,13 +451,13 @@ PYBIND11_MODULE(MCMC_core, m) {
     m.def(
         "fit_backend",
         [](std::vector<std::unordered_map<int, double>> wins,
-           std::vector<std::unordered_map<int, double>> ties,
+           std::vector<std::unordered_map<int, double>> draws,
            std::vector<std::unordered_map<int, double>> group_adj,
            std::vector<int> initial_partition, bool partition_fixed,
            std::vector<double> initial_scores, bool scores_fixed, bool assortative,
            py::object variation_in_py, py::object variation_out_py, py::object degree_correction_py,
            py::object individual_depth_py, py::object individual_depth_init_py,
-           py::object group_depth_py, py::object group_depth_init_py, py::object ties_parameter_py,
+           py::object group_depth_py, py::object group_depth_init_py, py::object draws_parameter_py,
            py::object num_groups_py, bool num_groups_fixed, int num_chains, int num_samples,
            int num_thin, int num_warmup, int num_param_warmup, int sweeps_per_sample, double beta,
            int num_tempering_chains, bool merge_split_enabled, int seed, double timeout,
@@ -470,7 +471,7 @@ PYBIND11_MODULE(MCMC_core, m) {
 
             FitParams params;
             params.wins = std::move(wins);
-            params.ties = std::move(ties);
+            params.draws = std::move(draws);
             params.group_adj = std::move(group_adj);
             params.initial_partition = std::move(initial_partition);
             params.partition_fixed = partition_fixed;
@@ -484,7 +485,7 @@ PYBIND11_MODULE(MCMC_core, m) {
             params.individual_depth_init = to_opt_d(individual_depth_init_py);
             params.group_depth = to_opt_d(group_depth_py);
             params.group_depth_init = to_opt_d(group_depth_init_py);
-            params.ties_parameter = to_opt_d(ties_parameter_py);
+            params.draws_parameter = to_opt_d(draws_parameter_py);
             params.num_groups = to_opt_i(num_groups_py);
             params.num_groups_fixed = num_groups_fixed;
             params.num_chains = num_chains;
@@ -625,19 +626,19 @@ PYBIND11_MODULE(MCMC_core, m) {
 
             return FitResultNative(std::move(result));
         },
-        py::arg("wins"), py::arg("ties"),
+        py::arg("wins"), py::arg("draws"),
         py::arg("group_adj") = std::vector<std::unordered_map<int, double>>{},
         py::arg("initial_partition"), py::arg("partition_fixed") = false, py::arg("initial_scores"),
         py::arg("scores_fixed") = false, py::arg("assortative") = true,
         py::arg("variation_in") = py::none(), py::arg("variation_out") = py::none(),
         py::arg("degree_correction") = py::none(), py::arg("individual_depth") = py::none(),
         py::arg("initial_individual_depth") = py::none(), py::arg("group_depth") = py::none(),
-        py::arg("initial_group_depth") = py::none(), py::arg("ties_parameter") = py::none(),
+        py::arg("initial_group_depth") = py::none(), py::arg("draws_parameter") = py::none(),
         py::arg("num_groups") = py::none(), py::arg("num_groups_fixed") = false,
         py::arg("num_chains") = 1, py::arg("num_samples") = 1000, py::arg("num_thin") = 1,
         py::arg("num_warmup") = 500, py::arg("num_param_warmup") = 0,
         py::arg("sweeps_per_sample") = 10, py::arg("beta") = 1.0,
         py::arg("num_tempering_chains") = 1, py::arg("merge_split_enabled") = true,
-        py::arg("seed") = 0, py::arg("timeout") = 60.0, py::arg("show_progress") = false,
+        py::arg("seed") = 0, py::arg("timeout") = std::numeric_limits<double>::infinity(), py::arg("show_progress") = false,
         py::arg("weighted_SBM") = false, py::arg("weighted_proposals") = false);
 }

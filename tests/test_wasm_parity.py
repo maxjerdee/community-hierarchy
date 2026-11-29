@@ -63,10 +63,10 @@ if not os.path.isfile(WASM_JS):
 # ---------------------------------------------------------------------------
 # WASM helper
 # ---------------------------------------------------------------------------
-def wasm_fit(wins, ties, options, timeout=120):
+def wasm_fit(wins, draws, options, timeout=120):
     """
     Run a single WASM fit via a Node.js subprocess.
-    wins / ties are edge lists: [[u, v, w], …] (weight optional).
+    wins / draws are edge lists: [[u, v, w], …] (weight optional).
     options maps directly to the js/index.js fit() options object;
     initialPartition / initialScores may be plain Python lists.
     Returns the parsed result JSON dict.
@@ -77,7 +77,7 @@ import {{ load }} from "{wasm_path}";
 const m = await load();
 const r = await m.fit(
   {json.dumps(wins)},
-  {json.dumps(ties)},
+  {json.dumps(draws)},
   {json.dumps(options)}
 ).result;
 m.terminate();
@@ -101,16 +101,16 @@ process.stdout.write(JSON.stringify(r));
 
 
 # ---------------------------------------------------------------------------
-# Synthetic test network  (8 nodes, 2 planted communities, wins + ties)
+# Synthetic test network  (8 nodes, 2 planted communities, wins + draws)
 #
 #   Community A = {0,1,2,3},  community B = {4,5,6,7}
 #   Intra-A wins:   0→1 (w=2), 0→2 (w=1), 2→3 (w=2)
 #   Intra-B wins:   4→5 (w=1), 4→6 (w=2), 6→7 (w=2)
 #   Inter wins (A beats B): 0→4 (w=1), 1→5 (w=1), 3→7 (w=1)
-#   Intra-A ties:   0–3 (w=1), 1–3 (w=1)
-#   Intra-B ties:   4–7 (w=1), 5–7 (w=1)
+#   Intra-A draws:   0–3 (w=1), 1–3 (w=1)
+#   Intra-B draws:   4–7 (w=1), 5–7 (w=1)
 #
-#   No pair appears in both WINS and TIES (avoids nx.DiGraph edge-type collision).
+#   No pair appears in both WINS and DRAWS (avoids nx.DiGraph edge-type collision).
 # ---------------------------------------------------------------------------
 WINS = [
     [0, 1, 2],
@@ -123,7 +123,7 @@ WINS = [
     [1, 5, 1],
     [3, 7, 1],
 ]
-TIES = [
+DRAWS = [
     [0, 3, 1],
     [1, 3, 1],
     [4, 7, 1],
@@ -181,7 +181,7 @@ class TestParameterDraws:
     def wasm_sample(self):
         return wasm_fit(
             WINS,
-            TIES,
+            DRAWS,
             {
                 "num_nodes": N,
                 "seed": SEED,
@@ -228,7 +228,7 @@ class TestParameterDraws:
         assert abs(wasm_sample["groupDepth"] - EXPECTED_GD_AUTO) < DRAW_TOL
 
     def test_wasm_tp(self, wasm_sample):
-        assert abs(wasm_sample["tiesParameter"] - EXPECTED_TP_AUTO) < DRAW_TOL
+        assert abs(wasm_sample["drawsParameter"] - EXPECTED_TP_AUTO) < DRAW_TOL
 
     def test_python_vi(self, python_params):
         assert abs(python_params["variation_in"] - EXPECTED_VI) < DRAW_TOL
@@ -243,7 +243,7 @@ class TestParameterDraws:
         assert abs(python_params["group_depth"] - EXPECTED_GD_AUTO) < DRAW_TOL
 
     def test_python_tp(self, python_params):
-        assert abs(python_params["ties_parameter"] - EXPECTED_TP_AUTO) < DRAW_TOL
+        assert abs(python_params["draws_parameter"] - EXPECTED_TP_AUTO) < DRAW_TOL
 
 
 # ===========================================================================
@@ -298,7 +298,7 @@ class TestInitialDLParity:
     def wasm_dl(self):
         result = wasm_fit(
             WINS,
-            TIES,
+            DRAWS,
             {
                 "num_nodes": N,
                 **self._COMMON_OPTS,
@@ -372,7 +372,7 @@ class TestConvergence:
     def wasm_result(self):
         return wasm_fit(
             WINS,
-            TIES,
+            DRAWS,
             {
                 "num_nodes": N,
                 "seed": SEED,
@@ -456,7 +456,7 @@ class TestConvergenceMultiSweep(TestConvergence):
     def wasm_result(self):
         return wasm_fit(
             WINS,
-            TIES,
+            DRAWS,
             {
                 "num_nodes": N,
                 "seed": SEED,
@@ -506,7 +506,7 @@ class TestIndependentCoupling:
     def wasm_result(self):
         return wasm_fit(
             WINS,
-            TIES,
+            DRAWS,
             {
                 "num_nodes": N,
                 "seed": SEED,
@@ -569,9 +569,9 @@ class TestIndependentCoupling:
 # ---------------------------------------------------------------------------
 def _build_nx_graph():
     """
-    Build a nx.DiGraph from the module-level WINS / TIES test network.
-    Each tie pair is added in ONE direction only — adding both (u,v) and (v,u)
-    as 'neutral' edges causes Python's undirected ties graph to accumulate
+    Build a nx.DiGraph from the module-level WINS / DRAWS test network.
+    Each draw pair is added in ONE direction only — adding both (u,v) and (v,u)
+    as 'neutral' edges causes Python's undirected draws graph to accumulate
     weight=2 per pair, corrupting H_s_G_b_depths.
     """
     G = nx.DiGraph()
@@ -581,9 +581,9 @@ def _build_nx_graph():
             G[u][v]["weight"] += w
         else:
             G.add_edge(u, v, weight=w, type="dominant")
-    for u, v, w in TIES:
+    for u, v, w in DRAWS:
         G.add_edge(u, v, weight=w, type="neutral")
-        # Do NOT add (v, u) — Python builds G_ties as undirected from these edges
+        # Do NOT add (v, u) — Python builds G_draws as undirected from these edges
     return G
 
 
@@ -616,7 +616,7 @@ def test_wasm_preset_mdl_matches_python(model):
     )
     wasm = wasm_fit(
         WINS,
-        TIES,
+        DRAWS,
         {
             "num_nodes": N,
             "seed": SEED,

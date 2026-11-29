@@ -136,7 +136,7 @@ std::string result_json(const FitResult& r, bool cancelled) {
           << ",\"variation_in\":" << num(x.variation_in)
           << ",\"variation_out\":" << num(x.variation_out)
           << ",\"degree_correction\":" << num(x.degree_correction)
-          << ",\"ties_parameter\":" << num(x.ties_parameter) << '}';
+          << ",\"draws_parameter\":" << num(x.draws_parameter) << '}';
     }
     s << "]}";
     return s.str();
@@ -151,14 +151,14 @@ DS_EXPORT const char* ds_last_error() {
 // Returns a handle > 0, or 0 on error (see ds_last_error).
 // Node ids are 0-based, in [0, num_nodes); an edge wins_from[e] -> wins_to[e]
 // means wins_from[e] beats wins_to[e].  Self-loops are rejected.
-// wins_weight / ties_weight may be null (1.0 per edge); weights must be finite
+// wins_weight / draws_weight may be null (1.0 per edge); weights must be finite
 // and positive.  initial_partition / initial_scores may be null; if given they
 // must have length num_nodes, and the partition must use every label 0..K-1.
 // num_groups <= 0 or not fixed: K comes from the initial partition (the greedy
 // modularity start of initial_state.h when none is given).
 DS_EXPORT int ds_session_create(int num_nodes, const int* wins_from, const int* wins_to,
-                                const double* wins_weight, int num_wins, const int* ties_from,
-                                const int* ties_to, const double* ties_weight, int num_ties,
+                                const double* wins_weight, int num_wins, const int* draws_from,
+                                const int* draws_to, const double* draws_weight, int num_draws,
                                 int assortative, int num_groups, int num_groups_fixed,
                                 int merge_split_enabled, int burn_sweeps, int samples,
                                 int sweeps_per_sample, int seed, const int* initial_partition,
@@ -191,7 +191,7 @@ DS_EXPORT int ds_session_create(int num_nodes, const int* wins_from, const int* 
             }
         };
         check_edges("wins", wins_from, wins_to, wins_weight, num_wins);
-        check_edges("ties", ties_from, ties_to, ties_weight, num_ties);
+        check_edges("draws", draws_from, draws_to, draws_weight, num_draws);
         if (initial_partition && initial_partition_length != num_nodes)
             throw std::invalid_argument("initial_partition must have length num_nodes");
         if (initial_scores && initial_scores_length != num_nodes)
@@ -237,13 +237,13 @@ DS_EXPORT int ds_session_create(int num_nodes, const int* wins_from, const int* 
             }
         };
         add_edges(wins_from, wins_to, wins_weight, num_wins, false);
-        add_edges(ties_from, ties_to, ties_weight, num_ties, true);
+        add_edges(draws_from, draws_to, draws_weight, num_draws, true);
         const Interactions edges =
             build_interactions(num_nodes, from, to, draw, weight, /*source_high_rank=*/true);
 
         FitParams p;
         p.wins = edges.wins;
-        p.ties = edges.ties;
+        p.draws = edges.draws;
         p.weighted_SBM = weighted_sbm != 0;
         if (initial_partition)
             p.initial_partition.assign(initial_partition,
@@ -256,9 +256,9 @@ DS_EXPORT int ds_session_create(int num_nodes, const int* wins_from, const int* 
         if (variation_out_fixed_value >= 0.0) p.variation_out = variation_out_fixed_value;
         p.degree_correction = degree_correction_mode == 0 ? 0.0 : 0.5;
         if (independent_coupling != 0) p.group_depth = 0.0;
-        // No neutral edges: plain Bradley-Terry, ties_parameter fixed at 0 -- what
+        // No neutral edges: plain Bradley-Terry, draws_parameter fixed at 0 -- what
         // the Python and R front ends resolve an omitted hierarchy_model to.
-        if (!edges.has_neutral) p.ties_parameter = 0.0;
+        if (!edges.has_neutral) p.draws_parameter = 0.0;
         if (num_groups_fixed && num_groups > 0) p.num_groups = num_groups;
         p.num_groups_fixed = num_groups_fixed != 0;
         complete_start(p);

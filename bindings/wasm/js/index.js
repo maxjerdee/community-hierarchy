@@ -3,10 +3,10 @@
 //
 //   import { load } from "community-hierarchy";
 //   const m = await load();
-//   const run = m.fit(wins, ties, { num_nodes: N, num_groups: 5 }, { onProgress });
+//   const run = m.fit(wins, draws, { num_nodes: N, num_groups: 5 }, { onProgress });
 //   const result = await run.result;   // run.cancel() stops early with partial results
 //
-// wins and ties are edge lists: [[u, v], ...], [[u, v, w], ...] or {from, to, weight?}.
+// wins and draws are edge lists: [[u, v], ...], [[u, v, w], ...] or {from, to, weight?}.
 // A win [u, v] means u beats v (u ranks above v).  Node ids are integers in
 // [0, num_nodes).
 
@@ -151,8 +151,8 @@ export async function load(config = {}) {
      * Fit the community_hierarchy model to a directed network.
      * @param wins    directed win edges: [[u, v], ...] or {from, to, weight?};
      *                [u, v] means u beats v (u ranks above v)
-     * @param ties    undirected tie edges: [[u, v], ...] or {from, to, weight?}
-     *                pass [] or null for no ties
+     * @param draws    undirected draw edges: [[u, v], ...] or {from, to, weight?}
+     *                pass [] or null for no draws
      * @param options { num_nodes?, num_groups?, num_groups_fixed?, assortative?,
      *                  merge_split_enabled?, num_warmup?, num_samples?,
      *                  sweeps_per_sample?, seed?, degree_correction_mode?,
@@ -165,25 +165,25 @@ export async function load(config = {}) {
      *                              bestPartition?, bestScores?, ...}) }
      * @returns {{id: number, result: Promise<object>, cancel: () => void}}
      */
-    fit(wins, ties, options = {}, hooks = {}) {
+    fit(wins, draws, options = {}, hooks = {}) {
       const { num_nodes, initialPartition, initialScores, ...rest } = options;
       const { from: winsFrom, to: winsTo, weight: winsWeight } = normalizeEdges(wins, "wins");
-      const { from: tiesFrom, to: tiesTo, weight: tiesWeight } = normalizeEdges(ties || [], "ties");
+      const { from: drawsFrom, to: drawsTo, weight: drawsWeight } = normalizeEdges(draws || [], "draws");
 
       let n = num_nodes;
       if (n === undefined) {
         n = 0;
         for (let i = 0; i < winsFrom.length; i++) n = Math.max(n, winsFrom[i] + 1, winsTo[i] + 1);
-        for (let i = 0; i < tiesFrom.length; i++) n = Math.max(n, tiesFrom[i] + 1, tiesTo[i] + 1);
+        for (let i = 0; i < drawsFrom.length; i++) n = Math.max(n, drawsFrom[i] + 1, drawsTo[i] + 1);
       }
       if (!Number.isInteger(n) || n < 1) throw new RangeError("num_nodes must be a positive integer");
       checkRange("wins", winsFrom, winsTo, n);
-      checkRange("ties", tiesFrom, tiesTo, n);
+      checkRange("draws", drawsFrom, drawsTo, n);
 
       const job = {
         numNodes: n,
         winsFrom, winsTo, winsWeight,
-        tiesFrom, tiesTo, tiesWeight,
+        drawsFrom, drawsTo, drawsWeight,
         initialPartition: initialPartition ? Int32Array.from(initialPartition) : null,
         initialScores:    initialScores    ? Float64Array.from(initialScores)  : null,
         options: rest,
@@ -196,8 +196,8 @@ export async function load(config = {}) {
 
       const transfer = [winsFrom.buffer, winsTo.buffer];
       if (winsWeight) transfer.push(winsWeight.buffer);
-      if (tiesFrom.length) { transfer.push(tiesFrom.buffer, tiesTo.buffer); }
-      if (tiesWeight) transfer.push(tiesWeight.buffer);
+      if (drawsFrom.length) { transfer.push(drawsFrom.buffer, drawsTo.buffer); }
+      if (drawsWeight) transfer.push(drawsWeight.buffer);
 
       worker.post({ type: "fit", id, job }, transfer);
       return { id, result, cancel: () => worker.post({ type: "cancel", id }) };

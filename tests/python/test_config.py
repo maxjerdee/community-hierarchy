@@ -82,8 +82,8 @@ def test_degree_correction_is_a_binary_switch(flag, expected):
 @pytest.mark.parametrize(
     "kwargs",
     [
-        dict(hierarchy_model="bradley_terry", ties_parameter=0.5),
-        dict(hierarchy_model="bradley_terry", ties_parameter=None),
+        dict(hierarchy_model="bradley_terry", draws_parameter=0.5),
+        dict(hierarchy_model="bradley_terry", draws_parameter=None),
         dict(interaction="independent", group_depth=0.7),
         dict(interaction="independent", group_depth=None),
     ],
@@ -94,7 +94,7 @@ def test_values_forced_by_a_preset_are_not_overwritten_silently(kwargs):
 
 
 def test_forced_values_that_agree_are_accepted():
-    Config(hierarchy_model="bradley_terry", ties_parameter=0.0)
+    Config(hierarchy_model="bradley_terry", draws_parameter=0.0)
     Config(interaction="independent", group_depth=0)
 
 
@@ -116,18 +116,18 @@ def test_config_repr_omits_unset_fields():
     assert "object at" not in repr(Config())
 
 
-def test_negative_ties_parameter_is_rejected():
-    with pytest.raises(ValueError, match="ties_parameter"):
-        fit(Config(ties_parameter=-1.0), _typed_graph(), **_QUICK)
+def test_negative_draws_parameter_is_rejected():
+    with pytest.raises(ValueError, match="draws_parameter"):
+        fit(Config(draws_parameter=-1.0), _typed_graph(), **_QUICK)
 
 
 # An omitted hierarchy_model was resolved from the edge types only inside
 # _check_input_validity, and the unset value was what reached
-# _set_model_parameters -- so ties_parameter was always fitted, even on a graph
-# with no neutral edges, where ties are not an outcome the data could record.
-# That inflated the scores of small tie-free networks against plain
+# _set_model_parameters -- so draws_parameter was always fitted, even on a graph
+# with no neutral edges, where draws are not an outcome the data could record.
+# That inflated the scores of small draw-free networks against plain
 # Bradley-Terry (chickens: ~1.6x) in independent mode.
-def _ties(G: nx.DiGraph, **cfg) -> float:
+def _draws(G: nx.DiGraph, **cfg) -> float:
     r = fit(
         Config(interaction="independent", **cfg),
         G,
@@ -138,30 +138,30 @@ def _ties(G: nx.DiGraph, **cfg) -> float:
         show_progress=False,
     )
     p = r.network_properties_df().set_index("parameter")["mean"]
-    return float(p["ties_parameter"])
+    return float(p["draws_parameter"])
 
 
-def test_no_neutral_edges_means_no_tie_parameter():
-    assert _ties(_graph()) == 0.0
+def test_no_neutral_edges_means_no_draw_parameter():
+    assert _draws(_graph()) == 0.0
 
 
-def test_neutral_edges_fit_the_tie_parameter():
+def test_neutral_edges_fit_the_draw_parameter():
     G = nx.DiGraph()
     for u, v in _graph().edges():
         G.add_edge(u, v, type="dominant")
     G.add_edge(0, 1, type="neutral")
     G.add_edge(2, 3, type="neutral")
-    assert _ties(G) > 0.0
+    assert _draws(G) > 0.0
 
 
 def test_explicit_hierarchy_model_is_respected():
-    assert _ties(_graph(), hierarchy_model="bradley_terry_ties") > 0.0
+    assert _draws(_graph(), hierarchy_model="bradley_terry_draws") > 0.0
 
 
-def test_ties_parameter_with_auto_bradley_terry_is_rejected():
+def test_draws_parameter_with_auto_bradley_terry_is_rejected():
     # No neutral edges: an omitted hierarchy_model resolves to bradley_terry.
     with pytest.raises(ValueError, match="no neutral edges"):
-        fit(Config(ties_parameter=0.5), _graph(), **_QUICK)
+        fit(Config(draws_parameter=0.5), _graph(), **_QUICK)
 
 
 def test_bradley_terry_on_neutral_edges_is_rejected():

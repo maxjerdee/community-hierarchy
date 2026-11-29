@@ -8,17 +8,17 @@ const m = await load();
 after(() => m.terminate());
 
 // Synthetic directed graph: two communities of 8 nodes each.
-//   Within each community: symmetric ties (undirected clique) — every pair tied.
+//   Within each community: symmetric draws (undirected clique) — every pair has drawn.
 //     This creates group cohesion that the SBM can detect.
 //   Between communities: A (0-7) dominates B (8-15) — all directed wins.
 // The directional asymmetry between communities (A beats B) combined with dense
-// within-community ties makes the K=2 {A, B} partition optimal.
+// within-community draws makes the K=2 {A, B} partition optimal.
 
 const wins = [];
-const ties = [];
-// Within-community symmetric ties (both communities)
-for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) ties.push([i, j]);
-for (let i = 8; i < 16; i++) for (let j = i + 1; j < 16; j++) ties.push([i, j]);
+const draws = [];
+// Within-community symmetric draws (both communities)
+for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) draws.push([i, j]);
+for (let i = 8; i < 16; i++) for (let j = i + 1; j < 16; j++) draws.push([i, j]);
 // Between communities: A beats B (directed wins only)
 for (let i = 0; i < 8; i++) for (let j = 8; j < 16; j++) wins.push([i, j]);
 
@@ -72,9 +72,9 @@ test("basic fit returns correct structure", async () => {
 });
 
 test("recovers two planted groups", async () => {
-  // Two symmetric tie-cliques with directed wins between them.
+  // Two symmetric draw-cliques with directed wins between them.
   // K=2 fixed, assortative=true: the model should stabilise at {A vs B}.
-  const r = await m.fit(wins, ties, {
+  const r = await m.fit(wins, draws, {
     num_nodes: NUM_NODES,
     num_groups: 2,
     num_groups_fixed: true,
@@ -147,10 +147,10 @@ test("num_groups_fixed prevents group count from changing", async () => {
   }
 });
 
-test("tie edges are accepted", async () => {
-  // Add symmetric tie edges between the two communities
-  const tieEdges = [[0, 8], [1, 9], [2, 10]];
-  const r = await m.fit(wins, tieEdges, {
+test("draw edges are accepted", async () => {
+  // Add symmetric draw edges between the two communities
+  const drawEdges = [[0, 8], [1, 9], [2, 10]];
+  const r = await m.fit(wins, drawEdges, {
     num_nodes: NUM_NODES, num_groups: 2, num_warmup: 100, num_samples: 20, sweeps_per_sample: 2, seed: 3,
   }).result;
   assert.equal(r.numNodes, NUM_NODES);

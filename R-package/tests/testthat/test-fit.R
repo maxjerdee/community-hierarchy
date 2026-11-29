@@ -15,8 +15,8 @@ test_that("a fit returns summaries in node order", {
   expect_equal(unname(cp), nodes$group)
   p <- direction_probabilities(fit, "a", "f")
   expect_equal(sum(p), 1)
-  expect_named(p, c("a", "tie", "f"))
-  expect_named(direction_probabilities(fit, "a", "f", ties_allowed = FALSE), c("a", "f"))
+  expect_named(p, c("a", "draw", "f"))
+  expect_named(direction_probabilities(fit, "a", "f", draws_allowed = FALSE), c("a", "f"))
   expect_error(direction_probabilities(fit, "a", "a"), "same node")
   expect_equal(dim(coincidence_matrix(fit)), c(6L, 6L))
   expect_true(is.finite(mdl_partition(fit)$value))
@@ -58,7 +58,7 @@ test_that("an igraph graph and source_high_rank = FALSE give the same fit", {
   na <- node_properties(a)
   nb <- node_properties(b)
   expect_setequal(na$node, nb$node)
-  expect_equal(a$hierarchy_model, "bradley_terry_ties")
+  expect_equal(a$hierarchy_model, "bradley_terry_draws")
 })
 
 test_that("known groups and scores are held fixed", {
@@ -92,8 +92,8 @@ test_that("invalid input is rejected", {
   expect_error(quick(undirected), "directed")
   expect_error(quick(games(), initial_partition = 1:3), "each of the 6 nodes")
   expect_error(quick(games(), seed = -1), "seed")
-  no_ties <- games()[games()$type == "dominant", ]
-  expect_error(quick(no_ties, ch_config(ties_parameter = 1)), "no neutral edges")
+  no_draws <- games()[games()$type == "dominant", ]
+  expect_error(quick(no_draws, ch_config(draws_parameter = 1)), "no neutral edges")
 })
 
 test_that("a timeout warns and keeps the samples so far", {
@@ -101,6 +101,11 @@ test_that("a timeout warns and keeps the samples so far", {
     ch_fit(games(), num_chains = 1, num_samples = 1e6, num_warmup = 0, seed = 1,
            timeout = 0.2, show_progress = FALSE),
     "timeout expired")
+})
+
+test_that("there is no time limit by default", {
+  expect_null(formals(ch_fit)$timeout)
+  expect_error(ch_fit(games(), timeout = 0), "positive number or NULL")
 })
 
 test_that("diagnostics() reports every parameter and every node", {
