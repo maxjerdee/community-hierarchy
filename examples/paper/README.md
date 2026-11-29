@@ -61,7 +61,7 @@ fitted separately, for comparison).
 
 ## International football
 
-`data/football_group_stage.gml`: 216 national teams. One edge per match in
+`data/football.gml`: 216 national teams. One edge per match in
 competitive international fixtures (World Cup, continental championships, Nations
 Leagues and their qualifiers; no friendlies) from 1 September 2023 to the end of
 the 2026 World Cup group stage. A decisive match is a `dominant` edge from winner

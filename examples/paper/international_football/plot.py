@@ -1,7 +1,7 @@
 """International football: the paper figures, from the output of fit.py.
 
 Reads:    results/scores_coupled.csv  [+ results/scores_independent.csv for --diffs]
-          data/football_group_stage.gml
+          data/football.gml
           (the *_quick.csv files with --quick, writing figures/*_quick)
 Outputs:  figures/football_scores.{png,pdf}  scores by group
           figures/football_diffs.{png,pdf}   coupled vs independent scores  (--diffs)
@@ -63,7 +63,7 @@ SHORT_NAME = {
 
 # ── Load scores and assign region-based group colors / labels ────────────────
 
-G_NET = nx.read_gml(str(DATA / "football_group_stage.gml"), label="label")
+G_NET = nx.read_gml(str(DATA / "football.gml"))
 _IN_WC = {n.replace("_", " "): int(d.get("in_wc2026", 0)) for n, d in G_NET.nodes(data=True)}
 
 

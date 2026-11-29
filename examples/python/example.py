@@ -8,9 +8,7 @@ import community_hierarchy as ch
 # International football, 2023-2026: one edge per competitive match, from the
 # winner to the loser (type="dominant"), or a draw (type="neutral").
 here = Path(__file__).resolve().parents[1]
-G = nx.read_gml(
-    here / "paper" / "international_football" / "data" / "football_group_stage.gml", label="label"
-)
+G = nx.read_gml(here / "paper" / "international_football" / "data" / "football.gml")
 
 result = ch.fit(
     ch.Config(),  # draws are modelled because G has neutral edges
@@ -37,7 +35,7 @@ print(npdf.to_string(index=False))
 # Groups are the maximum-overlap consensus partition (a posterior summary).
 print("\nTop nodes by score:")
 node_df = result.node_properties_df()
-print(node_df.sort_values("score_mean", ascending=False).head().to_string(index=False))
+print(node_df.head().to_string(index=False))
 
 # Minimum description length (useful for model comparison)
 print(f"\nMDL value: {result.mdl_value:.3f}")
@@ -55,7 +53,7 @@ plt.close(fig_a)
 print("Saved node properties plot to:", plot_a)
 
 # Adjacency matrix reordered by inferred community
-fig_b, _ = ch.plot_adjacency_matrix(result, G, title="international football")
+fig_b, _ = ch.plot_adjacency_matrix(G, result, title="international football")
 plot_b = Path(__file__).resolve().parent / "adjacency.png"
 fig_b.savefig(plot_b, dpi=150, bbox_inches="tight")
 plt.close(fig_b)

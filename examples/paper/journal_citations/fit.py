@@ -51,7 +51,7 @@ SETTINGS = dict(
 OUT = HERE / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
-G = nx.read_gml(HERE / "data" / "journal_citations.gml", label="label")
+G = nx.read_gml(HERE / "data" / "journal_citations.gml")
 
 result = ch.fit(
     ch.Config(groups_model="traditional_SBM", weighted_SBM=True),

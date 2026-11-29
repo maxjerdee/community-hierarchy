@@ -21,7 +21,7 @@ import networkx as nx
 
 import community_hierarchy as ch
 
-from predict import knockout_probabilities, loo
+from predict import knockout_probabilities
 
 HERE = Path(__file__).parent
 
@@ -41,7 +41,7 @@ SETTINGS = dict(
 OUT = HERE / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
-G = nx.read_gml(HERE / "data" / "football_group_stage.gml", label="label")
+G = nx.read_gml(HERE / "data" / "football.gml")
 
 for interaction in ("coupled", "independent"):
     result = ch.fit(
@@ -54,5 +54,6 @@ for interaction in ("coupled", "independent"):
         OUT / f"parameters_{interaction}{SUFFIX}.csv", index=False
     )
     knockout_probabilities(result).to_csv(OUT / f"knockouts_{interaction}{SUFFIX}.csv", index=False)
-    loo(result, G).to_csv(OUT / f"loo_{interaction}{SUFFIX}.csv", index=False)
+    loo = result.direction_loo_df()[["winner", "loser", "draw", "elpd", "pareto_k", "p_win"]]
+    loo.to_csv(OUT / f"loo_{interaction}{SUFFIX}.csv", index=False)
     print(result.network_properties_df().round(3).to_string(index=False))

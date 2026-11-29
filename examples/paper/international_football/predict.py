@@ -16,24 +16,23 @@ Two tests, both on matches the model scores from the fitted posterior:
    under the fitted model of directions with draws,
        P(a beats b) = e^{s_a} / Z,   P(draw) = nu e^{(s_a + s_b)/2} / Z,
        Z = e^{s_a} + e^{s_b} + nu e^{(s_a + s_b)/2};
-   Pareto-smoothed importance sampling (Vehtari, Gelman & Gabry 2017, arviz.loo)
-   turns these into each match's leave-one-out log predictive density without
-   refitting (only the result is left out; the match stays in the network).  The same
-   weights give each decisive match's leave-one-out probability that the winner beats
-   the loser given that the match is decided (p_win): accuracy and log-likelihood are
-   reported over the decisive matches, the elpd difference over all and decisive ones.
+   Pareto-smoothed importance sampling (Vehtari, Gelman & Gabry 2017; the package's
+   Result.direction_loo_df, which reproduces arviz.loo) turns these into each match's
+   leave-one-out log predictive density without refitting (only the result is left
+   out; the match stays in the network).  The same weights give each decisive match's
+   leave-one-out probability that the winner beats the loser given that the match is
+   decided (p_win): accuracy and log-likelihood are reported over the decisive
+   matches, the elpd difference over all and decisive ones.
 
-fit.py calls knockout_probabilities() and loo() on each fit (they need the samples) and
-writes results/knockouts_<model>.csv and results/loo_<model>.csv;
+fit.py calls knockout_probabilities() and result.direction_loo_df() on each fit (they
+need the samples) and writes results/knockouts_<model>.csv and results/loo_<model>.csv;
     python predict.py [--quick]
 prints the comparison.
 """
 
 import sys
-import warnings
 from pathlib import Path
 
-import arviz as az
 import numpy as np
 import pandas as pd
 
@@ -83,52 +82,12 @@ def knockout_probabilities(result):
     """One row per knockout: winner, loser, round, p_market and p, the model's
     probability that the winner beats the loser."""
     df = pd.DataFrame(KNOCKOUTS, columns=["winner", "loser", "round", "p_market"])
+    winners = [w.replace(" ", "_") for w in df.winner]
+    losers = [l.replace(" ", "_") for l in df.loser]
     df["p"] = [
-        result.direction_probabilities(
-            w.replace(" ", "_"), l.replace(" ", "_"), ties_allowed=False
-        )["a_to_b"]
-        for w, l in zip(df.winner, df.loser)
+        result.direction_probabilities(w, l, ties_allowed=False)[w] for w, l in zip(winners, losers)
     ]
     return df
-
-
-def loo(result, G):
-    """One row per match: winner (or first team of a draw), loser, draw, elpd (the
-    match's leave-one-out log predictive density), pareto_k (above 0.7, that match's
-    estimate is unreliable) and p_win (decisive matches: leave-one-out probability
-    that the winner beats the loser, draws excluded)."""
-    edges = list(G.edges(data=True))
-    a = [u for u, _, _ in edges]
-    b = [v for _, v, _ in edges]
-    draw = np.array([d["type"] == "neutral" for *_, d in edges])
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        s = result.to_frame()
-    sa, sb = s[[f"{n}_score" for n in a]].to_numpy(), s[[f"{n}_score" for n in b]].to_numpy()
-    log_nu = np.log(s["ties_parameter"].to_numpy())[:, None]
-    log_z = np.logaddexp(np.logaddexp(sa, sb), log_nu + (sa + sb) / 2)
-    ll = np.where(draw, log_nu + (sa + sb) / 2, sa) - log_z  # (samples, matches)
-    chains = s["chain_id"].to_numpy()
-    n = min((chains == c).sum() for c in np.unique(chains))  # equal-length chains
-    ll = np.stack([ll[chains == c][:n] for c in np.unique(chains)])  # (chains, draws, matches)
-    idata = az.from_dict(log_likelihood={"y": ll}, posterior={"mu": np.zeros(ll.shape[:2])})
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        L = az.loo(idata, pointwise=True)
-    # leave-one-out P(winner beats loser | decided): PSIS-weighted posterior average
-    log_w, _ = az.psislw(-ll.reshape(-1, ll.shape[2]).T)  # (matches, samples)
-    d = (sa - sb)[np.concatenate([np.flatnonzero(chains == c)[:n] for c in np.unique(chains)])]
-    p_win = (np.exp(log_w) / (1 + np.exp(-d.T))).sum(1)
-    return pd.DataFrame(
-        dict(
-            winner=a,
-            loser=b,
-            draw=draw,
-            elpd=L.loo_i.values,
-            pareto_k=L.pareto_k.values,
-            p_win=np.where(draw, np.nan, p_win),
-        )
-    )
 
 
 if __name__ == "__main__":
