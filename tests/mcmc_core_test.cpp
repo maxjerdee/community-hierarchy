@@ -328,9 +328,12 @@ void test_scores_fixed() {
         char buf[160];
         std::snprintf(buf, sizeof buf, "300 sweeps + change_parameter: max |score change| = %g",
                       maxd);
-        check(maxd == 0.0 && m.accepted_individual_depth_proposals > 0 &&
-                  m.accepted_group_depth_proposals > 0,
-              buf);
+        const long sigma_I_accepted = m.individual_depth_centred_kernel.accepted +
+                                      m.individual_depth_residual_kernel.accepted +
+                                      m.individual_depth_kernel.accepted;
+        const long sigma_G_accepted =
+            m.group_depth_kernel.accepted + m.group_depth_rescale_kernel.accepted;
+        check(maxd == 0.0 && sigma_I_accepted > 0 && sigma_G_accepted > 0, buf);
     }
     // (b) exact conditional posterior of the depths.  In the CDF coordinates
     // u = F(sigma_I), v = F(sigma_G) of the half-Cauchy priors the prior is

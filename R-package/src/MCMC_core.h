@@ -184,46 +184,36 @@ public:
     int accepted_split_proposals = 0;        // Split proposals accepted
     int merge_split_proposals = 0;           // Joint merge-split attempted
     int accepted_merge_split_proposals = 0;  // Joint merge-split accepted
-    int score_proposals = 0;                 // Total number of score proposals attempted
-    int accepted_score_proposals = 0;        // Total number of score proposals accepted
-    int group_score_proposals = 0;  // Total number of group-score-shift proposals attempted
-    int accepted_group_score_proposals = 0;  // Total number of group-score-shift proposals accepted
-    int individual_depth_proposals = 0;      // Total number of individual_depth proposals attempted
-    int accepted_individual_depth_proposals = 0;  // Total number of individual_depth proposals
-    int group_depth_proposals = 0;                // Total number of group_depth proposals attempted
-    int accepted_group_depth_proposals = 0;       // Total number of group_depth proposals accepted
-    int new_group_proposals = 0;                  // single-node moves to a new group (q -> q+1)
+    int new_group_proposals = 0;             // single-node moves to a new group (q -> q+1)
     int accepted_new_group_proposals = 0;
     int vacate_proposals = 0;  // single-node moves of a singleton (q -> q-1)
     int accepted_vacate_proposals = 0;
 
-    // Step sizes: initial values below, adapted during burn-in (adapting = true,
-    // set by fit()) and frozen for sampling.  See ADAPT_* in globals.h.
+    // A continuous move ("kernel"): its step size, adapted during warm-up
+    // (adapting = true, set by fit()) and frozen for sampling (ADAPT_* in globals.h),
+    // and how many proposals it made and how many were accepted (adapt_step counts
+    // them).  Steps are in the CDF space of the parameter's prior, except
+    // group_score's, in scaled-score units.
+    struct Kernel {
+        double step;
+        long adapt_t = 0;
+        long proposed = 0, accepted = 0;
+    };
     bool adapting = false;
-    double step_score = SCORE_STEP_SIZE;                        // CDF space, single-node score
-    double step_individual_depth = INDIVIDUAL_DEPTH_STEP_SIZE;  // CDF space
-    double step_group_depth = GROUP_DEPTH_STEP_SIZE;            // CDF space
-    double step_ties = TIES_PARAMETER_STEP_SIZE;                // CDF space
-    double step_individual_depth_centred =
-        INDIVIDUAL_DEPTH_STEP_SIZE;  // CDF space, centred sigma_I move
-    long adapt_t_individual_depth_centred = 0;
-    double step_individual_depth_residual =
-        INDIVIDUAL_DEPTH_STEP_SIZE;  // CDF space, residual-rescale sigma_I move
-    long adapt_t_individual_depth_residual = 0;
-    double step_group_depth_rescale = GROUP_DEPTH_STEP_SIZE;  // CDF space, sigma_G rescale move
-    long adapt_t_group_depth_rescale = 0;
-    // CDF-space steps of the SBM parameters (densities: exponential prior; variations
-    // and degree correction: uniform on [0, 1]), tuned like the others.
-    double step_density_in = PARAMETER_PROPOSAL_STEP_SIZE,
-           step_density_out = PARAMETER_PROPOSAL_STEP_SIZE;
-    double step_variation_in = VARIATION_IN_STEP_SIZE, step_variation_out = VARIATION_OUT_STEP_SIZE;
-    double step_degree_correction = DEGREE_CORRECTION_STEP_SIZE;
-    long adapt_t_density_in = 0, adapt_t_density_out = 0, adapt_t_variation_in = 0,
-         adapt_t_variation_out = 0, adapt_t_degree_correction = 0;
-    double step_group_score = GROUP_SCORE_STEP_SIZE;  // scaled-score units
-    long adapt_t_score = 0, adapt_t_individual_depth = 0, adapt_t_group_depth = 0, adapt_t_ties = 0,
-         adapt_t_group_score = 0;
-    void adapt_step(double& step, long& t, bool accepted, double max_step);
+    Kernel score_kernel{SCORE_STEP_SIZE};
+    Kernel group_score_kernel{GROUP_SCORE_STEP_SIZE};
+    Kernel individual_depth_centred_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};   // scores held
+    Kernel individual_depth_residual_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};  // deviations scaled
+    Kernel individual_depth_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};  // all scores scaled (SCALE_MOVE 0)
+    Kernel group_depth_kernel{GROUP_DEPTH_STEP_SIZE};            // scores held
+    Kernel group_depth_rescale_kernel{GROUP_DEPTH_STEP_SIZE};    // group means scaled
+    Kernel ties_kernel{TIES_PARAMETER_STEP_SIZE};
+    Kernel density_in_kernel{PARAMETER_PROPOSAL_STEP_SIZE};
+    Kernel density_out_kernel{PARAMETER_PROPOSAL_STEP_SIZE};
+    Kernel variation_in_kernel{VARIATION_IN_STEP_SIZE};
+    Kernel variation_out_kernel{VARIATION_OUT_STEP_SIZE};
+    Kernel degree_correction_kernel{DEGREE_CORRECTION_STEP_SIZE};
+    void adapt_step(Kernel& k, bool accepted, double max_step);
 
     /* API */
     // Equal-spend weighting of the collective moves: sets

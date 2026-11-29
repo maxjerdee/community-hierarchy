@@ -332,22 +332,25 @@ PYBIND11_MODULE(MCMC_core, m) {
         .def_readonly("weighted_SBM", &MCMC::weighted_SBM)
         .def_readwrite("weighted_proposals", &MCMC::weighted_proposals)
         .def_readwrite("adapting", &MCMC::adapting)
-        .def_readonly("step_score", &MCMC::step_score)
-        .def_readonly("step_individual_depth", &MCMC::step_individual_depth)
-        .def_readonly("step_group_depth", &MCMC::step_group_depth)
-        .def_readonly("step_ties", &MCMC::step_ties)
-        .def_readonly("step_group_score", &MCMC::step_group_score)
+        // Step sizes and counts of the continuous moves (MCMC::Kernel), for tests.
+        .def_property_readonly("step_score", [](const MCMC& m) { return m.score_kernel.step; })
+        .def_property_readonly("step_individual_depth",
+                               [](const MCMC& m) { return m.individual_depth_kernel.step; })
+        .def_property_readonly("step_group_depth",
+                               [](const MCMC& m) { return m.group_depth_kernel.step; })
+        .def_property_readonly("step_ties", [](const MCMC& m) { return m.ties_kernel.step; })
+        .def_property_readonly("step_group_score",
+                               [](const MCMC& m) { return m.group_score_kernel.step; })
+        .def_property_readonly("score_proposals",
+                               [](const MCMC& m) { return m.score_kernel.proposed; })
+        .def_property_readonly("accepted_score_proposals",
+                               [](const MCMC& m) { return m.score_kernel.accepted; })
+        .def_property_readonly("group_score_proposals",
+                               [](const MCMC& m) { return m.group_score_kernel.proposed; })
+        .def_property_readonly("accepted_group_score_proposals",
+                               [](const MCMC& m) { return m.group_score_kernel.accepted; })
         .def_readonly("single_site_proposals", &MCMC::single_site_proposals)
         .def_readonly("accepted_single_site_proposals", &MCMC::accepted_single_site_proposals)
-        .def_readonly("score_proposals", &MCMC::score_proposals)
-        .def_readonly("accepted_score_proposals", &MCMC::accepted_score_proposals)
-        .def_readonly("group_score_proposals", &MCMC::group_score_proposals)
-        .def_readonly("accepted_group_score_proposals", &MCMC::accepted_group_score_proposals)
-        .def_readonly("group_depth_proposals", &MCMC::group_depth_proposals)
-        .def_readonly("accepted_group_depth_proposals", &MCMC::accepted_group_depth_proposals)
-        .def_readonly("individual_depth_proposals", &MCMC::individual_depth_proposals)
-        .def_readonly("accepted_individual_depth_proposals",
-                      &MCMC::accepted_individual_depth_proposals)
         .def_readonly("new_group_proposals", &MCMC::new_group_proposals)
         .def_readonly("accepted_new_group_proposals", &MCMC::accepted_new_group_proposals)
         .def_readonly("vacate_proposals", &MCMC::vacate_proposals)

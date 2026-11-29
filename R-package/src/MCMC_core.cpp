@@ -603,14 +603,11 @@ void MCMC::change_parameter(const std::string& param_name, double new_value) {
         // Scores fixed: the centred kernel (scores held, no Jacobian).  The
         // likelihood depends on the scores only, so only the untempered score prior
         // decides.  Same kernel as propose_individual_depth_centred.
-        individual_depth_proposals++;
         const double individual_depth_old = individual_depth;
         const double H_s_G_b_depths_old = H_s_G_b_depths;
         individual_depth = new_value;
         H_s_G_b_depths = calculate_H_s_G_b_depths();
-        if (std::log(uniform_random(rng)) < -(H_s_G_b_depths - H_s_G_b_depths_old)) {
-            accepted_individual_depth_proposals++;
-        } else {
+        if (!(std::log(uniform_random(rng)) < -(H_s_G_b_depths - H_s_G_b_depths_old))) {
             individual_depth = individual_depth_old;
             H_s_G_b_depths = H_s_G_b_depths_old;
         }
@@ -618,7 +615,6 @@ void MCMC::change_parameter(const std::string& param_name, double new_value) {
         // Every score scales with sigma_I: s -> lambda s, lambda = sigma_I' / sigma_I,
         // a deterministic map on the n scores with Jacobian lambda^n.  (Formerly
         // "scaled scores s / sigma_I held fixed"; the same kernel.)
-        individual_depth_proposals++;
         const double individual_depth_old = individual_depth,
                      lam = new_value / individual_depth_old;
         const double H_s_G_b_depths_old = H_s_G_b_depths;
@@ -637,9 +633,7 @@ void MCMC::change_parameter(const std::string& param_name, double new_value) {
         const double log_acc = -((H_s_G_b_depths - H_s_G_b_depths_old) +
                                  beta * (H_Adir_G_A_s_nu - H_Adir_G_A_s_nu_old)) +
                                n * std::log(lam);
-        if (std::log(uniform_random(rng)) < log_acc) {
-            accepted_individual_depth_proposals++;
-        } else {
+        if (!(std::log(uniform_random(rng)) < log_acc)) {
             individual_depth = individual_depth_old;
             scores = scores_old;
             group_score_sums = sums_old;
@@ -648,16 +642,14 @@ void MCMC::change_parameter(const std::string& param_name, double new_value) {
         }
     } else if (param_name == "group_depth") {
         // group_depth enters only the score prior, which is not tempered.
-        group_depth_proposals++;
         const double old = group_depth;
-        if (metropolis_step(
-                H_s_G_b_depths,
-                [&] {
-                    group_depth = new_value;
-                    return calculate_H_s_G_b_depths();
-                },
-                [&] { group_depth = old; }, /*tempered=*/false, /*sbm_term=*/false))
-            accepted_group_depth_proposals++;
+        metropolis_step(
+            H_s_G_b_depths,
+            [&] {
+                group_depth = new_value;
+                return calculate_H_s_G_b_depths();
+            },
+            [&] { group_depth = old; }, /*tempered=*/false, /*sbm_term=*/false);
     } else if (param_name == "ties_parameter") {
         const double old = ties_parameter;
         metropolis_step(
