@@ -7,6 +7,7 @@ shared with the other bindings.
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import math
 from dataclasses import dataclass
 from typing import Optional
@@ -132,28 +133,17 @@ class Config:
 
     Every field has a default, so ``Config()`` is the full coupled model with
     everything inferred.  Fields left unset take the value of the
-    ``groups_model`` / ``hierarchy_model`` / ``interaction`` presets.
+    ``hierarchy_model`` / ``interaction`` presets.
 
-    Parameters
+    Attributes
     ----------
-    groups_model : {"traditional_SBM", "general_ASBM", "simple_ASBM", "hybrid_ASBM", "planted_partition"}
-        Community structure preset; sets ``mixing_variation`` (and, for
-        ``traditional_SBM``, ``assortative=False``) unless those are given:
-
-        ========================  ====================  ===============
-        preset                    mixing_variation      assortative
-        ========================  ====================  ===============
-        ``"traditional_SBM"``     ``"simple"``          False
-        ``"general_ASBM"``        ``"general"``         True
-        ``"simple_ASBM"``         ``"simple"``          True
-        ``"hybrid_ASBM"``         ``"internal"``        True
-        ``"planted_partition"``   ``"none"``            True
-        ========================  ====================  ===============
-
-        Default ``"traditional_SBM"``: the degree-corrected SBM, one density
-        for all group pairs.  The assortative presets (``*_ASBM``,
-        ``planted_partition``) give edges within and between groups separate
-        densities.
+    groups_model : {"traditional_SBM", "planted_partition"}
+        Community structure model.  ``"traditional_SBM"`` (default): the
+        stochastic block model, in which each pair of groups has its own rate
+        of connection.  ``"planted_partition"``: one rate for edges within
+        groups and one for edges between groups (``density_in``,
+        ``density_out``).  Both are degree-corrected unless
+        ``degree_correction=False``.
     hierarchy_model : {"bradley_terry", "bradley_terry_draws"}, optional
         ``"bradley_terry"`` fixes ``draws_parameter`` at 0 (no draws; neutral
         edges are not used for the hierarchy, but still count in the community
@@ -164,19 +154,6 @@ class Config:
         ``"coupled"`` (default): scores are group mean plus individual
         deviation, with ``group_depth`` inferred.  ``"independent"``:
         ``group_depth`` is fixed at 0, so scores do not depend on the groups.
-    assortative : bool, optional
-        True: one density for edges within groups and one for edges between
-        groups (``density_in``, ``density_out``).  False: a single density.
-        Unset: from ``groups_model``.
-    mixing_variation : {"general", "simple", "none", "internal", "external"}, optional
-        Preset for ``variation_in`` / ``variation_out``: ``"general"`` infers
-        both; ``"simple"`` fixes both at 0.5; ``"none"`` both at 0;
-        ``"internal"`` 0.5 / 0; ``"external"`` 0 / 0.5.  Explicit
-        ``variation_in`` / ``variation_out`` take precedence.  Unset: from
-        ``groups_model``.
-    variation_in, variation_out : float in [0, 1] or None, optional
-        Fixed variation of the within-group / between-group block edge
-        counts.  None: inferred.  Unset: from ``mixing_variation``.
     degree_correction : bool
         True (default): degree correction with a uniform prior over each
         group's degree sequence.  False: none.  Model names do not imply it.
@@ -201,14 +178,15 @@ class Config:
     hierarchy_attribute : str or None
         Name of a numeric node attribute holding fixed scores.  The scores
         are then not sampled.
-    weighted_SBM : bool
-        Model real-valued edge weights instead of treating them as
-        multiplicities: the binary network follows the SBM, the weights between
+    weighted_SBM : bool, optional
+        Model edge weights as real-valued strengths instead of as numbers of
+        interactions: the binary network follows the SBM, the weights between
         two groups are uniform on the simplex of their total (Peixoto 2018), and
         the totals of the group pairs joined by an edge are uniform on the
         simplex of the overall weight.  The inferred groups do not depend on
-        the unit of weight.  Weights must be finite and positive; self-loops
-        are not supported.  Default False.
+        the unit of weight.  Weights must be finite and positive.  Unset: True
+        if an edge of the network that drives the communities (``group_graph``
+        if given, else ``G``) has a ``weight`` other than 1, else False.
     weighted_proposals : bool
         weighted_SBM only.  False (default): the block-informed partition
         proposals pick neighbours and groups by binary edge counts, as
@@ -237,7 +215,7 @@ class Config:
     num_groups: object = _UNSET  # int | None | _UNSET
     group_attribute: Optional[str] = None
     hierarchy_attribute: Optional[str] = None
-    weighted_SBM: bool = False
+    weighted_SBM: object = _UNSET  # bool | _UNSET
     weighted_proposals: bool = False
 
     def __repr__(self) -> str:
@@ -257,8 +235,9 @@ class Config:
             if val is not _UNSET and not isinstance(val, str):
                 raise ValueError(f"Unknown {name} {val!r}")
         for name in ("degree_correction", "weighted_SBM", "weighted_proposals"):
-            if not isinstance(getattr(self, name), bool):
-                raise ValueError(f"{name} must be True or False, got {getattr(self, name)!r}")
+            val = getattr(self, name)
+            if not isinstance(val, bool) and not (name == "weighted_SBM" and val is _UNSET):
+                raise ValueError(f"{name} must be True or False, got {val!r}")
         if self.assortative is not _UNSET and not isinstance(self.assortative, bool):
             raise ValueError(f"assortative must be True or False, got {self.assortative!r}")
         for name in _MODEL_SETTINGS:
@@ -288,3 +267,24 @@ class Config:
             degree_correction=self.degree_correction,
             given=given,
         )
+
+
+# assortative, mixing_variation, variation_in and variation_out are experimental
+# settings for the assortative SBMs (a separate paper in preparation): they work,
+# but are left out of the public signature, so help() and the docs don't list them.
+_EXPERIMENTAL = ("assortative", "mixing_variation", "variation_in", "variation_out")
+
+
+def _public_signature(fn) -> inspect.Signature:
+    sig = inspect.signature(fn)
+    return sig.replace(
+        parameters=[
+            param
+            for param in sig.parameters.values()
+            if param.name not in _EXPERIMENTAL
+        ]
+    )
+
+
+Config.__signature__ = _public_signature(Config)
+Config.__init__.__signature__ = _public_signature(Config.__init__)

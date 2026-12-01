@@ -604,16 +604,16 @@ std::vector<double> FitResult::direction_probabilities(int node_a, int node_b,
 const std::vector<NetworkParameter>& network_parameters() {
     static const std::vector<NetworkParameter> p = {
         {"num_groups", [](const SampleState& s) { return static_cast<double>(s.num_groups); }},
+        {"sigma_T", [](const SampleState& s) { return sigma_T(s); }},
+        {"ICC", [](const SampleState& s) { return icc(s); }},
+        {"individual_depth", [](const SampleState& s) { return s.individual_depth; }},
+        {"group_depth", [](const SampleState& s) { return s.group_depth; }},
+        {"draws_parameter", [](const SampleState& s) { return s.draws_parameter; }},
         {"density_in", [](const SampleState& s) { return s.density_in; }},
         {"density_out", [](const SampleState& s) { return s.density_out; }},
         {"variation_in", [](const SampleState& s) { return s.variation_in; }},
         {"variation_out", [](const SampleState& s) { return s.variation_out; }},
         {"degree_correction", [](const SampleState& s) { return s.degree_correction; }},
-        {"individual_depth", [](const SampleState& s) { return s.individual_depth; }},
-        {"group_depth", [](const SampleState& s) { return s.group_depth; }},
-        {"draws_parameter", [](const SampleState& s) { return s.draws_parameter; }},
-        {"sigma_T", [](const SampleState& s) { return sigma_T(s); }},
-        {"ICC", [](const SampleState& s) { return icc(s); }},
     };
     return p;
 }

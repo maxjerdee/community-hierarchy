@@ -136,7 +136,8 @@ half-Cauchy(4).
 - `num_param_warmup`: iterations with partition and scores frozen, letting the
   continuous parameters settle first.  Then `num_warmup` iterations, during
   which the step sizes adapt and the collective-move weight is retuned, and
-  `num_samples` iterations, every `num_thin`-th recorded.
+  `num_samples` iterations, each one recorded (`sweeps_per_sample` sets their
+  spacing, so there is no separate thinning).
 - `timeout` (seconds, default 60) stops a fit early, **with fewer samples than
   requested**. Raise it for long runs.
 

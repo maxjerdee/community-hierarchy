@@ -1,7 +1,6 @@
 #!/usr/bin/env wolframscript
 (* Regenerate the Mathematica reference values in tests/data/outputs/ from the
-   notebook that defines the model (mathematica/sbm_mcmc.nb in the paper's
-   reproduction repository, community-hierarchy_reproduction).
+   notebook that defines the model (tests/mathematica/sbm_mcmc.nb).
 
      wolframscript -file tests/mathematica/generate_fixtures.wls [path/to/sbm_mcmc.nb]
 
@@ -12,8 +11,7 @@
 
 repo = ParentDirectory[ParentDirectory[DirectoryName[$InputFileName]]];
 nbPath = If[Length[$ScriptCommandLine] >= 2, $ScriptCommandLine[[2]],
-   FileNameJoin[{ParentDirectory[ParentDirectory[repo]], "package-testing",
-     "community-hierarchy_reproduction", "mathematica", "sbm_mcmc.nb"}]];
+   FileNameJoin[{repo, "tests", "mathematica", "sbm_mcmc.nb"}]];
 If[! FileExistsQ[nbPath], Print["notebook not found: ", nbPath]; Exit[1]];
 
 (* read a copy: Get can fail on a notebook that is open in the front end *)

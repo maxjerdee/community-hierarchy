@@ -63,6 +63,9 @@ if not os.path.isfile(WASM_JS):
 # ---------------------------------------------------------------------------
 # WASM helper
 # ---------------------------------------------------------------------------
+# The fixtures use weight-2 pairs as interaction counts, so every fit here pins
+# weighted_SBM=False (wasm: weighted_sbm 0); unset, weights other than 1 would
+# switch on the weighted SBM.
 def wasm_fit(wins, draws, options, timeout=120):
     """
     Run a single WASM fit via a Node.js subprocess.
@@ -185,6 +188,7 @@ class TestParameterDraws:
             {
                 "num_nodes": N,
                 "seed": SEED,
+                "weighted_sbm": 0,
                 "num_warmup": 0,
                 "sweeps_per_sample": 0,
                 "num_samples": 1,
@@ -201,8 +205,9 @@ class TestParameterDraws:
 
         G = _build_nx_graph()
         result = ch.fit(
-            ch.Config(groups_model="general_ASBM"),
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
+            num_chains=1,  # wasm runs a single chain
             num_samples=1,
             seed=SEED,
             num_warmup=0,
@@ -269,6 +274,7 @@ class TestInitialDLParity:
         variation_in=-1,  # inferred: general_ASBM
         variation_out=-1,
         merge_split_enabled=False,
+        weighted_sbm=0,
     )
 
     @pytest.fixture(scope="class")
@@ -278,8 +284,9 @@ class TestInitialDLParity:
 
         G = _build_nx_graph()
         result = ch.fit(
-            ch.Config(groups_model="general_ASBM"),
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
+            num_chains=1,  # wasm runs a single chain
             num_samples=1,
             seed=SEED,
             num_warmup=0,
@@ -355,8 +362,9 @@ class TestConvergence:
 
         G = _build_nx_graph()
         return ch.fit(
-            ch.Config(groups_model="general_ASBM"),
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
+            num_chains=1,  # wasm runs a single chain
             num_samples=10,
             seed=SEED,
             num_warmup=50,
@@ -376,6 +384,7 @@ class TestConvergence:
             {
                 "num_nodes": N,
                 "seed": SEED,
+                "weighted_sbm": 0,
                 "num_warmup": 50,
                 "num_samples": 10,
                 "sweeps_per_sample": 1,
@@ -443,8 +452,9 @@ class TestConvergenceMultiSweep(TestConvergence):
 
         G = _build_nx_graph()
         return ch.fit(
-            ch.Config(groups_model="general_ASBM"),
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
+            num_chains=1,  # wasm runs a single chain
             num_samples=10,
             seed=SEED,
             num_warmup=20,
@@ -460,6 +470,7 @@ class TestConvergenceMultiSweep(TestConvergence):
             {
                 "num_nodes": N,
                 "seed": SEED,
+                "weighted_sbm": 0,
                 "num_warmup": 20,
                 "num_samples": 10,
                 "sweeps_per_sample": 3,
@@ -493,8 +504,9 @@ class TestIndependentCoupling:
 
         G = _build_nx_graph()
         return ch.fit(
-            ch.Config(groups_model="general_ASBM", interaction="independent"),
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False, interaction="independent"),
             G,
+            num_chains=1,  # wasm runs a single chain
             num_samples=10,
             seed=SEED,
             num_warmup=50,
@@ -510,6 +522,7 @@ class TestIndependentCoupling:
             {
                 "num_nodes": N,
                 "seed": SEED,
+                "weighted_sbm": 0,
                 "num_warmup": 50,
                 "num_samples": 10,
                 "sweeps_per_sample": 1,
@@ -606,8 +619,9 @@ def test_wasm_preset_mdl_matches_python(model):
     import community_hierarchy as ch
 
     py = ch.fit(
-        ch.Config(groups_model=model),
+        ch.Config(groups_model=model, weighted_SBM=False),
         _build_nx_graph(),
+        num_chains=1,  # wasm runs a single chain
         num_samples=10,
         seed=SEED,
         num_warmup=50,
@@ -620,6 +634,7 @@ def test_wasm_preset_mdl_matches_python(model):
         {
             "num_nodes": N,
             "seed": SEED,
+            "weighted_sbm": 0,
             "num_warmup": 50,
             "num_samples": 10,
             "sweeps_per_sample": 1,

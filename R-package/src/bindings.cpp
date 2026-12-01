@@ -152,7 +152,6 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
     p.num_chains = as<int>(opts["num_chains"]);
     p.num_samples = as<int>(opts["num_samples"]);
     p.num_warmup = as<int>(opts["num_warmup"]);
-    p.num_thin = as<int>(opts["num_thin"]);
     p.sweeps_per_sample = as<int>(opts["sweeps_per_sample"]);
     p.num_param_warmup = as<int>(opts["num_param_warmup"]);
     p.beta = as<double>(opts["beta"]);
@@ -173,7 +172,7 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
         p.on_sample = [&](int c, int) { sample_done.store(c, std::memory_order_relaxed); };
     }
     const int warm_total = p.num_chains * (p.num_param_warmup + p.num_warmup);
-    const int sample_total = p.num_chains * draws_per_chain(p);
+    const int sample_total = p.num_chains * p.num_samples;
 
     std::future<FitResult> job = std::async(
         std::launch::async, [params = std::move(p)]() mutable { return fit(std::move(params)); });

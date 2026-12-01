@@ -82,11 +82,9 @@ errors found by the core (a self-loop, a bad `initialPartition`) reject
 | `num_nodes` | max id + 1 | Number of nodes |
 | `num_groups` | unset | With `num_groups_fixed`: the fixed K (the default start then has K groups); otherwise unused |
 | `num_groups_fixed` | false | Hold K fixed (at `num_groups`, or at the K of `initialPartition`) |
-| `assortative` | false | Separate densities for edges within and between groups |
 | `degree_correction_mode` | 1 | 1: degree correction (fixed at 0.5, a uniform prior over degree sequences); 0: none |
-| `weighted_sbm` | 0 | 1: real-valued weights, uniform simplex prior (the H_W term) |
+| `weighted_sbm` | 1 if a weight other than 1 is present, else 0 | 1: weights are real-valued strengths, with a uniform simplex prior (the H_W term); 0: a weight is a number of interactions |
 | `independent_coupling` | 0 | 1: `group_depth` fixed at 0 (scores independent of the groups) |
-| `variation_in`, `variation_out` | 0.5 | Fixed mixing variation in [0, 1]; negative = inferred. With `assortative: false`, the default is the degree-corrected SBM (`traditional_SBM`) |
 | `merge_split_enabled` | true | Collective merge/split moves |
 | `num_warmup` | 500 | Warm-up iterations (step sizes adapt); one iteration is `sweeps_per_sample` sweeps |
 | `num_samples` | 1000 | Sampling iterations, each recorded |
@@ -107,12 +105,11 @@ The model, the C++ core and the defaults are the same; the wrapper is smaller:
 | input | NetworkX graph; direction read via `source_high_rank` | edge lists; a win `[u, v]` always means u beats v |
 | number of groups | `Config(num_groups=k)` fixes K | `num_groups` with `num_groups_fixed: true` |
 | degree correction | `Config(degree_correction=True/False)` | `degree_correction_mode: 1/0` |
-| weighted SBM | `Config(weighted_SBM=True)` | `weighted_sbm: 1` |
+| weighted SBM | `Config(weighted_SBM=...)`, on when weights are present | `weighted_sbm`, on when weights are present |
 | independent model | `Config(interaction="independent")` | `independent_coupling: 1` |
-| mixing presets | `Config(groups_model=..., mixing_variation=...)` | `variation_in` / `variation_out` values |
 | hierarchy model | `Config(hierarchy_model=...)` | automatic: draws are modelled iff there are draw edges |
 | chains | `num_chains`, `num_tempering_chains`, `timeout` | one chain, no tempering, no timeout (use `cancel()`) |
-| not available | | `group_graph` (two-layer mode), `group_attribute` / `hierarchy_attribute`, fixed depths or draws parameter, `weighted_proposals`, `num_param_warmup`, `num_thin`, `beta` |
+| not available | | `group_graph` (two-layer mode), `group_attribute` / `hierarchy_attribute`, fixed depths or draws parameter, `weighted_proposals`, `num_param_warmup`, `beta` |
 | summaries | `Result` methods (HDIs, ICC, `node_properties_df`, ...) | the arrays above; summarise `samples` yourself |
 
 Given the same seed, options and explicit starting state, a single-chain

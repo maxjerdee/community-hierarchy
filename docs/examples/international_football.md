@@ -1,10 +1,12 @@
 # Example: international football
 
-Every competitive match between national teams from September 2023 up to the 2026 World Cup knockout stage: 216 teams, an edge from the winner to the loser, or a draw. The fit uses all defaults; draws are modelled because the network has neutral edges. Run it from the repository root (about half a minute):
+International football matches 2023-2026 leading to the World Cup knockout bracket. Run from the repository root (takes about 1 minute):
 
 ```bash
 python examples/international_football/example.py
 ```
+
+Code:
 
 ```{literalinclude} ../../examples/international_football/example.py
 :language: python

@@ -29,7 +29,7 @@ def test_imports_alongside_community_hierarchy(first):
     second = "community_hierarchy" if first == "asbm" else "asbm"
     code = (
         f"import {first}, {second}; "
-        "import asbm.core as ac, community_hierarchy.fitting as dc; "
+        "import asbm.fitting as ac, community_hierarchy.fitting as dc; "
         "assert ac.fit_backend is not None, 'asbm native backend failed to load'; "
         "assert dc._fit_backend is not None, 'community_hierarchy native backend failed to load'; "
         "import asbm._asbm, community_hierarchy.MCMC_core as dm; "

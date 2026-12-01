@@ -180,6 +180,13 @@ export async function load(config = {}) {
       checkRange("wins", winsFrom, winsTo, n);
       checkRange("draws", drawsFrom, drawsTo, n);
 
+      // weighted_sbm unset: on exactly when a weight other than 1 is present, as in
+      // the Python and R fit().
+      if (rest.weighted_sbm === undefined || rest.weighted_sbm === null) {
+        const hasWeights = (w) => w !== null && w.some((x) => x !== 1);
+        rest.weighted_sbm = hasWeights(winsWeight) || hasWeights(drawsWeight) ? 1 : 0;
+      }
+
       const job = {
         numNodes: n,
         winsFrom, winsTo, winsWeight,

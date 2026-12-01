@@ -74,8 +74,15 @@ test_that("known groups and scores are held fixed", {
 test_that("weighted and two-layer fits run", {
   w <- games()
   w$weight <- w$weight * 0.37
-  expect_error(quick(w), "whole number")
+  expect_error(quick(w, ch_config(weighted_SBM = FALSE)), "whole number")
   expect_s3_class(quick(w, ch_config(weighted_SBM = TRUE)), "ch_fit")
+  # left out, weighted_SBM follows the weights: on when any differs from 1
+  expect_true(all(samples(quick(w))$weighted_SBM))
+  unweighted <- games()
+  unweighted$weight <- NULL
+  expect_false(any(samples(quick(unweighted))$weighted_SBM))
+  unweighted$weight <- 1
+  expect_false(any(samples(quick(unweighted))$weighted_SBM))
   layer <- data.frame(a = c("a", "b", "c", "d", "e"), b = c("b", "c", "d", "e", "f"))
   fit <- quick(games(), group_graph = layer)
   expect_true(all(samples(fit)$two_layer_mode))

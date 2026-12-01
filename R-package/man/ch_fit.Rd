@@ -10,10 +10,9 @@ ch_fit(
   vertices = NULL,
   group_graph = NULL,
   source_high_rank = TRUE,
-  num_chains = 1,
+  num_chains = 4,
   num_samples = 1000,
   num_warmup = 500,
-  num_thin = 1,
   sweeps_per_sample = 10,
   num_param_warmup = 0,
   beta = 1,
@@ -35,7 +34,7 @@ frame of edges whose first two columns are the endpoints (as for
 \code{\link[igraph:graph_from_data_frame]{igraph::graph_from_data_frame()}}).
 \itemize{
 \item Each edge is one interaction, or \code{weight} interactions; parallel edges are
-summed.  Without \code{weighted_SBM}, a weight must be a positive whole number.
+summed.  With \code{weighted_SBM = FALSE}, a weight must be a positive whole number.
 \item An edge with \code{type = "neutral"} is a draw (a tie, or a reciprocated
 nomination), and its direction is ignored.  Any other edge is a decided
 interaction, read according to \code{source_high_rank}.  If edges have a \code{type},
@@ -59,12 +58,12 @@ the source wins (a sports result, a dominance interaction).  \code{FALSE}: the
 target wins (a citation of v by u, a friendship nomination of v by u).
 Either way, higher scores mean higher rank.}
 
-\item{num_chains, num_samples, num_warmup, num_thin}{The run, named as in
-PyStan.  One iteration is \code{sweeps_per_sample} sweeps.  Each of \code{num_chains}
-independent chains (run in parallel threads) runs \code{num_warmup} warm-up
-iterations, during which the proposal step sizes adapt, then \code{num_samples}
-sampling iterations, recording the state after every \code{num_thin}-th:
-\code{ceiling(num_samples / num_thin)} draws per chain.}
+\item{num_chains, num_samples, num_warmup}{The run, named as in PyStan.  One
+iteration is \code{sweeps_per_sample} sweeps.  Each of \code{num_chains} independent
+chains (run in parallel threads; default 4, so that they can be compared
+to check convergence) runs \code{num_warmup} warm-up iterations,
+during which the proposal step sizes adapt, then \code{num_samples} sampling
+iterations, recording the state after each one.}
 
 \item{sweeps_per_sample}{Sweeps (one proposal per node each) per iteration.}
 

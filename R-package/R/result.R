@@ -24,11 +24,11 @@ groups_r <- function(g) as.integer(g) + 1L
 #' @param fit A fit from [ch_fit()].
 #' @param prob Probability mass of the highest-density interval, in (0, 1).
 #' @return A data frame with columns `parameter`, `mean`, `std`, `hdi_lo` and
-#'   `hdi_hi`, one row for each of `num_groups`, `density_in`, `density_out`,
-#'   `variation_in`, `variation_out`, `degree_correction`, `individual_depth`
-#'   (sigma_I), `group_depth` (sigma_G), `draws_parameter` (nu), `sigma_T` =
-#'   sqrt(sigma_G^2 + sigma_I^2) and `ICC` = sigma_G^2 / sigma_T^2, the share of
-#'   the variance in scores that the groups explain.  The interval is the
+#'   `hdi_hi`, one row for each of, in order, `num_groups`, `sigma_T` =
+#'   sqrt(sigma_G^2 + sigma_I^2), `ICC` = sigma_G^2 / sigma_T^2 (the share of the
+#'   variance in scores that the groups explain), `individual_depth` (sigma_I),
+#'   `group_depth` (sigma_G), `draws_parameter` (nu), `density_in`,
+#'   `density_out`, `variation_in`, `variation_out` and `degree_correction`.  The interval is the
 #'   shortest one holding `floor(prob * n_samples)` samples.
 #' @export
 network_properties <- function(fit, prob = 0.90) {
@@ -225,9 +225,9 @@ direction_loo <- function(fit, r_eff = 1) {
 #' @param what `"parameters"` (default): a data frame with one row per sample and
 #'   the columns
 #'   - `chain_id` (from 1) and `beta`, the inverse temperature of the replica;
-#'   - the parameters `num_groups`, `density_in`, `density_out`, `variation_in`,
-#'     `variation_out`, `degree_correction`, `individual_depth`, `group_depth`,
-#'     `draws_parameter`, and the derived `sigma_T` and `ICC`;
+#'   - the parameters `num_groups`, the derived `sigma_T` and `ICC`,
+#'     `individual_depth`, `group_depth`, `draws_parameter`, `density_in`,
+#'     `density_out`, `variation_in`, `variation_out` and `degree_correction`;
 #'   - the description-length terms in nats: `H_b` (partition prior), `H_M`,
 #'     `H_k`, `H_A_G_k_M_b`, `H_W` (`weighted_SBM` only, else 0), `H_A_G_b`
 #'     (undirected network given the partition), `H_A_b` = `H_A_G_b + H_b`,

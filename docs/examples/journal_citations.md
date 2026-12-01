@@ -1,10 +1,12 @@
 # Example: journal citations
 
-Citations among 80 journals, 2019-2023 reported by OpenAlex. Edges run from the citing journal to the cited one, weights indicate number of citations. We model with a weighted SBM coupled to the Bradley-Terry model where cited journals "beat" citing journals. Run from the repository root (about half a minute):
+Citations between 80 journals from 2019-2023. Run from the repository root (takes about 1 minute):
 
 ```bash
 python examples/journal_citations/example.py
 ```
+
+Code: 
 
 ```{literalinclude} ../../examples/journal_citations/example.py
 :language: python

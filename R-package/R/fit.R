@@ -7,7 +7,7 @@
 #'   frame of edges whose first two columns are the endpoints (as for
 #'   [igraph::graph_from_data_frame()]).
 #'   - Each edge is one interaction, or `weight` interactions; parallel edges are
-#'     summed.  Without `weighted_SBM`, a weight must be a positive whole number.
+#'     summed.  With `weighted_SBM = FALSE`, a weight must be a positive whole number.
 #'   - An edge with `type = "neutral"` is a draw (a tie, or a reciprocated
 #'     nomination), and its direction is ignored.  Any other edge is a decided
 #'     interaction, read according to `source_high_rank`.  If edges have a `type`,
@@ -25,12 +25,12 @@
 #'   the source wins (a sports result, a dominance interaction).  `FALSE`: the
 #'   target wins (a citation of v by u, a friendship nomination of v by u).
 #'   Either way, higher scores mean higher rank.
-#' @param num_chains,num_samples,num_warmup,num_thin The run, named as in
-#'   PyStan.  One iteration is `sweeps_per_sample` sweeps.  Each of `num_chains`
-#'   independent chains (run in parallel threads) runs `num_warmup` warm-up
-#'   iterations, during which the proposal step sizes adapt, then `num_samples`
-#'   sampling iterations, recording the state after every `num_thin`-th:
-#'   `ceiling(num_samples / num_thin)` draws per chain.
+#' @param num_chains,num_samples,num_warmup The run, named as in PyStan.  One
+#'   iteration is `sweeps_per_sample` sweeps.  Each of `num_chains` independent
+#'   chains (run in parallel threads; default 4, so that they can be compared
+#'   to check convergence) runs `num_warmup` warm-up iterations,
+#'   during which the proposal step sizes adapt, then `num_samples` sampling
+#'   iterations, recording the state after each one.
 #' @param sweeps_per_sample Sweeps (one proposal per node each) per iteration.
 #' @param num_param_warmup Iterations before warm-up with the partition and
 #'   scores frozen, so that the continuous parameters settle first.
@@ -74,8 +74,8 @@
 #' node_properties(fit)
 #' @export
 ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
-                   source_high_rank = TRUE, num_chains = 1, num_samples = 1000,
-                   num_warmup = 500, num_thin = 1, sweeps_per_sample = 10,
+                   source_high_rank = TRUE, num_chains = 4, num_samples = 1000,
+                   num_warmup = 500, sweeps_per_sample = 10,
                    num_param_warmup = 0, beta = 1, num_tempering_chains = 1,
                    merge_split_enabled = TRUE, initial_partition = NULL,
                    initial_scores = NULL, initial_individual_depth = NULL,
@@ -96,7 +96,6 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
     num_chains = check_count(num_chains, "num_chains", 1),
     num_samples = check_count(num_samples, "num_samples", 1),
     num_warmup = check_count(num_warmup, "num_warmup", 0),
-    num_thin = check_count(num_thin, "num_thin", 1),
     sweeps_per_sample = check_count(sweeps_per_sample, "sweeps_per_sample", 0),
     num_param_warmup = check_count(num_param_warmup, "num_param_warmup", 0),
     num_tempering_chains = check_count(num_tempering_chains, "num_tempering_chains", 1)
@@ -120,7 +119,11 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
     }
   }
 
-  edges <- interactions(g, config$weighted_SBM)
+  # Left out, weighted_SBM models the weights as strengths exactly when the network
+  # that drives the communities has weights other than 1.
+  weighted_SBM <- if (given(config, "weighted_SBM")) config$weighted_SBM else
+    has_weights(if (is.null(group_graph)) g else group_graph)
+  edges <- interactions(g, weighted_SBM)
   has_neutral <- any(edges$neutral)
   model <- resolve_config(config, has_neutral, n)
   hierarchy_model <- model$hierarchy_model
@@ -160,7 +163,7 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
 
   opts <- c(model, run, list(
     initial_individual_depth = initial_individual_depth, initial_group_depth = initial_group_depth,
-    num_groups_fixed = num_groups_fixed, weighted_SBM = config$weighted_SBM,
+    num_groups_fixed = num_groups_fixed, weighted_SBM = weighted_SBM,
     weighted_proposals = config$weighted_proposals, beta = as.numeric(beta),
     merge_split_enabled = merge_split_enabled, seed = as.integer(seed),
     timeout = if (is.null(timeout)) Inf else as.numeric(timeout)))
@@ -183,7 +186,7 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
   native <- new.env(parent = emptyenv())
   native$handle <- out$native
 
-  expected <- run$num_chains * ceiling(run$num_samples / run$num_thin)
+  expected <- run$num_chains * run$num_samples
   recorded <- nrow(out$partitions)
   if (recorded == 0) {
     warning(sprintf(paste0(
@@ -239,8 +242,15 @@ check_weights <- function(w, integer, what) {
   }
   if (integer && any(w != round(w))) {
     stop("Without weighted_SBM a weight is a number of interactions and must be a whole ",
-         "number. Use ch_config(weighted_SBM = TRUE) for real-valued weights.", call. = FALSE)
+         "number. Leave weighted_SBM out, or set it to TRUE, for real-valued weights.",
+         call. = FALSE)
   }
+}
+
+# Whether a graph (igraph or data frame of edges) has a weight other than 1.
+has_weights <- function(x) {
+  w <- if (inherits(x, "igraph")) igraph::E(x)$weight else if (is.data.frame(x)) x$weight
+  !is.null(w) && any(w != 1)
 }
 
 # Edges of G as 1-based endpoints, a neutral flag and weights.

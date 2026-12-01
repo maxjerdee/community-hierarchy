@@ -13,8 +13,17 @@ from typing import Any, Iterable, Optional
 import networkx as nx
 import numpy as np
 
-# Sentinel for unset parameters
-_UNSET = object()
+class _Unset:
+    """Sentinel for a parameter left unset: the preset decides its value."""
+
+    def __repr__(self) -> str:
+        return "unset"
+
+    def __reduce__(self):
+        return "_UNSET"  # pickles as the module-level singleton
+
+
+_UNSET = _Unset()
 
 
 def _is_int(x: Any) -> bool:
@@ -41,10 +50,16 @@ def _edge_weight(u: Any, v: Any, data: dict, *, integer: bool, graph: str = "G")
     if integer and w != round(w):
         raise ValueError(
             f"Edge ({u!r}, {v!r}) of {graph} has weight {w!r}; without weighted_SBM a weight "
-            "is a number of interactions and must be a positive integer. Use "
-            "Config(weighted_SBM=True) for real-valued weights."
+            "is a number of interactions and must be a positive integer. Leave "
+            "weighted_SBM unset, or set it to True, for real-valued weights."
         )
     return w
+
+
+def _has_weights(graph: nx.Graph) -> bool:
+    """Whether an edge of ``graph`` has a ``weight`` other than 1: the default of an
+    unset ``weighted_SBM``."""
+    return any(data.get("weight", 1) != 1 for _, _, data in graph.edges(data=True))
 
 
 def _edges(G: nx.Graph, index: dict, *, integer_weights: bool) -> tuple[list, list, list, list]:
@@ -95,7 +110,6 @@ def _check_fit_arguments(
     num_chains: int,
     num_samples: int,
     num_warmup: int,
-    num_thin: int,
     sweeps_per_sample: int,
     num_param_warmup: int,
     beta: float,
@@ -165,7 +179,6 @@ def _check_fit_arguments(
         # 0 is allowed: every sample is then the starting state, which is how the
         # description length of a given state is evaluated (tests/test_wasm_parity.py).
         ("sweeps_per_sample", sweeps_per_sample, 0),
-        ("num_thin", num_thin, 1),
         ("num_tempering_chains", num_tempering_chains, 1),
         ("num_warmup", num_warmup, 0),
         ("num_param_warmup", num_param_warmup, 0),

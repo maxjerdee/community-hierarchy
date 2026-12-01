@@ -29,8 +29,8 @@ g++ -std=c++17 -O2 -Isrc tests/merge_split_test.cpp \
 ## Mathematica reference values
 
 `tests/data/outputs/` holds values computed in Mathematica from the model's
-definition, in the notebook `mathematica/sbm_mcmc.nb` of the paper's reproduction
-repository (`community-hierarchy_reproduction`, private):
+definition, in the notebook [`tests/mathematica/sbm_mcmc.nb`](mathematica/sbm_mcmc.nb),
+which writes out the model term by term independently of the C++ core:
 - the entropy components of a 3-node network (`wins_draws_3node_point_eval_components.csv`);
 - the exact partition posterior of a 6-node network, unweighted and weighted SBM, over all
   203 partitions (`exact6_partition_posterior.csv`);
@@ -43,7 +43,7 @@ tagged `ch-fixtures`). Regenerate them with
 wolframscript -file tests/mathematica/generate_fixtures.wls [path/to/sbm_mcmc.nb]
 ```
 
-Without an argument it looks for `../../package-testing/community-hierarchy_reproduction/mathematica/sbm_mcmc.nb`.
+Without an argument it reads `tests/mathematica/sbm_mcmc.nb`.
 The script reads the notebook
 and does not change it.
 
@@ -58,7 +58,7 @@ pytest tests/python -q -m "not statistical"  # without the slow sampling checks
 |---|---|
 | `test_config.py` | `Config`: the model choices, their checks, and how they resolve for a graph |
 | `test_input.py` | the input of `fit()`: the graph, its edges and attributes, the run arguments |
-| `test_fit.py` | running `fit()`: seeds, chains, tempering, thinning, what reaches the C++ core |
+| `test_fit.py` | running `fit()`: seeds, chains, tempering, sample counts, what reaches the C++ core |
 | `test_results.py` | `Result`: draws, summaries, partition estimates, direction probabilities, plots, GML |
 | `test_loo.py` | leave-one-out cross-validation of the directions, against ArviZ |
 | `test_weighted.py` | the weighted SBM's H_W against analytic and Mathematica values |

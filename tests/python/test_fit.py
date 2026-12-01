@@ -1,4 +1,4 @@
-"""Running fit(): seeds, chains, tempering, thinning and what reaches the C++ core."""
+"""Running fit(): seeds, chains, tempering, sample counts and what reaches the C++ core."""
 
 from __future__ import annotations
 
@@ -178,20 +178,14 @@ def test_raw_mcmc_degree_correction_default_and_range():
         native.MCMC(degree_correction=1.0, **kw)
 
 
-def test_num_thin_keeps_every_kth_iteration_as_in_stan():
-    # As in PyStan: num_samples iterations, ceil(num_samples / num_thin) draws per chain.
+def test_every_sampling_iteration_is_recorded():
+    # num_samples iterations per chain, each one a sample: no separate thinning,
+    # since sweeps_per_sample sets the spacing.
     G = _small_graph()
-    r = fit(
-        Config(),
-        G,
-        num_chains=2,
-        num_samples=9,
-        num_thin=4,
-        num_warmup=2,
-        seed=1,
-        show_progress=False,
-    )
-    assert len(r.to_frame()) == 2 * 3
+    r = fit(Config(), G, num_chains=2, num_samples=9, num_warmup=2, seed=1, show_progress=False)
+    assert len(r.to_frame()) == 2 * 9
+    with pytest.raises(TypeError):
+        fit(Config(), G, num_thin=4)
 
 
 def test_fit_has_no_time_limit_by_default():
@@ -202,6 +196,6 @@ def test_fit_has_no_time_limit_by_default():
     G = nx.DiGraph([(0, 1), (1, 2), (0, 2)])
     result = fit(Config(), G, num_samples=5, num_warmup=5, seed=1, timeout=None,
                  show_progress=False)
-    assert len(result.to_frame()) == 5
+    assert len(result.to_frame()) == 4 * 5  # 4 chains by default
     with pytest.raises(ValueError, match="or None"):
         fit(Config(), G, timeout=0)

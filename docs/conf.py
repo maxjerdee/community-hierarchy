@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import importlib.metadata
+import sys
+from pathlib import Path
 from typing import Any
 
 project = "community_hierarchy"
 copyright = "2026, Maximilian Jerdee"
 author = "Maximilian Jerdee"
 version = release = importlib.metadata.version("community-hierarchy")
+
+sys.path.insert(0, str(Path(__file__).parent / "_ext"))
 
 extensions = [
     "myst_parser",
@@ -17,6 +21,7 @@ extensions = [
     "sphinx_autodoc_typehints",
     "sphinx_copybutton",
     "sphinx.ext.viewcode",
+    "param_anchors",
 ]
 
 source_suffix = [".rst", ".md"]

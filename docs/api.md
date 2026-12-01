@@ -8,7 +8,6 @@ The package API is based on three objects:
 
 {class}`~community_hierarchy.Result` holds the samples, their summaries, and includes visualization functions
 
-
 ## Model and inference
 
 ```{eval-rst}

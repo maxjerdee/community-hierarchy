@@ -5,7 +5,7 @@ Outputs:  figures/journal_scores.{png,pdf}  journal scores by group
 Run with:
     python plot.py
 
-Each group has its own colour; every journal is named.
+Each group is coloured by its field, as in the paper; every journal is named.
 """
 
 import sys
@@ -146,10 +146,54 @@ scores_csv = RESULTS / f"scores_coupled.csv"
 if not scores_csv.exists():
     sys.exit(f"{scores_csv} not found: run `python fit.py` first.")
 df = pd.read_csv(scores_csv)
+
+# Field colours, as in the paper: each group is named after a journal it contains
+# (group numbers change between fits), one hue per field, darker for the
+# higher-ranked group of a numbered pair.
+GROUP_NAMES = [
+    ("Multidisc. II", "Science"),
+    ("Multidisc. I", "Nature Communications"),
+    ("Astronomy", "The Astrophysical Journal"),
+    ("Physics", "Physical Review Letters"),
+    ("Chemistry", "Journal of the American Chemical Society"),
+    ("Materials I", "RSC Advances"),
+    ("Materials II", "ACS Catalysis"),
+    ("Chem. eng.", "Chemical Engineering Journal"),
+    ("Molecular", "Molecules"),
+    ("Life sciences II", "Cell"),
+    ("Life sciences I", "PLoS ONE"),
+    ("Environment II", "Water Research"),
+    ("Environment I", "Journal of Hazardous Materials"),
+    ("Energy II", "Applied Energy"),
+    ("Energy I", "Fuel"),
+    ("Engineering", "IEEE Access"),
+    ("Food", "Food Chemistry"),
+]
+FIELD_COLOURS = {
+    "Multidisc. II": "#d7191c", "Multidisc. I": "#fb8072",  # reds
+    "Astronomy": "#3a3a3a", "Physics": "#9a9a9a",  # greys
+    "Chemistry": "#54278f", "Chem. eng.": "#9e9ac8",  # purples
+    "Materials II": "#8c510a", "Materials I": "#bc8f6f",  # browns
+    "Life sciences II": "#08519c", "Life sciences I": "#4292c6",  # blues
+    "Molecular": "#9ecae1",
+    "Environment II": "#238b45", "Environment I": "#a1d99b",  # greens
+    "Energy II": "#d4a300", "Energy I": "#f3dc72",  # yellows
+    "Engineering": "#f16913", "Food": "#01665e",
+}
+_order = df.groupby("group")["score_mean"].mean().sort_values().index
+group_colors = {g: plt.get_cmap("tab20")(i / len(_order)) for i, g in enumerate(_order)}
+_named = set()
+for label, journal in GROUP_NAMES:
+    g = df.loc[df["name"] == journal, "group"]
+    if len(g) == 1 and int(g.iloc[0]) not in _named:
+        _named.add(int(g.iloc[0]))
+        group_colors[int(g.iloc[0])] = FIELD_COLOURS[label]
+
 fig, ax = plt.subplots(figsize=(6.75, 4.1))
 ch.plot_node_properties(
     df,
     ax=ax,
+    palette=group_colors,
     labels="none",
     group_gap=1.5,
     annotate={n: ABBREV.get(nm, nm[:12]) for n, nm in zip(df.node, df.name)},

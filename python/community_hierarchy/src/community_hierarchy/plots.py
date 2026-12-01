@@ -12,6 +12,26 @@ import pandas as pd
 from .result import Result
 
 
+def _group_order(node_df: pd.DataFrame) -> list:
+    """Communities in ascending order of their members' mean score: the order of
+    both plot_node_properties and plot_adjacency_matrix."""
+    return node_df.groupby("group")["score_mean"].mean().sort_values().index.tolist()
+
+
+def _group_colors(grp_order: list, palette) -> dict:
+    """``{group: colour}`` for communities in ``grp_order``, so every plot of a
+    result colours a community the same way."""
+    K = len(grp_order)
+    if palette is None:  # tab10, or tab20 for more than 10 communities
+        cmap_tab, n_col = (plt.get_cmap("tab10"), 10) if K <= 10 else (plt.get_cmap("tab20"), 20)
+        return {g: cmap_tab(i % n_col) for i, g in enumerate(grp_order)}
+    if isinstance(palette, dict):
+        return {g: palette.get(g, "#9e9e9e") for g in grp_order}
+    if callable(palette):
+        return {g: palette(i / max(K - 1, 1)) for i, g in enumerate(grp_order)}
+    return {g: list(palette)[i] for i, g in enumerate(grp_order)}
+
+
 def plot_node_properties(
     result,
     *,
@@ -101,18 +121,9 @@ def plot_node_properties(
     if flip:
         df["score_mean"] = -df["score_mean"]
 
-    grp_order = df.groupby("group")["score_mean"].mean().sort_values().index.tolist()
+    grp_order = _group_order(df)
     K = len(grp_order)
-
-    if palette is None:  # tab10, or tab20 for more than 10 communities
-        cmap_tab, n_col = (plt.get_cmap("tab10"), 10) if K <= 10 else (plt.get_cmap("tab20"), 20)
-        color_of = {g: cmap_tab(i % n_col) for i, g in enumerate(grp_order)}
-    elif isinstance(palette, dict):
-        color_of = {g: palette.get(g, "#9e9e9e") for g in grp_order}
-    elif callable(palette):
-        color_of = {g: palette(i / max(K - 1, 1)) for i, g in enumerate(grp_order)}
-    else:
-        color_of = {g: list(palette)[i] for i, g in enumerate(grp_order)}
+    color_of = _group_colors(grp_order, palette)
 
     if group_labels is None:
         label_of = {g: f"G{i + 1}" for i, g in enumerate(grp_order)}
@@ -264,9 +275,11 @@ def plot_adjacency_matrix(
     strip_width : float
         Width of the community color strip as a fraction of the matrix
         axis size. Default 0.06.
-    palette : list of colors or colormap, optional
-        Colors for each community in ascending mean-score order.
-        Defaults to ``tab10``.
+    palette : list, dict, or colormap, optional
+        Community colours, as in :func:`plot_node_properties`: a list in
+        ascending mean-score order, a dict ``{group: colour}``, or a colormap.
+        Defaults to ``tab10`` (``tab20`` for more than 10 communities), so the
+        two plots colour each community alike.
     vmax_percentile : float
         Percentile of positive edge weights used as the color scale maximum.
         Default 98.
@@ -288,9 +301,9 @@ def plot_adjacency_matrix(
 
     node_df = result.node_properties_df(partition=partition, consensus_method=consensus_method)
 
-    # Sort communities by ascending group mean score, nodes within by score
-    grp_mean = node_df.groupby("group")["group_score_mean"].first().sort_values()
-    grp_order = grp_mean.index.tolist()
+    # Communities in ascending mean score, nodes within by score: the order and
+    # colours of plot_node_properties
+    grp_order = _group_order(node_df)
     K = len(grp_order)
 
     sorted_df = (
@@ -302,14 +315,8 @@ def plot_adjacency_matrix(
     grp_sizes = sorted_df.groupby("_grp_rank", sort=True).size().values
     boundaries = list(np.concatenate([[0], np.cumsum(grp_sizes)]))
 
-    # Build palette
-    if palette is None:
-        cmap_tab = plt.get_cmap("tab10")
-        colors = [cmap_tab(i % 10) for i in range(K)]
-    elif hasattr(palette, "__call__"):
-        colors = [palette(i / max(K - 1, 1)) for i in range(K)]
-    else:
-        colors = list(palette)
+    color_of = _group_colors(grp_order, palette)
+    colors = [color_of[g] for g in grp_order]
 
     # Build adjacency matrix
     n = len(node_order)

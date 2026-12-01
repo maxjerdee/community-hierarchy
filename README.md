@@ -25,7 +25,7 @@
 
 *Maximilian Jerdee*
 
-This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of Jerdee, Bruch, and Newman (add arxiv) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) analyzing sports matches and and citation flows.
+This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of Jerdee, Bruch, and Newman (add arxiv) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) that analyze public networks of sports matches and and citation flows.
 
 ## Installation
 The package can be installed through [PyPI](https://pypi.org/project/community-hierarchy/)
@@ -56,7 +56,7 @@ Import the package as
 ```python
 import community_hierarchy as ch
 ```
-note that the module name is `community_hierarchy` not `community-hierarchy`, because Python module names cannot contain hyphens.
+note that the module name is `community_hierarchy` not `community-hierarchy` (Python module names cannot contain hyphens)
 
 
 ### Load a network
@@ -73,10 +73,10 @@ G = nx.read_gml("examples/paper/international_football/data/football.gml")
 ```python
 result = ch.fit(ch.Config(), G, seed=1) # seed set for reproducibility, random MCMC
 print(result)
-# Result, 1000 samples: num_groups 12.0 [11, 13], sigma_T 4.35 [3.26, 5.46], ICC 0.63 [0.45, 0.82]
+# Result, 4000 samples: num_groups 12.0 [11, 13], sigma_T 4.33 [3.25, 5.46], ICC 0.63 [0.46, 0.82]
 ```
 
-`ch.Config()` is the default model configuration, in this case 1000 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws
+`ch.Config()` is the default model configuration, in this case 4 chains of 1000 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws
 
 Returns a `ch.Result()` object which prints the number of inferred groups, the `ICC` fraction of the variance in scores explained by the groups, the depth
 `sigma_T` that counts hierarchical tiers, and 90% uncertainities on these.
@@ -86,22 +86,21 @@ We can further explore the model fit through functions on the `ch.Result()` obje
 ```python
 print(result.network_properties_df())   
 #          parameter    mean    std  hdi_lo  hdi_hi
-# 0       num_groups  12.015  0.524  11.000  13.000
-# 1       density_in   0.157  0.019   0.126   0.188
+# 0       num_groups  12.044  0.573  11.000  13.000
+# 1          sigma_T   4.325  0.758   3.254   5.464
+# 2              ICC   0.635  0.109   0.464   0.821
 # ..             ...     ...    ...     ...     ...
-# 9          sigma_T   4.353  0.788   3.264   5.464
-# 10             ICC   0.634  0.114   0.446   0.821
 
 print(result.node_properties_df())      
 #                              node  score_mean  ...  group  group_score_mean
-# 0                           Spain       5.855  ...      9             1.449
-# 1                       Argentina       4.689  ...     11             2.877
-# 2                          France       4.308  ...      8             1.442
+# 0                           Spain       5.883  ...      9             1.507
+# 1                       Argentina       4.697  ...     11             2.904
+# 2                          France       4.378  ...      8             1.504
 # ..                            ...         ...  ...    ...               ...
-# 215  United_States_Virgin_Islands      -7.310  ...      0            -4.176
+# 215  United_States_Virgin_Islands      -7.222  ...      0            -4.112
 
 print(result.direction_probabilities("Spain", "Argentina", draws_allowed=False)) # Predicted outcome, here excluding draws
-# {'Spain': 0.72, 'Argentina': 0.28}
+# {'Spain': 0.73, 'Argentina': 0.27}
 
 samples = result.to_frame()             # one row per sample
 ```
@@ -119,18 +118,18 @@ ch.write_gml_with_inferences(G, "football_inferred.gml", result) # Save the grap
 Customize model with `ch.Config()` before running `ch.fit()`
 ```python
 ch.Config(interaction="independent")         # separately infer groups and ranks
-ch.Config(groups_model="planted_partition")  # type of SBM
+ch.Config(groups_model="planted_partition")  # one density within groups, one between
 ch.Config(degree_correction=False)           # remove degree-correction
 ch.Config(group_attribute="confederation")   # groups fixed to a node attribute
 ch.Config(num_groups=4)                      # fixed number of groups
-ch.Config(weighted_SBM=True)                 # model edge weights with weighted SBM instead of as multigraph
+ch.Config(weighted_SBM=False)                # weights as interaction counts, not strengths
 ```
 
 Change sampling options in `ch.fit()`
 ```python
-ch.fit(ch.Config(), num_samples=5000) # Maximum # samples (default 1000)
+ch.fit(ch.Config(), num_samples=5000) # Samples per chain (default 1000)
 ch.fit(ch.Config(), timeout=10.0) # Maximum runtime (default unlimited)
-ch.fit(ch.Config(), num_chains=4) # Run multiple MCMC chains in parallel
+ch.fit(ch.Config(), num_chains=1) # One MCMC chain instead of the default 4 in parallel
 ```
 
 Further options and API details may be found in the [documentation][rtd-link].
@@ -138,5 +137,5 @@ Further options and API details may be found in the [documentation][rtd-link].
 
 ## Development
 
-Large language models have aided in developing this package. The code has been read by the author and is checked against hand-coded replication tests. For maintenance, details on the package code can be found at `docs/ARCHITECTURE.md`.
+Large language models have aided in developing this package. The code has been read by the author and is checked against hand-coded replication tests, including a [Mathematica notebook](https://github.com/maxjerdee/community-hierarchy/blob/main/tests/mathematica/sbm_mcmc.nb) that writes out the model term by term. For maintenance, details on the package code can be found at `docs/ARCHITECTURE.md`.
 

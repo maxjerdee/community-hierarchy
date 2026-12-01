@@ -42,8 +42,7 @@ struct FitParams {
 
     // Run lengths, named as in PyStan.  One iteration is sweeps_per_sample sweeps.
     int num_chains = 1;
-    int num_samples = 1000;  // sampling iterations per chain
-    int num_thin = 1;        // record every num_thin-th: ceil(num_samples / num_thin) draws
+    int num_samples = 1000;  // sampling iterations per chain, each one recorded
     int num_warmup = 500;    // warm-up iterations; step sizes adapt here only
     int sweeps_per_sample = 10;
     // Iterations before warm-up with the partition and scores fixed, so that the
@@ -78,11 +77,6 @@ struct FitParams {
     // monitoring thread, and for checking the flag after fit() returns.
     std::atomic<bool>* abort_flag = nullptr;
 };
-
-// Draws recorded per chain: ceil(num_samples / num_thin).
-inline int draws_per_chain(const FitParams& p) {
-    return (p.num_samples + p.num_thin - 1) / p.num_thin;
-}
 
 // Run parallel-tempered MCMC and return the collected samples.
 FitResult fit(FitParams params);

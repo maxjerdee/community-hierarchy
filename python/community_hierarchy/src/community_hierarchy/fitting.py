@@ -10,7 +10,14 @@ from typing import Optional
 import networkx as nx
 import numpy as np
 
-from .checks import _UNSET, _check_fit_arguments, _edges, _get_node_data, _group_graph_edges
+from .checks import (
+    _UNSET,
+    _check_fit_arguments,
+    _edges,
+    _get_node_data,
+    _group_graph_edges,
+    _has_weights,
+)
 from .config import Config, _check_model_for_graph
 from .MCMC_core import build_group_layer as _build_group_layer
 from .MCMC_core import build_interactions as _build_interactions
@@ -27,10 +34,9 @@ def fit(
     *,
     group_graph: Optional[nx.Graph] = None,
     source_high_rank: bool = True,
-    num_chains: int = 1,
+    num_chains: int = 4,
     num_samples: int = 1000,
     num_warmup: int = 500,
-    num_thin: int = 1,
     sweeps_per_sample: int = 10,
     num_param_warmup: int = 0,
     beta: float = 1.0,
@@ -60,7 +66,8 @@ def fit(
         ``source_high_rank``.  If any edge has a ``type``, every edge must.
         Draws count towards the community structure as well as the draw
         rate.  ``weight`` must be a positive integer (a multiplicity), or a
-        finite positive number with ``Config(weighted_SBM=True)``.
+        finite positive number when ``weighted_SBM`` is on (the default
+        when weights other than 1 are present).
         Self-loops are not allowed.  The order of ``G.nodes()`` is the node
         order of every array in the result.
     group_graph : networkx.Graph, optional
@@ -74,14 +81,17 @@ def fit(
         or a dominance interaction).  False: the target wins, v ranks above u
         (a citation of v by u, an unreciprocated nomination of v by u).
         Either way higher scores mean higher rank.
-    num_chains, num_samples, num_warmup, num_thin : int
-        The run, named as in PyStan.  One iteration is ``sweeps_per_sample``
-        sweeps (a sweep is n proposals).  Each of ``num_chains`` independent
-        chains (>= 1, run in parallel threads; default 1) runs ``num_warmup``
-        warm-up iterations (>= 0, default 500), during which the proposal step
-        sizes adapt, then ``num_samples`` sampling iterations (>= 1, default
-        1000), recording the state after every ``num_thin``-th (>= 1, default
-        1): ``ceil(num_samples / num_thin)`` draws per chain.
+    num_chains : int
+        Independent chains (>= 1), run in parallel threads.  Default 4, so
+        that the chains can be compared to check convergence.  The
+        run options are named as in PyStan: one iteration is
+        ``sweeps_per_sample`` sweeps, and a sweep is n proposals.
+    num_samples : int
+        Sampling iterations per chain (>= 1), after warm-up, each one
+        recorded as a sample.  Default 1000.
+    num_warmup : int
+        Warm-up iterations per chain (>= 0), during which the proposal step
+        sizes adapt.  They are not recorded.  Default 500.
     sweeps_per_sample : int
         Sweeps per iteration (>= 0).  Default 10.  0 records the starting state
         without moving it (with ``num_warmup=0``: evaluates the description
@@ -112,9 +122,12 @@ def fit(
         Starting scores in ``G.nodes()`` order, used as given; the initial
         ``individual_depth`` is then their RMS unless set.  Default:
         ``(wins - losses) / (wins + losses + draws)`` over distinct opponents.
-    initial_individual_depth, initial_group_depth : float, optional
-        Starting values (> 0 and >= 0) of the inferred sigma_I and sigma_G.
-        Default: drawn from the seed.
+    initial_individual_depth : float, optional
+        Starting value (> 0) of the inferred sigma_I.  Default: drawn from
+        the seed.
+    initial_group_depth : float, optional
+        Starting value (>= 0) of the inferred sigma_G.  Default: drawn from
+        the seed.
     num_groups_fixed : bool
         Hold the number of groups at that of the initial partition.
         (``Config(num_groups=k)`` fixes it at k.)  Default False.
@@ -155,7 +168,6 @@ def fit(
         num_chains=num_chains,
         num_samples=num_samples,
         num_warmup=num_warmup,
-        num_thin=num_thin,
         sweeps_per_sample=sweeps_per_sample,
         num_param_warmup=num_param_warmup,
         beta=beta,
@@ -197,11 +209,18 @@ def fit(
 
     # The interactions, summed into wins and draws in G's node order (C++ core,
     # src/interactions.h).
+    # An unset weighted_SBM models the weights as strengths exactly when the network
+    # that drives the communities has weights other than 1.
+    if config.weighted_SBM is _UNSET:
+        weighted_SBM = _has_weights(G if group_graph is None else group_graph)
+    else:
+        weighted_SBM = config.weighted_SBM
+
     node_order = tuple(G.nodes())
     index = {node: i for i, node in enumerate(node_order)}
     interactions = _build_interactions(
         len(node_order),
-        *_edges(G, index, integer_weights=not config.weighted_SBM),
+        *_edges(G, index, integer_weights=not weighted_SBM),
         source_high_rank=source_high_rank,
     )
 
@@ -258,7 +277,6 @@ def fit(
         num_groups_fixed=bool(num_groups_fixed),
         num_chains=int(num_chains),
         num_samples=int(num_samples),
-        num_thin=int(num_thin),
         num_warmup=int(num_warmup),
         num_param_warmup=int(num_param_warmup),
         sweeps_per_sample=int(sweeps_per_sample),
@@ -268,7 +286,7 @@ def fit(
         seed=seed,
         timeout=math.inf if timeout is None else float(timeout),
         show_progress=bool(show_progress),
-        weighted_SBM=bool(config.weighted_SBM),
+        weighted_SBM=weighted_SBM,
         weighted_proposals=bool(config.weighted_proposals),
     )
 
@@ -278,9 +296,9 @@ def fit(
     # zero-sample result is built from nothing and comes back looking like a
     # converged fit: one group, every score exactly 0.0. That has to be said
     # out loud rather than left for the caller to notice.
-    expected_samples = int(num_chains) * -(-int(num_samples) // int(num_thin))
+    expected_samples = int(num_chains) * int(num_samples)
     recorded_samples = int(getattr(native_result, "num_samples", expected_samples))
-    if recorded_samples < expected_samples:
+    if recorded_samples < expected_samples and timeout is not None:  # only a timeout cuts a run short
         if recorded_samples == 0:
             warnings.warn(
                 f"community_hierarchy: the {timeout:g}s timeout expired during burn-in, "

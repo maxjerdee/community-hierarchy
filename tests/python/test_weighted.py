@@ -74,11 +74,11 @@ def test_weighted_SBM_point_eval():
 
 
 def test_weighted_SBM_unweighted_unchanged():
-    """weighted_SBM=False (default) must give identical results to the old code path."""
+    """On a graph without weights, the default (unset) is weighted_SBM=False."""
     G = nx.DiGraph()
-    G.add_edge("A", "B", weight=3)
-    G.add_edge("B", "C", weight=2)
-    G.add_edge("A", "C", weight=1)
+    G.add_edge("A", "B")
+    G.add_edge("B", "C")
+    G.add_edge("A", "C")
 
     config_plain = ch.Config(groups_model="general_ASBM")
     config_weighted = ch.Config(groups_model="general_ASBM", weighted_SBM=False)
@@ -92,6 +92,32 @@ def test_weighted_SBM_unweighted_unchanged():
     sdf2 = r2.to_frame()
     assert (sdf1["H_W"] == 0.0).all()
     assert (sdf2["H_W"] == 0.0).all()
+    assert not sdf1["weighted_SBM"].any()
+
+
+def _resolved_weighted_SBM(config, G, **kwargs):
+    r = ch.fit(config, G, num_chains=1, num_samples=2, num_warmup=1, seed=1,
+               show_progress=False, **kwargs)
+    return bool(r.to_frame()["weighted_SBM"].iloc[0])
+
+
+def test_weighted_SBM_default_follows_the_weights():
+    """Unset weighted_SBM is True exactly when a weight other than 1 is present,
+    read from group_graph in two-layer mode; an explicit value always wins."""
+    G = nx.DiGraph([("A", "B"), ("B", "C"), ("C", "A"), ("A", "D"), ("D", "B")])
+    assert not _resolved_weighted_SBM(ch.Config(), G)
+
+    nx.set_edge_attributes(G, 1, "weight")
+    assert not _resolved_weighted_SBM(ch.Config(), G)  # all weights 1: no weights
+
+    G["A"]["B"]["weight"] = 3
+    assert _resolved_weighted_SBM(ch.Config(), G)
+    assert not _resolved_weighted_SBM(ch.Config(weighted_SBM=False), G)
+
+    H = nx.Graph([("A", "B"), ("B", "C"), ("C", "D")])  # unweighted group layer
+    assert not _resolved_weighted_SBM(ch.Config(), G, group_graph=H)
+    H["A"]["B"]["weight"] = 0.5
+    assert _resolved_weighted_SBM(ch.Config(), G, group_graph=H)
 
 
 def test_weighted_SBM_produces_nonzero_H_W():

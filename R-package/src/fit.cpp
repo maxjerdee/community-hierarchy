@@ -90,16 +90,15 @@ private:
         for (auto& c : replicas_) c.adapting = false;
     }
 
-    // Sampling: num_samples iterations; the state of every num_thin-th is recorded.
+    // Sampling: num_samples iterations, the state after each one recorded.
+    // (sweeps_per_sample sets the spacing, so there is no separate thinning.)
     std::vector<SampleState> sample() {
         std::vector<SampleState> draws;
-        draws.reserve(static_cast<std::size_t>(draws_per_chain(p_)));
+        draws.reserve(static_cast<std::size_t>(p_.num_samples));
         for (int it = 0; it < p_.num_samples && running(); ++it) {
             sweep();
-            if (it % p_.num_thin == 0) {
-                draws.push_back(replicas_.back().snapshot(chain_id_));
-                report(p_.on_sample, progress_.samples, p_.num_chains * draws_per_chain(p_));
-            }
+            draws.push_back(replicas_.back().snapshot(chain_id_));
+            report(p_.on_sample, progress_.samples, p_.num_chains * p_.num_samples);
             swap();
         }
         return draws;

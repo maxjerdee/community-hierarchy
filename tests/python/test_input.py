@@ -31,7 +31,7 @@ def test_initial_partition_wrong_length_raises():
         fit(Config(), G, initial_partition=[0, 1], timeout=5.0)
 
 
-# Outside weighted_SBM, weights are edge multiplicities.  Non-integer weights
+# With weighted_SBM=False, weights are edge multiplicities.  Non-integer weights
 # used to be truncated in the group edge counts but rounded in the degrees.
 @pytest.mark.parametrize("bad", [0.5, 2.7])
 def test_non_integer_weights_are_rejected(bad):
@@ -39,7 +39,15 @@ def test_non_integer_weights_are_rejected(bad):
     u, v = next(iter(G.edges()))
     G[u][v]["weight"] = bad
     with pytest.raises(ValueError, match="positive integer"):
-        fit(Config(), G, num_samples=2, num_warmup=1, show_progress=False)
+        fit(Config(weighted_SBM=False), G, num_samples=2, num_warmup=1, show_progress=False)
+
+
+def test_real_weights_turn_on_the_weighted_sbm_by_default():
+    G = _graph()
+    u, v = next(iter(G.edges()))
+    G[u][v]["weight"] = 2.7
+    result = fit(Config(), G, num_samples=2, num_warmup=1, show_progress=False)
+    assert result.to_frame()["weighted_SBM"].all()
 
 
 def test_weighted_sbm_still_accepts_real_weights():
@@ -94,7 +102,6 @@ def test_numpy_partition_labels_and_seed_are_accepted():
         (dict(num_chains=0), "num_chains"),
         (dict(num_samples=0), "num_samples"),
         (dict(sweeps_per_sample=-1), "sweeps_per_sample"),
-        (dict(num_thin=0), "num_thin"),
         (dict(num_warmup=-1), "num_warmup"),
         (dict(num_param_warmup=-1), "num_param_warmup"),
         (dict(seed=-1), "seed"),

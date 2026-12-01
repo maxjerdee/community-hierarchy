@@ -69,8 +69,9 @@ struct NodePropertiesResult {
 double sigma_T(const SampleState& s);
 double icc(const SampleState& s);
 
-// The network-level parameters of a sample, in display order: the nine sampled
-// ones, then sigma_T and ICC.  The rows of network_properties() and
+// The network-level parameters of a sample, in display order: num_groups, the
+// hierarchy summaries sigma_T and ICC, the hierarchy parameters, the SBM
+// densities, then the fixed model settings.  The rows of network_properties() and
 // network_diagnostics() (diagnostics.h), and the columns the bindings add to
 // their sample tables.
 struct NetworkParameter {

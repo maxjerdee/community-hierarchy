@@ -19,25 +19,16 @@ ch_config(
   num_groups,
   group_attribute = NULL,
   hierarchy_attribute = NULL,
-  weighted_SBM = FALSE,
+  weighted_SBM,
   weighted_proposals = FALSE
 )
 }
 \arguments{
-\item{groups_model}{Community-structure preset.  It sets \code{mixing_variation}
-(and, for \code{"traditional_SBM"}, \code{assortative = FALSE}) unless those are given:\tabular{lll}{
-   preset \tab \code{mixing_variation} \tab \code{assortative} \cr
-   \code{"traditional_SBM"} (default) \tab \code{"simple"} \tab \code{FALSE} \cr
-   \code{"general_ASBM"} \tab \code{"general"} \tab \code{TRUE} \cr
-   \code{"simple_ASBM"} \tab \code{"simple"} \tab \code{TRUE} \cr
-   \code{"hybrid_ASBM"} \tab \code{"internal"} \tab \code{TRUE} \cr
-   \code{"planted_partition"} \tab \code{"none"} \tab \code{TRUE} \cr
-}
-
-
-The default is the degree-corrected SBM, one density for all group pairs;
-the assortative presets give edges within and between groups separate
-densities.}
+\item{groups_model}{Community-structure model.  \code{"traditional_SBM"}
+(default): the stochastic block model, in which each pair of groups has its
+own rate of connection.  \code{"planted_partition"}: one rate for edges within
+groups and one for edges between groups (\code{density_in}, \code{density_out}).  Both
+are degree-corrected unless \code{degree_correction = FALSE}.}
 
 \item{hierarchy_model}{\code{"bradley_terry"} (no draws: \code{draws_parameter} is fixed
 at 0, and a graph with neutral edges is an error) or \code{"bradley_terry_draws"}
@@ -48,16 +39,8 @@ has a neutral edge, else \code{"bradley_terry"}.}
 individual deviation, and \code{group_depth} is inferred.  \code{"independent"}:
 \code{group_depth} is fixed at 0, so the scores do not depend on the groups.}
 
-\item{assortative}{\code{TRUE}: separate densities for edges within and between
-groups.  \code{FALSE}: one density.  Left out: from \code{groups_model}.}
-
-\item{mixing_variation}{Preset for \code{variation_in} / \code{variation_out}:
-\code{"general"} infers both, \code{"simple"} fixes both at 0.5, \code{"none"} both at 0,
-\code{"internal"} 0.5 / 0, \code{"external"} 0 / 0.5.  Left out: from \code{groups_model}.}
-
-\item{variation_in, variation_out}{Fixed variation in [0, 1] of the
-within-group / between-group block edge counts; \code{NULL} infers it.  Left out:
-from \code{mixing_variation}.}
+\item{assortative, mixing_variation, variation_in, variation_out}{Experimental;
+leave out.}
 
 \item{degree_correction}{\code{TRUE} (default): degree correction, with a uniform
 prior over each group's degree sequence.  \code{FALSE}: none.}
@@ -83,7 +66,8 @@ scores, which are then fixed.}
 counts.  The binary network follows the SBM, the weights between two groups
 are uniform on the simplex of their total (Peixoto 2018), and the totals of
 the group pairs joined by an edge are uniform on the simplex of the overall
-weight.  Default \code{FALSE}.}
+weight.  Left out: \code{TRUE} if an edge of the network that drives the
+communities (\code{group_graph} if given, else \code{G}) has a weight other than 1.}
 
 \item{weighted_proposals}{\code{weighted_SBM} only: \code{TRUE} makes the block-informed
 partition proposals follow the weights rather than the binary edge counts
@@ -94,7 +78,7 @@ An object of class \code{ch_config}.
 }
 \description{
 Every argument has a default, so \code{ch_config()} is the full coupled model with
-everything inferred.  Arguments left out take the value of the \code{groups_model},
+everything inferred.  Arguments left out take the value of the
 \code{hierarchy_model} and \code{interaction} presets.  For the optional numeric
 parameters, leaving the argument out means "as the preset says", and \code{NULL}
 means "infer it".
@@ -102,7 +86,7 @@ means "infer it".
 \examples{
 ch_config()
 ch_config(interaction = "independent")
-ch_config(assortative = FALSE, variation_in = 0.5, variation_out = 0.5)
+ch_config(degree_correction = FALSE)
 }
 \seealso{
 \code{\link[=ch_fit]{ch_fit()}}

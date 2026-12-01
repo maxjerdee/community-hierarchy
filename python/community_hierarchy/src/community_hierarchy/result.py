@@ -141,12 +141,12 @@ class Result:
         -------
         pandas.DataFrame
             Columns ``parameter``, ``mean``, ``std``, ``hdi_lo``, ``hdi_hi``;
-            one row for each of ``num_groups``, ``density_in``,
-            ``density_out``, ``variation_in``, ``variation_out``,
-            ``degree_correction``, ``individual_depth`` (sigma_I),
-            ``group_depth`` (sigma_G), ``draws_parameter``, ``sigma_T`` =
-            sqrt(sigma_G^2 + sigma_I^2) and ``ICC`` = sigma_G^2 / sigma_T^2
-            (the share of score variance explained by the groups).  ``std`` is
+            one row for each of, in order, ``num_groups``, ``sigma_T`` =
+            sqrt(sigma_G^2 + sigma_I^2), ``ICC`` = sigma_G^2 / sigma_T^2 (the
+            share of score variance explained by the groups),
+            ``individual_depth`` (sigma_I), ``group_depth`` (sigma_G),
+            ``draws_parameter``, ``density_in``, ``density_out``,
+            ``variation_in``, ``variation_out`` and ``degree_correction``.  ``std`` is
             the sample standard deviation; the HDI is the shortest interval
             holding ``floor(prob * n_samples)`` samples.  Empty if no samples
             were recorded.
@@ -279,10 +279,11 @@ class Result:
 
             - ``{node}_group``, ``{node}_score`` for each node label of ``G``
               (group labels are raw sampler labels, not relabelled);
-            - parameters ``num_groups``, ``density_in``, ``density_out``,
-              ``variation_in``, ``variation_out``, ``degree_correction``,
-              ``individual_depth``, ``group_depth``, ``draws_parameter``;
-            - derived ``sigma_T`` and ``ICC`` (see :meth:`network_properties_df`);
+            - parameters ``num_groups``, ``sigma_T``, ``ICC`` (derived; see
+              :meth:`network_properties_df`), ``individual_depth``,
+              ``group_depth``, ``draws_parameter``, ``density_in``,
+              ``density_out``, ``variation_in``, ``variation_out``,
+              ``degree_correction``;
             - description-length terms in nats: ``H_b`` (partition prior),
               ``H_M``, ``H_k``, ``H_A_G_k_M_b``, ``H_W`` (weighted_SBM only,
               else 0), ``H_A_G_b`` (undirected network given the partition),

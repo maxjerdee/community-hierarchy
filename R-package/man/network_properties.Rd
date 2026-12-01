@@ -13,11 +13,11 @@ network_properties(fit, prob = 0.9)
 }
 \value{
 A data frame with columns \code{parameter}, \code{mean}, \code{std}, \code{hdi_lo} and
-\code{hdi_hi}, one row for each of \code{num_groups}, \code{density_in}, \code{density_out},
-\code{variation_in}, \code{variation_out}, \code{degree_correction}, \code{individual_depth}
-(sigma_I), \code{group_depth} (sigma_G), \code{draws_parameter} (nu), \code{sigma_T} =
-sqrt(sigma_G^2 + sigma_I^2) and \code{ICC} = sigma_G^2 / sigma_T^2, the share of
-the variance in scores that the groups explain.  The interval is the
+\code{hdi_hi}, one row for each of, in order, \code{num_groups}, \code{sigma_T} =
+sqrt(sigma_G^2 + sigma_I^2), \code{ICC} = sigma_G^2 / sigma_T^2 (the share of the
+variance in scores that the groups explain), \code{individual_depth} (sigma_I),
+\code{group_depth} (sigma_G), \code{draws_parameter} (nu), \code{density_in},
+\code{density_out}, \code{variation_in}, \code{variation_out} and \code{degree_correction}.  The interval is the
 shortest one holding \code{floor(prob * n_samples)} samples.
 }
 \description{

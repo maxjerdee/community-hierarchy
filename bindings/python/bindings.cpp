@@ -459,7 +459,7 @@ PYBIND11_MODULE(MCMC_core, m) {
            py::object individual_depth_py, py::object individual_depth_init_py,
            py::object group_depth_py, py::object group_depth_init_py, py::object draws_parameter_py,
            py::object num_groups_py, bool num_groups_fixed, int num_chains, int num_samples,
-           int num_thin, int num_warmup, int num_param_warmup, int sweeps_per_sample, double beta,
+           int num_warmup, int num_param_warmup, int sweeps_per_sample, double beta,
            int num_tempering_chains, bool merge_split_enabled, int seed, double timeout,
            bool show_progress, bool weighted_SBM, bool weighted_proposals) {
             auto to_opt_d = [](py::object o) -> std::optional<double> {
@@ -490,7 +490,6 @@ PYBIND11_MODULE(MCMC_core, m) {
             params.num_groups_fixed = num_groups_fixed;
             params.num_chains = num_chains;
             params.num_samples = num_samples;
-            params.num_thin = num_thin;
             params.num_warmup = num_warmup;
             params.num_param_warmup = num_param_warmup;
             params.sweeps_per_sample = sweeps_per_sample;
@@ -535,7 +534,7 @@ PYBIND11_MODULE(MCMC_core, m) {
 
                 const int warmup_total = num_chains * num_param_warmup;
                 const int burn_total = num_chains * num_warmup;
-                const int sample_total = num_chains * draws_per_chain(params);
+                const int sample_total = num_chains * params.num_samples;
 
                 progress_thread = std::thread([&, warmup_total, burn_total, sample_total]() {
                     auto emit = [](const char* label, int cur, int total) {
@@ -635,7 +634,7 @@ PYBIND11_MODULE(MCMC_core, m) {
         py::arg("initial_individual_depth") = py::none(), py::arg("group_depth") = py::none(),
         py::arg("initial_group_depth") = py::none(), py::arg("draws_parameter") = py::none(),
         py::arg("num_groups") = py::none(), py::arg("num_groups_fixed") = false,
-        py::arg("num_chains") = 1, py::arg("num_samples") = 1000, py::arg("num_thin") = 1,
+        py::arg("num_chains") = 4, py::arg("num_samples") = 1000,
         py::arg("num_warmup") = 500, py::arg("num_param_warmup") = 0,
         py::arg("sweeps_per_sample") = 10, py::arg("beta") = 1.0,
         py::arg("num_tempering_chains") = 1, py::arg("merge_split_enabled") = true,
