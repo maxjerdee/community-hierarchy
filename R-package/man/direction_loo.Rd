@@ -11,8 +11,10 @@ direction_loo(fit, predict_neutral = TRUE)
 
 \item{predict_neutral}{\code{TRUE}: predict every outcome, win, loss or draw, with
 the Davidson model.  \code{FALSE}: predict only who wins the decisive
-interactions, with Bradley-Terry (the Davidson probabilities given that the
-interaction is a win or loss).  Default \code{TRUE}.}
+interactions, knowing that they are decisive: with Bradley-Terry (the Davidson
+probabilities given that the interaction is a win or loss), each interaction
+left out of the posterior by its Bradley-Terry likelihood, so only who won is
+left out.  Default \code{TRUE}.}
 }
 \value{
 A list with \code{accuracy}: the share of decisive interactions whose winner

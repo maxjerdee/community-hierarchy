@@ -265,11 +265,11 @@ NumericVector ch_direction_probabilities(XPtr<FitResult> res, int a, int b, bool
 
 // [[Rcpp::export(.ch_direction_loo)]]
 List ch_direction_loo(XPtr<FitResult> res, IntegerVector a, IntegerVector b, LogicalVector draw,
-                      NumericVector weight, double r_eff) {
+                      NumericVector weight, double r_eff, bool predict_neutral) {
     std::vector<bool> d(draw.size());
     for (R_xlen_t i = 0; i < draw.size(); ++i) d[i] = draw[i] == TRUE;
     DirectionLooResult r = direction_loo(*res, as<std::vector<int>>(a), as<std::vector<int>>(b), d,
-                                         as<std::vector<double>>(weight), r_eff);
+                                         as<std::vector<double>>(weight), r_eff, predict_neutral);
     return List::create(_["elpd"] = r.elpd, _["pareto_k"] = r.pareto_k, _["p_win"] = r.p_win);
 }
 

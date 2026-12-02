@@ -24,7 +24,8 @@ group_colours <- function(K) {
 #' at its mean score.  Draws on the current device (wrap in [grDevices::png()] or [grDevices::pdf()]
 #' to save).
 #'
-#' @inheritParams network_properties
+#' @param fit A fit from [ch_fit()], or the table of its [node_properties()] (e.g.
+#'   read back from a saved CSV).
 #' @param node_labels Node names above the error bars: of the highest-scoring
 #'   node in each group (`"top"`), of every node (`"all"`), or of none
 #'   (`"none"`).  Default `"top"`.
@@ -43,7 +44,16 @@ group_colours <- function(K) {
 #' @export
 plot_node_properties <- function(fit, node_labels = c("top", "all", "none"), colors = NULL) {
   node_labels <- match.arg(node_labels)
-  d <- node_properties(fit, sort = FALSE)
+  if (is.data.frame(fit)) {
+    missing <- setdiff(c("node", "score_mean", "score_std", "group"), names(fit))
+    if (length(missing)) {
+      stop("The table lacks the node_properties() column(s) ", paste(missing, collapse = ", "),
+           ".", call. = FALSE)
+    }
+    d <- fit
+  } else {
+    d <- node_properties(fit, sort = FALSE)
+  }
   K <- max(d$group)
   if (!is.null(colors) && length(colors) < K) {
     stop(sprintf("colors has %d entries for %d groups.", length(colors), K), call. = FALSE)

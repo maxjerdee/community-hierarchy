@@ -102,8 +102,8 @@ export async function runFit(core, job, { onProgress, isCancelled } = {}) {
       o.merge_split_enabled !== false ? 1 : 0,
       // Run lengths and seed as in the Python and R fit(): PyStan's names, one
       // iteration = sweeps_per_sample sweeps, a random seed unless given.
-      o.num_warmup     ?? 500,
-      o.num_samples    ?? 1000,
+      o.num_warmup     ?? 200,
+      o.num_samples    ?? 500,
       o.sweeps_per_sample ?? 10,
       o.seed           ?? Math.floor(Math.random() * 2 ** 30),
       partPtr, partLen,

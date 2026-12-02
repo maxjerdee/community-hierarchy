@@ -332,8 +332,15 @@ def test_plot_node_properties_options(small_result):
     plt.close(fig)
     with pytest.raises(ValueError, match="colors"):
         plot_node_properties(small_result, colors=[])
+    # The saved table draws the same plot as the Result.
+    table = small_result.node_properties_df()
+    fig, ax = plot_node_properties(table, node_labels="all")
+    assert sorted(t.get_text() for t in ax.texts) == sorted(map(str, table.node))
+    plt.close(fig)
+    with pytest.raises(ValueError, match="score_std"):
+        plot_node_properties(table.drop(columns="score_std"))
     with pytest.raises(TypeError):
-        plot_node_properties(small_result.node_properties_df())
+        plot_node_properties("not a result")
 
 
 def test_plot_MCMC_entropy_draws_one_line_per_chain():

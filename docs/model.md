@@ -1,17 +1,19 @@
 # Model description
 
-`community_hierarchy` implements the model of ([Jerdee, Bruch, Newman 2026](arxiv link TBD)), which jointly models communities, hierarchy, and their alignment within an observed network. This note summarizes the parameters of this model and options in our implementation. See [here](explainer link TBD) for an accessible explanation of how the model works. See the [API reference](api.md) for direct documentation of these functions. 
+`community_hierarchy` implements ([Jerdee, Bruch, Newman 2026](arxiv link TBD)) to jointly model communities, hierarchy, and their alignment within an observed network. This note summarizes the parameters of this model and the corresponding options in our implementation. See the [API reference](api.md) for direct documentation of these functions. 
 
-Each node $i$ belongs to a discrete group $b_i$ and has a hierarchical score $s_i$. In the model groups inform which edges appear, for instance that edges may be more likely within groups than between them, and scores inform the directions of these edges, for instance to flow from high to low ranks. The two aspects of each node are then coupled by a group-level random effects model where node scores are systematically raised or suppressed by their group membership. 
+<!-- See [here](explainer link TBD) for an accessible explanation of how the model works.  -->
+
+The model assigns to each node $i$ a discrete group $b_i$ and hierarchical score $s_i$. Groups inform which edges appear, for instance that edges may be more likely within groups than between them, and scores inform the directions of these edges, for instance to flow from high to low ranks. The two aspects of each node are then coupled together by writing the score as the sum of two components: one due to group membership and one specific to each node. The relative variances of these effects reveal the degree of alignment between groups and ranks in the network. 
 
 ## Community model
   - Stochastic block models assume that the probability (or expected number) of edges between nodes is a function of their latent group memberships, 
 
     $$\bar{A}_{ij} \sim \text{Pois}(\omega_{b_ib_j}).$$
 
-  - We default to the typical canonical SBM implemented in ([Riolo et al. 2017](https://arxiv.org/abs/1706.02324)), which allows us to infer both the probabilities $\omega_{rs}$ of connection between each pair of groups $r$ and $s$ as well as the number of such groups, {attr}`num_groups <community_hierarchy.Config.num_groups>`. If we specifically want to identify a certain number of groups, this attribute can be fixed. 
-  - By setting {attr}`groups_model="planted_partition" <community_hierarchy.Config.groups_model>` we consider the planted partition variant of the SBM where all nodes in the same group connect at fixed probability `density_in` and nodes of different groups connect at probability `density_out`. In the standard model these densities are set equal and just represent the overall network density.
-  - By default we degree-correct these SBMs ([Karrer and Newman 2011](https://arxiv.org/abs/1008.3926)), so nodes in found groups can span wide ranges of degrees. This behavior can be disabled by {attr}`degree_correction=False <community_hierarchy.Config.degree_correction>`.
+  - We default to the canonical SBM implemented in ([Riolo et al. 2017](https://arxiv.org/abs/1706.02324)), which allows us to infer both the probabilities $\omega_{rs}$ of connection between each pair of groups $r$ and $s$ as well as the number of such groups, {attr}`num_groups <community_hierarchy.Config.num_groups>`. If we specifically want to identify a certain number of groups, this attribute can be fixed. 
+  - We can substitute this SBM for the planted partition model with {attr}`groups_model="planted_partition" <community_hierarchy.Config.groups_model>`. This group model assumes all nodes in the same group connect at fixed probability `density_in` and nodes of different groups connect at probability `density_out`. In the standard model these densities are set equal and just represent the overall network density.
+  - By default we degree-correct these SBMs ([Karrer and Newman 2011](https://arxiv.org/abs/1008.3926)), so nodes in inferred groups can span wide ranges of degrees. This behavior can be disabled by {attr}`degree_correction=False <community_hierarchy.Config.degree_correction>`.
   - If edges carry weights, the model by default incorporates this information into the group structure following ([Peixoto 2018](https://arxiv.org/abs/1708.01432)). Disable with {attr}`weighted_SBM=False <community_hierarchy.Config.weighted_SBM>`.
   - If group structure is represented by a different layer of interaction than the hierarchical contests, pass this separate network to {func}`fit <community_hierarchy.fit>` as {attr}`group_graph <community_hierarchy.fit.group_graph>` (node sets must agree).
   - If groups are already known, pass the name of the node-level attribute to {attr}`group_attribute <community_hierarchy.Config.group_attribute>`.
@@ -21,7 +23,7 @@ Each node $i$ belongs to a discrete group $b_i$ and has a hierarchical score $s_
 
     $$ p_{ij} = \frac{e^{s_i}}{e^{s_i} + e^{s_j}} = \frac{1}{1 + e^{-(s_i - s_j)}}, $$
     a logistic function of the difference in scores $s_i - s_j$ so that nodes with much higher scores than their opponents are likely to prevail.
-  - By default a directed edge from $i$ to $j$ is interpreted as the source $i$ "winning" over the target $j$ so that $i$ likely has higher rank. We can flip this interpretation so that $j$ prevails over $i$ by setting {attr}`source_high_rank=False <community_hierarchy.fit.source_high_rank>`.
+  - By default a directed edge from $i$ to $j$ is interpreted as the source $i$ "winning" over the target $j$ so that $i$ likely has higher rank. We can flip this interpretation so this means that $j$ prevails over $i$ by setting {attr}`source_high_rank=False <community_hierarchy.fit.source_high_rank>`.
   - If the network contains neutral interactions indicated by edge attributes `type="neutral"`, we consider the Davidson extension ([Davidson 1970](https://doi.org/10.1080/01621459.1970.10481082)) of the Bradley–Terry model which models a third neutral outcome (draw) between participants which is more likely to occur between those of a similar score. This introduces an inferred {attr}`draws_parameter <community_hierarchy.Config.draws_parameter>` which controls the overall density of neutral interactions. 
   - If scores are already known, pass the name of the node-level attribute to {attr}`hierarchy_attribute <community_hierarchy.Config.hierarchy_attribute>`.
 
@@ -40,8 +42,8 @@ Each node $i$ belongs to a discrete group $b_i$ and has a hierarchical score $s_
 ## Sampling
   - Once the model configuration has been set using the above options in {class}`Config <community_hierarchy.Config>`, our sampler {func}`fit <community_hierarchy.fit>` uses Markov chain Monte Carlo to explore the posterior distribution of likely parameters given the network.
   - MCMC moves are organized into sweeps, each of which contains one proposal per node. The Markov chain needs to mix properly for samples to represent independent draws from the posterior, so we default to taking {attr}`sweeps_per_sample=10 <community_hierarchy.fit.sweeps_per_sample>` sweeps between each recorded sample.
-  - The chain also needs time to equilibrate away from initial conditions, achieved during warmup samples that are not reported as posterior samples. We take {attr}`num_warmup=500 <community_hierarchy.fit.num_warmup>` warmup samples by default.
-  - Once warmed up, we take {attr}`num_samples=1000 <community_hierarchy.fit.num_samples>` samples by default. 
+  - The chain also needs time to equilibrate away from initial conditions, achieved during warmup samples that are not reported as posterior samples. We take {attr}`num_warmup=200 <community_hierarchy.fit.num_warmup>` warmup samples by default.
+  - Once warmed up, we take {attr}`num_samples=500 <community_hierarchy.fit.num_samples>` samples by default.  These defaults are enough to see how the model works; `fit` warns when the effective sample size of the partition (of `H_A_b`) is below 100, and results to report usually need more samples.
   - Multiple Markov chains can be run in parallel; by default we combine samples from {attr}`num_chains=4 <community_hierarchy.fit.num_chains>` independent posterior chains. 
   - By default we enable merge-split moves that combine and split communities ([Peixoto 2020](https://arxiv.org/abs/2003.07070)). These are computationally expensive moves, although they typically improve MCMC mixing. They can be disabled with {attr}`merge_split_enabled=False <community_hierarchy.fit.merge_split_enabled>`.
   - Although not enabled by default, in some cases parallel tempering can improve MCMC mixing. This method introduces chains that sample between the posterior and prior distributions of parameters, the number of which is set by {attr}`num_tempering_chains <community_hierarchy.fit.num_tempering_chains>`.
@@ -55,18 +57,18 @@ Each node $i$ belongs to a discrete group $b_i$ and has a hierarchical score $s_
 For example, the function
 
 ```python
-G = nx.read_gml("examples/paper/international_football/data/football.gml")
+G = nx.read_gml("examples/data/international_football.gml")
 result = ch.fit(G, seed=1)
 print(result.network_properties_df())
 #             parameter    mean    std  hdi_lo  hdi_hi
-# 0          num_groups  12.044  0.573  11.000  13.000
-# 1         total_depth   4.325  0.758   3.254   5.464
-# 2           alignment   0.635  0.109   0.464   0.821
-# 3    individual_depth   2.523  0.197   2.193   2.841
-# 4         group_depth   3.475  0.894   2.079   4.749
-# 5     draws_parameter   0.932  0.055   0.844   1.023
-# 6          density_in   0.157  0.019   0.123   0.184
-# 7         density_out   0.157  0.019   0.123   0.184
+# 0          num_groups  12.102  0.616  11.000  13.000
+# 1         total_depth   4.390  0.813   3.181   5.587
+# 2           alignment   0.639  0.113   0.475   0.848
+# 3    individual_depth   2.533  0.201   2.193   2.859
+# 4         group_depth   3.545  0.956   2.107   4.998
+# 5     draws_parameter   0.934  0.056   0.847   1.029
+# 6          density_in   0.158  0.019   0.129   0.189
+# 7         density_out   0.158  0.019   0.129   0.189
 # 8        variation_in   0.500  0.000   0.500   0.500
 # 9       variation_out   0.500  0.000   0.500   0.500
 # 10  degree_correction   0.500  0.000   0.500   0.500
@@ -93,17 +95,17 @@ summarizes the posterior of the network-level parameters
 ```python
 print(result.node_properties_df())
 #                              node  score_mean  score_std  group  group_score_mean
-# 0                           Spain       5.883      1.028      9             1.507
-# 1                       Argentina       4.697      1.017     11             2.904
-# 2                          France       4.378      0.985      8             1.504
-# 3                         England       4.267      1.006      9             1.507
-# 4                          Norway       4.201      1.069      8             1.504
+# 0                           Spain       6.010      1.131      9             1.574
+# 1                       Argentina       4.761      1.076     11             2.987
+# 2                          France       4.441      1.045      8             1.572
+# 3                         England       4.363      1.110      9             1.574
+# 4                         Morocco       4.269      1.058      4             0.178
 # ..                            ...         ...        ...    ...               ...
-# 211        British_Virgin_Islands      -6.766      1.324      0            -4.112
-# 212                       Bahamas      -6.853      1.366      0            -4.112
-# 213                      Anguilla      -7.158      1.381      0            -4.112
-# 214      Turks_and_Caicos_Islands      -7.168      1.390      0            -4.112
-# 215  United_States_Virgin_Islands      -7.222      1.371      0            -4.112
+# 211        British_Virgin_Islands      -6.685      1.393      0            -4.018
+# 212                       Bahamas      -6.687      1.429      0            -4.018
+# 213  United_States_Virgin_Islands      -7.024      1.392      0            -4.018
+# 214                      Anguilla      -7.075      1.425      0            -4.018
+# 215      Turks_and_Caicos_Islands      -7.166      1.446      0            -4.018
 ```
 
 where each row is a node, whose properties are represented by the columns

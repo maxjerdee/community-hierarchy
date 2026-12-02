@@ -20,9 +20,10 @@
 #' @param num_samples Samples recorded per chain after warm-up (>= 0).  0 records
 #'   the state after warm-up once, without moving it: with `num_warmup = 0`, the
 #'   description length of a given `initial_partition` / `initial_scores`.
-#'   Default 1000.
+#'   Default 500, enough to see how the model works; `ch_fit()` warns when the
+#'   effective sample size of the partition (of `H_A_b`) is below 100.
 #' @param num_warmup Warm-up samples per chain before samples are recorded
-#'   (>= 0).  Default 500.
+#'   (>= 0).  Default 200.
 #' @param sweeps_per_sample Sweeps, one proposal per node, between recorded
 #'   samples (>= 1).  Default 10.
 #' @param num_tempering_chains Parallel tempering replicas per chain (>= 1) on a
@@ -66,8 +67,8 @@
 #' print(fit)
 #' @export
 ch_fit <- function(G, config = ch_config(), group_graph = NULL,
-                   source_high_rank = TRUE, num_chains = 4, num_samples = 1000,
-                   num_warmup = 500, sweeps_per_sample = 10,
+                   source_high_rank = TRUE, num_chains = 4, num_samples = 500,
+                   num_warmup = 200, sweeps_per_sample = 10,
                    num_tempering_chains = 1,
                    merge_split_enabled = TRUE, initial_partition = NULL,
                    initial_scores = NULL, initial_individual_depth = NULL,
@@ -191,7 +192,7 @@ ch_fit <- function(G, config = ch_config(), group_graph = NULL,
       "larger timeout to collect the full run."), timeout, recorded, expected), call. = FALSE)
   }
   colnames(out$partitions) <- colnames(out$scores) <- as.character(nodes)
-  structure(list(nodes = nodes, params = as.data.frame(out$params),
+  fit <- structure(list(nodes = nodes, params = as.data.frame(out$params),
                  partitions = out$partitions, scores = out$scores, config = config,
                  hierarchy_model = hierarchy_model, seed = as.integer(seed),
                  settings = run, version = as.character(utils::packageVersion("communityhierarchy")),
@@ -200,6 +201,21 @@ ch_fit <- function(G, config = ch_config(), group_graph = NULL,
                  interactions = as.data.frame(out$interactions),
                  native = native),
             class = "ch_fit")
+  # Too few effective samples of the partition for reliable groups: the defaults are
+  # enough to see how the model works, not for results to report.  The ESS is that
+  # of H_A_b, the part of the description length the partition moves.  No warning
+  # when the partition is fixed (group_attribute).
+  if (recorded > 0 && !partition_fixed) {
+    d <- diagnostics(fit)
+    ess <- d$ess_bulk[d$quantity == "H_A_b"]
+    if (is.finite(ess) && ess < 100) {
+      warning(sprintf(paste0(
+        "The effective sample size of the partition is %.0f (the bulk ESS of H_A_b; ",
+        "below 100), so the groups may not be reliable. Pass a larger num_samples ",
+        "(and num_warmup) for results to report."), ess), call. = FALSE)
+    }
+  }
+  fit
 }
 
 # --- input ----------------------------------------------------------------------

@@ -3,7 +3,7 @@ import networkx as nx
 
 # An edge from the citing journal to the cited one, weighted by the number of
 # citations (so the weighted SBM is used by default).
-G = nx.read_gml("examples/paper/journal_citations/data/journal_citations.gml")
+G = nx.read_gml("examples/data/journal_citations.gml")
 
 result = ch.fit(
     G,
@@ -11,22 +11,22 @@ result = ch.fit(
     seed=1,
 )
 print(result)
-# Result, 4000 samples: num_groups 16.5 [15, 17], total_depth 1.43 [1.08, 1.78], alignment 0.68 [0.53, 0.86]
+# Result, 2000 samples: num_groups 16.5 [15, 17], total_depth 1.41 [1.07, 1.74], alignment 0.68 [0.51, 0.84]
 
 print(result.network_properties_df())
 #             parameter   mean    std  hdi_lo  hdi_hi
-# 0          num_groups 16.487  0.674  15.000  17.000
-# 1         total_depth  1.433  0.226   1.085   1.781
-# 2           alignment  0.685  0.104   0.529   0.859
+# 0          num_groups 16.486  0.762  15.000  17.000
+# 1         total_depth  1.412  0.222   1.075   1.739
+# 2           alignment  0.679  0.105   0.509   0.843
 # ..                ...    ...    ...     ...     ...
 
 print(result.node_properties_df())
 #                                            node  score_mean  ...  group  group_score_mean
-# 0                                       Science       2.425  ...     16             1.863
-# 1                                        Nature       2.353  ...     16             1.863
-# 2                                          Cell       2.087  ...     11             0.351
+# 0                                       Science       2.328  ...     16             1.766
+# 1                                        Nature       2.255  ...     16             1.766
+# 2                                          Cell       1.990  ...     11             0.254
 # ..                                          ...         ...  ...    ...               ...
-# 79                                      Heliyon      -1.782  ...      0            -1.256
+# 79                                      Heliyon      -1.880  ...      0            -1.354
 
 out = "examples/journal_citations/"
 ch.plot_node_properties(result, output_filename=out + "node_properties.png")

@@ -104,6 +104,8 @@ markers = [
 ]
 filterwarnings = [
   "error",
+  # The tests' fits are short on purpose; the warning has its own test.
+  "ignore:community_hierarchy. the effective sample size of the partition:UserWarning",
 ]
 log_cli_level = "INFO"
 testpaths = [

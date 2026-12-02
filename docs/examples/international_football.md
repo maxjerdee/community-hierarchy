@@ -1,6 +1,6 @@
 # Example: international football
 
-International football matches 2023-2026 leading to the World Cup knockout bracket. Run from the repository root (takes about 1 minute):
+International football matches 2023-2026 leading to the World Cup knockout bracket. Run from the repository root (takes about 30 seconds):
 
 ```bash
 python examples/international_football/example.py
@@ -23,3 +23,5 @@ The adjacency matrix, ordered by the ranked groups:
 The description length across MCMC samples, showing mixing:
 
 ![description length](../../examples/international_football/MCMC_entropy.png)
+
+The default settings (4 chains of 200 warm-up and 500 recorded samples) are enough to see how the model works, and the fit warns that the effective sample size of the partition is below 100.  The [paper figures](paper.md) use longer runs.

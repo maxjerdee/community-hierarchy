@@ -1,26 +1,26 @@
 winner,loser,round,p_market,p
-Canada,South Africa,Round of 32,0.7286,0.6008875174407337
+Canada,South_Africa,Round of 32,0.7286,0.6008875174407337
 Brazil,Japan,Round of 32,0.7498,0.44530491984564385
 Paraguay,Germany,Round of 32,0.1132,0.32555606087729827
 Morocco,Netherlands,Round of 32,0.4268,0.731224638098734
-Norway,Ivory Coast,Round of 32,0.6336,0.7362345789221593
+Norway,Ivory_Coast,Round of 32,0.6336,0.7362345789221593
 France,Sweden,Round of 32,0.8943,0.9041708241767188
 Mexico,Ecuador,Round of 32,0.6471,0.5985853668753902
-England,DR Congo,Round of 32,0.9145,0.7491639575616528
+England,DR_Congo,Round of 32,0.9145,0.7491639575616528
 Belgium,Senegal,Round of 32,0.6827,0.2583618029088717
-United States,Bosnia and Herzegovina,Round of 32,0.8679,0.8819148750176544
+United_States,Bosnia_and_Herzegovina,Round of 32,0.8679,0.8819148750176544
 Spain,Austria,Round of 32,0.8861,0.9425874331267962
 Portugal,Croatia,Round of 32,0.7703,0.7319389595051438
 Switzerland,Algeria,Round of 32,0.6923,0.45595059327177434
 Egypt,Australia,Round of 32,0.5902,0.4142379549941611
-Argentina,Cape Verde,Round of 32,0.9524,0.9117842673928369
+Argentina,Cape_Verde,Round of 32,0.9524,0.9117842673928369
 Colombia,Ghana,Round of 32,0.8612,0.8635176644638918
 France,Paraguay,Round of 16,0.9375,0.7803661055397697
 Morocco,Canada,Round of 16,0.7337,0.838910948513117
 Norway,Brazil,Round of 16,0.2674,0.6498365301340341
 England,Mexico,Round of 16,0.539,0.520563646449288
 Spain,Portugal,Round of 16,0.6667,0.8407689851403074
-Belgium,United States,Round of 16,0.4669,0.3145217614980696
+Belgium,United_States,Round of 16,0.4669,0.3145217614980696
 Argentina,Egypt,Round of 16,0.9002,0.8142885061517393
 Switzerland,Colombia,Round of 16,0.4,0.29277634500382627
 France,Morocco,Quarter-finals,0.8043,0.3888726666376036

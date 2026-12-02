@@ -39,8 +39,17 @@ struct DirectionLooResult {
 // counting weight[i] times (the log-likelihood is weight[i] log p, as in the
 // sampler's direction term).  Leaving out an interaction of weight w leaves out all
 // w of its outcomes together; pass one edge per match for leave-one-match-out.
+//
+// predict_neutral true: every outcome is predicted with the Davidson model, and an
+// interaction is left out by its Davidson likelihood (who won, or that it was a
+// draw).  false: only who won each decided interaction is predicted, given that it
+// was decided: it is left out by its Bradley-Terry likelihood
+// e^{s_a} / (e^{s_a} + e^{s_b}), so the posterior keeps the fact that it was decided,
+// and elpd is that of the Bradley-Terry outcome; draws are not predicted (all three
+// entries NaN).
 DirectionLooResult direction_loo(const FitResult& result, const std::vector<int>& a,
                                  const std::vector<int>& b, const std::vector<bool>& draw,
-                                 const std::vector<double>& weight, double r_eff = 1.0);
+                                 const std::vector<double>& weight, double r_eff = 1.0,
+                                 bool predict_neutral = true);
 
 #endif  // LOO_H

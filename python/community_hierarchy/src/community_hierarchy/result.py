@@ -206,7 +206,7 @@ class Result:
         Parameters
         ----------
         predict_neutral : bool
-            True: predict every outcome, win, loss or draw, with the Davidson model.  False: predict only who wins the decisive interactions, with Bradley-Terry (the Davidson probabilities given that the interaction is a win or loss).  Default True.
+            True: predict every outcome, win, loss or draw, with the Davidson model.  False: predict only who wins the decisive interactions, knowing that they are decisive: with Bradley-Terry (the Davidson probabilities given that the interaction is a win or loss), each interaction left out of the posterior by its Bradley-Terry likelihood, so only who won is left out.  Default True.
 
         Returns
         -------
@@ -218,7 +218,7 @@ class Result:
         >>> print(result.direction_loo())
         >>> print(result.direction_loo(predict_neutral=False))
         """
-        d = self._direction_loo_edges()
+        d = self._direction_loo_edges(predict_neutral)
         w = d["weight"].to_numpy(dtype=float)
         dec = ~d["draw"].to_numpy(dtype=bool)
         k = d["pareto_k"].to_numpy(dtype=float)
@@ -254,15 +254,17 @@ class Result:
             "log_likelihood_num": int(round(n_ll)),
         }
 
-    def _direction_loo_edges(self) -> pd.DataFrame:
+    def _direction_loo_edges(self, predict_neutral: bool = True) -> pd.DataFrame:
         """Per-edge leave-one-out (src/loo.h): one row per edge of ``G``, in edge
         order, with ``winner``, ``loser`` (for a draw, as in ``G``), ``draw``,
         ``weight``, ``elpd`` (weight times the log predictive density of the
         outcome), ``pareto_k`` and ``p_win`` (decided edges: the leave-one-out
         probability that the winner beats the loser given a decision; NaN for
-        draws).  Two models fitted to the same graph compare edge by edge: the
-        difference of ``elpd`` sums has standard error
-        ``sqrt(n) * std(elpd_1 - elpd_2)``."""
+        draws).  ``predict_neutral`` as in :meth:`direction_loo`: with False, each
+        decided edge is left out by its Bradley-Terry likelihood (so the posterior
+        keeps the fact that it was decided) and only the decided edges are returned.
+        Two models fitted to the same graph compare edge by edge: the difference of
+        ``elpd`` sums has standard error ``sqrt(n) * std(elpd_1 - elpd_2)``."""
         if self._interactions is None:
             raise ValueError(
                 "This result has no edges recorded (pickled by an older version); refit "
@@ -271,9 +273,10 @@ class Result:
         if self._native.num_samples == 0:
             raise ValueError("The fit has no samples.")
         e = self._interactions
-        r = self._native.direction_loo(e["a"], e["b"], e["draw"], e["weight"], 1.0)
+        r = self._native.direction_loo(e["a"], e["b"], e["draw"], e["weight"], 1.0,
+                                       predict_neutral)
         nodes = list(self._node_order)
-        return pd.DataFrame(
+        d = pd.DataFrame(
             dict(
                 winner=[nodes[i] for i in e["a"]],
                 loser=[nodes[i] for i in e["b"]],
@@ -284,6 +287,7 @@ class Result:
                 p_win=r["p_win"],
             )
         )
+        return d if predict_neutral else d[~d.draw].reset_index(drop=True)
 
     def direction_probabilities(
         self, node_a, node_b, draws_allowed: bool = True

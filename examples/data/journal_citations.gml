@@ -1,3 +1,4 @@
+comment "Compiled by Max Jerdee for (Jerdee, Bruch, Newman 2026), sourced from https://openalex.org, Dec 2 2026"
 graph [
   directed 1
   node [

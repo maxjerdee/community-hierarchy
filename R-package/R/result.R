@@ -162,8 +162,10 @@ direction_probabilities <- function(fit, a, b, draws_allowed = TRUE) {
 #' @inheritParams network_properties
 #' @param predict_neutral `TRUE`: predict every outcome, win, loss or draw, with
 #'   the Davidson model.  `FALSE`: predict only who wins the decisive
-#'   interactions, with Bradley-Terry (the Davidson probabilities given that the
-#'   interaction is a win or loss).  Default `TRUE`.
+#'   interactions, knowing that they are decisive: with Bradley-Terry (the Davidson
+#'   probabilities given that the interaction is a win or loss), each interaction
+#'   left out of the posterior by its Bradley-Terry likelihood, so only who won is
+#'   left out.  Default `TRUE`.
 #' @return A list with `accuracy`: the share of decisive interactions whose winner
 #'   had leave-one-out probability above 1/2 of beating the loser; and
 #'   `log_likelihood`: the mean leave-one-out log probability of the outcome (the
@@ -182,7 +184,7 @@ direction_loo <- function(fit, predict_neutral = TRUE) {
   if (!is_flag(predict_neutral)) {
     stop("predict_neutral must be TRUE or FALSE.", call. = FALSE)
   }
-  d <- direction_loo_edges(fit)
+  d <- direction_loo_edges(fit, predict_neutral)
   w <- d$weight
   dec <- !d$draw
   if (predict_neutral) {
@@ -213,8 +215,11 @@ direction_loo <- function(fit, predict_neutral = TRUE) {
 # Per-edge leave-one-out: one row per edge, in edge order, with winner, loser (for
 # a draw, as in G), draw, weight, elpd (weight times the log predictive density of
 # the outcome), pareto_k and p_win (decided edges: the leave-one-out probability
-# that the winner beats the loser given a decision; NA for draws).
-direction_loo_edges <- function(fit) {
+# that the winner beats the loser given a decision; NA for draws).  predict_neutral
+# as in direction_loo(): with FALSE, each decided edge is left out by its
+# Bradley-Terry likelihood (so the posterior keeps the fact that it was decided) and
+# only the decided edges are returned.
+direction_loo_edges <- function(fit, predict_neutral = TRUE) {
   check_fit(fit)
   if (is.null(fit$interactions)) {
     stop("This fit has no edges recorded (made by an older version); refit to cross-validate.",
@@ -222,11 +227,12 @@ direction_loo_edges <- function(fit) {
   }
   e <- fit$interactions
   r <- .ch_direction_loo(native(fit), as.integer(e$a - 1L), as.integer(e$b - 1L), e$draw,
-                         as.numeric(e$weight), 1)
+                         as.numeric(e$weight), 1, predict_neutral)
   p_win <- r$p_win
   p_win[e$draw] <- NA_real_
-  data.frame(winner = fit$nodes[e$a], loser = fit$nodes[e$b], draw = e$draw, weight = e$weight,
-             elpd = r$elpd, pareto_k = r$pareto_k, p_win = p_win)
+  d <- data.frame(winner = fit$nodes[e$a], loser = fit$nodes[e$b], draw = e$draw,
+                  weight = e$weight, elpd = r$elpd, pareto_k = r$pareto_k, p_win = p_win)
+  if (predict_neutral) d else `rownames<-`(d[!d$draw, ], NULL)
 }
 
 #' All recorded samples

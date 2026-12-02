@@ -63,9 +63,9 @@ source_high_rank : bool
 num_chains : int
     Independent chains (>= 1), run in parallel threads.  Default 4.
 num_samples : int
-    Samples recorded per chain after warm-up (>= 0).  0 records the state after warm-up once, without moving it: with ``num_warmup=0``, the description length of a given ``initial_partition`` / ``initial_scores``.  Default 1000.
+    Samples recorded per chain after warm-up (>= 0).  0 records the state after warm-up once, without moving it: with ``num_warmup=0``, the description length of a given ``initial_partition`` / ``initial_scores``.  Default 500, enough to see how the model works; ``fit`` warns when the effective sample size of the partition (of ``H_A_b``) is below 100.
 num_warmup : int
-    Warm-up samples per chain before samples are recorded (>= 0).  Default 500.
+    Warm-up samples per chain before samples are recorded (>= 0).  Default 200.
 sweeps_per_sample : int
     Sweeps, one proposal per node, between recorded samples (>= 1).  Default 10.
 num_tempering_chains : int
@@ -105,7 +105,7 @@ Examples
 --------
 >>> import networkx as nx
 >>> import community_hierarchy as ch
->>> G = nx.read_gml("football.gml")
+>>> G = nx.read_gml("international_football.gml")
 >>> result = ch.fit(G, seed=1)
 >>> print(result)
 <!-- end -->
@@ -245,7 +245,7 @@ Leave-one-out cross-validation of the interaction outcomes by Pareto-smoothed im
 Parameters
 ----------
 predict_neutral : bool
-    True: predict every outcome, win, loss or draw, with the Davidson model.  False: predict only who wins the decisive interactions, with Bradley-Terry (the Davidson probabilities given that the interaction is a win or loss).  Default True.
+    True: predict every outcome, win, loss or draw, with the Davidson model.  False: predict only who wins the decisive interactions, knowing that they are decisive: with Bradley-Terry (the Davidson probabilities given that the interaction is a win or loss), each interaction left out of the posterior by its Bradley-Terry likelihood, so only who won is left out.  Default True.
 
 Returns
 -------
@@ -299,8 +299,8 @@ Scores are plotted vertically, each with an error bar of +-1 posterior standard 
 
 Parameters
 ----------
-result : Result
-    A fit from :func:`fit`.
+result : Result or pandas.DataFrame
+    A fit from :func:`fit`, or the table of its :meth:`Result.node_properties_df` (e.g. read back from a saved CSV).
 node_labels : {"top", "all", "none"}
     Node names above the error bars: of the highest-scoring node in each group, of every node, or of none.  Default ``"top"``.
 colors : sequence, optional

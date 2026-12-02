@@ -7,7 +7,8 @@
 plot_node_properties(fit, node_labels = c("top", "all", "none"), colors = NULL)
 }
 \arguments{
-\item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
+\item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}, or the table of its \code{\link[=node_properties]{node_properties()}} (e.g.
+read back from a saved CSV).}
 
 \item{node_labels}{Node names above the error bars: of the highest-scoring
 node in each group (\code{"top"}), of every node (\code{"all"}), or of none

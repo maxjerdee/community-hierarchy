@@ -122,8 +122,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // ch_direction_loo
-List ch_direction_loo(XPtr<FitResult> res, IntegerVector a, IntegerVector b, LogicalVector draw, NumericVector weight, double r_eff);
-RcppExport SEXP _communityhierarchy_ch_direction_loo(SEXP resSEXP, SEXP aSEXP, SEXP bSEXP, SEXP drawSEXP, SEXP weightSEXP, SEXP r_effSEXP) {
+List ch_direction_loo(XPtr<FitResult> res, IntegerVector a, IntegerVector b, LogicalVector draw, NumericVector weight, double r_eff, bool predict_neutral);
+RcppExport SEXP _communityhierarchy_ch_direction_loo(SEXP resSEXP, SEXP aSEXP, SEXP bSEXP, SEXP drawSEXP, SEXP weightSEXP, SEXP r_effSEXP, SEXP predict_neutralSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -133,7 +133,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< LogicalVector >::type draw(drawSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type weight(weightSEXP);
     Rcpp::traits::input_parameter< double >::type r_eff(r_effSEXP);
-    rcpp_result_gen = Rcpp::wrap(ch_direction_loo(res, a, b, draw, weight, r_eff));
+    Rcpp::traits::input_parameter< bool >::type predict_neutral(predict_neutralSEXP);
+    rcpp_result_gen = Rcpp::wrap(ch_direction_loo(res, a, b, draw, weight, r_eff, predict_neutral));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -176,7 +177,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_communityhierarchy_ch_consensus_partition", (DL_FUNC) &_communityhierarchy_ch_consensus_partition, 2},
     {"_communityhierarchy_ch_mdl_value", (DL_FUNC) &_communityhierarchy_ch_mdl_value, 1},
     {"_communityhierarchy_ch_direction_probabilities", (DL_FUNC) &_communityhierarchy_ch_direction_probabilities, 4},
-    {"_communityhierarchy_ch_direction_loo", (DL_FUNC) &_communityhierarchy_ch_direction_loo, 6},
+    {"_communityhierarchy_ch_direction_loo", (DL_FUNC) &_communityhierarchy_ch_direction_loo, 7},
     {"_communityhierarchy_ch_diagnostics", (DL_FUNC) &_communityhierarchy_ch_diagnostics, 1},
     {"_communityhierarchy_ch_resolve_model", (DL_FUNC) &_communityhierarchy_ch_resolve_model, 8},
     {NULL, NULL, 0}

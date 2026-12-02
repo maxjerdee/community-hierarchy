@@ -40,8 +40,8 @@ def plot_node_properties(
 
     Parameters
     ----------
-    result : Result
-        A fit from :func:`fit`.
+    result : Result or pandas.DataFrame
+        A fit from :func:`fit`, or the table of its :meth:`Result.node_properties_df` (e.g. read back from a saved CSV).
     node_labels : {"top", "all", "none"}
         Node names above the error bars: of the highest-scoring node in each group, of every node, or of none.  Default ``"top"``.
     colors : sequence, optional
@@ -60,11 +60,18 @@ def plot_node_properties(
     >>> fig, ax = ch.plot_node_properties(result)
     >>> fig, ax = ch.plot_node_properties(result, node_labels="all")
     """
-    if not isinstance(result, Result):
-        raise TypeError("result must be a community_hierarchy.Result instance.")
+    if isinstance(result, Result):
+        df = result.node_properties_df()
+    elif isinstance(result, pd.DataFrame):
+        missing = {"node", "score_mean", "score_std", "group"} - set(result.columns)
+        if missing:
+            raise ValueError(f"the table lacks the node_properties_df column(s) {sorted(missing)}")
+        df = result
+    else:
+        raise TypeError("result must be a community_hierarchy.Result or the table of its "
+                        "node_properties_df().")
     if node_labels not in ("top", "all", "none"):
         raise ValueError(f"node_labels must be 'top', 'all' or 'none', got {node_labels!r}")
-    df = result.node_properties_df()
     grp_order = _group_order(df)
     if colors is None:
         color_of = _group_colors(grp_order)

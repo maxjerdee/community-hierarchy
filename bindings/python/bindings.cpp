@@ -385,8 +385,9 @@ PYBIND11_MODULE(MCMC_core, m) {
         .def(
             "direction_loo",
             [](const FitResultNative& self, std::vector<int> a, std::vector<int> b,
-               std::vector<bool> draw, std::vector<double> weight, double r_eff) {
-                auto r = direction_loo(self, a, b, draw, weight, r_eff);
+               std::vector<bool> draw, std::vector<double> weight, double r_eff,
+               bool predict_neutral) {
+                auto r = direction_loo(self, a, b, draw, weight, r_eff, predict_neutral);
                 py::dict d;
                 d["elpd"] = r.elpd;
                 d["pareto_k"] = r.pareto_k;
@@ -394,6 +395,7 @@ PYBIND11_MODULE(MCMC_core, m) {
                 return d;
             },
             py::arg("a"), py::arg("b"), py::arg("draw"), py::arg("weight"), py::arg("r_eff") = 1.0,
+            py::arg("predict_neutral") = true,
             "Leave-one-out cross-validation of the edge directions (src/loo.h).")
         .def(
             "diagnostics",

@@ -137,8 +137,14 @@ test_that("direction_loo() summarises the per-edge leave-one-out", {
   expect_equal(s$log_likelihood, sum(d$elpd) / sum(d$weight))
   expect_equal(s$log_likelihood_num, as.integer(sum(d$weight)))
   expect_equal(s$accuracy_num, as.integer(sum(d$weight[dec])))
+  # predict_neutral = FALSE: only the decided edges, each left out by its
+  # Bradley-Terry likelihood (tested against ArviZ in the Python suite)
+  e <- direction_loo_edges(fit, predict_neutral = FALSE)
+  expect_false(any(e$draw))
+  expect_equal(nrow(e), sum(dec))
   b <- suppressWarnings(direction_loo(fit, predict_neutral = FALSE))
-  expect_equal(b$log_likelihood, sum(d$weight[dec] * log(d$p_win[dec])) / sum(d$weight[dec]))
+  expect_equal(b$log_likelihood, sum(e$weight * log(e$p_win)) / sum(e$weight))
+  expect_equal(b$accuracy, sum(e$weight * (e$p_win > 0.5)) / sum(e$weight))
   expect_error(direction_loo(fit, predict_neutral = "yes"))
 })
 
@@ -154,10 +160,26 @@ test_that("the plots draw and return their data", {
   expect_error(plot_node_properties(fit, "some"))
   expect_equal(plot_node_properties(fit, colors = rep("black", max(d$group))), d)
   expect_error(plot_node_properties(fit, colors = character()), "colors")
+  # the saved table of node_properties() draws the same plot
+  expect_equal(plot_node_properties(node_properties(fit)), node_properties(fit))
+  expect_error(plot_node_properties(node_properties(fit)[, -3]), "score_std")
   A <- plot_adjacency_matrix(fit)
   expect_equal(dim(A), c(6L, 6L))
   expect_equal(sum(A), sum(fit$interactions$weight))
   expect_equal(plot_adjacency_matrix(fit, log_scale_weights = TRUE), A)
   tr <- plot_MCMC_entropy(fit)
   expect_equal(nrow(tr), 60L)
+})
+
+test_that("a short run warns that the partition has few effective samples", {
+  expect_warning(
+    communityhierarchy::ch_fit(games(), num_chains = 2, num_samples = 10, num_warmup = 2,
+                               seed = 1, show_progress = FALSE),
+    "effective sample size of the partition")
+  g <- games()
+  igraph::V(g)$team <- c("x", "x", "y", "y", "z", "z")
+  expect_no_warning(
+    communityhierarchy::ch_fit(g, ch_config(group_attribute = "team"), num_chains = 2,
+                               num_samples = 10, num_warmup = 2, seed = 1,
+                               show_progress = FALSE))
 })

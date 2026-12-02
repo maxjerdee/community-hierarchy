@@ -35,8 +35,8 @@ def fit(
     group_graph: Optional[nx.Graph] = None,
     source_high_rank: bool = True,
     num_chains: int = 4,
-    num_samples: int = 1000,
-    num_warmup: int = 500,
+    num_samples: int = 500,
+    num_warmup: int = 200,
     sweeps_per_sample: int = 10,
     num_tempering_chains: int = 1,
     merge_split_enabled: bool = True,
@@ -64,9 +64,9 @@ def fit(
     num_chains : int
         Independent chains (>= 1), run in parallel threads.  Default 4.
     num_samples : int
-        Samples recorded per chain after warm-up (>= 0).  0 records the state after warm-up once, without moving it: with ``num_warmup=0``, the description length of a given ``initial_partition`` / ``initial_scores``.  Default 1000.
+        Samples recorded per chain after warm-up (>= 0).  0 records the state after warm-up once, without moving it: with ``num_warmup=0``, the description length of a given ``initial_partition`` / ``initial_scores``.  Default 500, enough to see how the model works; ``fit`` warns when the effective sample size of the partition (of ``H_A_b``) is below 100.
     num_warmup : int
-        Warm-up samples per chain before samples are recorded (>= 0).  Default 500.
+        Warm-up samples per chain before samples are recorded (>= 0).  Default 200.
     sweeps_per_sample : int
         Sweeps, one proposal per node, between recorded samples (>= 1).  Default 10.
     num_tempering_chains : int
@@ -106,7 +106,7 @@ def fit(
     --------
     >>> import networkx as nx
     >>> import community_hierarchy as ch
-    >>> G = nx.read_gml("football.gml")
+    >>> G = nx.read_gml("international_football.gml")
     >>> result = ch.fit(G, seed=1)
     >>> print(result)
     """
@@ -272,6 +272,22 @@ def fit(
                 f"only on those, so it is noisier than requested and may not have "
                 f"converged. Pass a larger timeout= to collect the full run.",
                 RuntimeWarning,
+                stacklevel=2,
+            )
+
+    # Too few effective samples of the partition for reliable groups: the defaults
+    # are enough to see how the model works, not for results to report.  The ESS is
+    # that of H_A_b, the part of the description length the partition moves.  No
+    # warning when the partition is fixed (group_attribute).
+    if recorded_samples > 0 and config.group_attribute is None:
+        partition_ess = native_result.partition_ess()
+        if math.isfinite(partition_ess) and partition_ess < 100:
+            warnings.warn(
+                f"community_hierarchy: the effective sample size of the partition is "
+                f"{partition_ess:.0f} (the bulk ESS of H_A_b; below 100), so the groups "
+                f"may not be reliable. Pass a larger num_samples (and num_warmup) for "
+                f"results to report.",
+                UserWarning,
                 stacklevel=2,
             )
 

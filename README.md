@@ -16,8 +16,8 @@
 [pypi-link]:                https://pypi.org/project/community-hierarchy/
 [pypi-platforms]:           https://img.shields.io/pypi/pyversions/community-hierarchy
 [pypi-version]:             https://img.shields.io/pypi/v/community-hierarchy
-[rtd-badge]:                https://readthedocs.org/projects/community-hierarchy/badge/?version=latest
-[rtd-link]:                 https://community-hierarchy.readthedocs.io/en/latest/?badge=latest
+[rtd-badge]:                https://readthedocs.org/projects/community-hierarchy/badge/?version=stable
+[rtd-link]:                 https://community-hierarchy.readthedocs.io/en/stable/
 
 <!-- prettier-ignore-end -->
 
@@ -28,8 +28,8 @@
 This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of Jerdee, Bruch, and Newman (add arxiv) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) that analyze public networks of sports matches and and citation flows.
 
 ## Installation
-The package can be installed through [PyPI](https://pypi.org/project/community-hierarchy/)
 ### Python
+The package can be installed through [PyPI](https://pypi.org/project/community-hierarchy/)
 ```bash
 pip install community-hierarchy
 ```
@@ -71,7 +71,7 @@ Networks are loaded with [NetworkX](https://networkx.org), here from a GML (Grap
 import networkx as nx
 
 # International football 2023-2026, before World Cup bracket
-G = nx.read_gml("examples/paper/international_football/data/football.gml")
+G = nx.read_gml("examples/data/international_football.gml")
 ```
 
 ### Fit
@@ -79,10 +79,10 @@ G = nx.read_gml("examples/paper/international_football/data/football.gml")
 ```python
 result = ch.fit(G, seed=1) # seed set for reproducibility, random MCMC
 print(result)
-# Result, 4000 samples: num_groups 12.0 [11, 13], total_depth 4.33 [3.25, 5.46], alignment 0.63 [0.46, 0.82]
+# Result, 2000 samples: num_groups 12.1 [11, 13], total_depth 4.39 [3.18, 5.59], alignment 0.64 [0.47, 0.85]
 ```
 
-This runs the default model configuration, 4 chains of 1000 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws.
+This runs the default model configuration, 4 chains of 500 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws.  These defaults are enough to see how the model works: the fit warns that the effective sample size of the partition is below 100, and results to report need a longer run (e.g. `num_samples=2500`).
 
 Returns a `ch.Result()` object which prints the number of inferred groups, the `alignment` (the fraction of the variance in scores explained by the groups), the depth
 `total_depth` that counts hierarchical tiers, and 90% uncertainities on these.
@@ -92,21 +92,21 @@ We can further explore the model fit through functions on the `ch.Result()` obje
 ```python
 print(result.network_properties_df())   
 #          parameter    mean    std  hdi_lo  hdi_hi
-# 0       num_groups  12.044  0.573  11.000  13.000
-# 1      total_depth   4.325  0.758   3.254   5.464
-# 2        alignment   0.635  0.109   0.464   0.821
+# 0       num_groups  12.102  0.616  11.000  13.000
+# 1      total_depth   4.390  0.813   3.181   5.587
+# 2        alignment   0.639  0.113   0.475   0.848
 # ..             ...     ...    ...     ...     ...
 
 print(result.node_properties_df())      
 #                              node  score_mean  ...  group  group_score_mean
-# 0                           Spain       5.883  ...      9             1.507
-# 1                       Argentina       4.697  ...     11             2.904
-# 2                          France       4.378  ...      8             1.504
+# 0                           Spain       6.010  ...      9             1.574
+# 1                       Argentina       4.761  ...     11             2.987
+# 2                          France       4.441  ...      8             1.572
 # ..                            ...         ...  ...    ...               ...
-# 215  United_States_Virgin_Islands      -7.222  ...      0            -4.112
+# 215      Turks_and_Caicos_Islands      -7.166  ...      0            -4.018
 
 print(result.direction_probabilities("Spain", "Argentina", draws_allowed=False)) # Predicted outcome, here excluding draws
-# {'Spain': 0.73, 'Argentina': 0.27}
+# {'Spain': 0.74, 'Argentina': 0.26}
 
 samples = result.to_frame()             # one row per sample
 ```
@@ -135,7 +135,7 @@ ch.Config(weighted_SBM=False)                # weights as interaction counts, no
 
 Change sampling options in `ch.fit()`
 ```python
-ch.fit(G, num_samples=5000) # Samples per chain (default 1000)
+ch.fit(G, num_samples=5000) # Samples per chain (default 500)
 ch.fit(G, timeout=10.0) # Maximum runtime (default unlimited)
 ch.fit(G, num_chains=1) # One MCMC chain instead of the default 4 in parallel
 ```

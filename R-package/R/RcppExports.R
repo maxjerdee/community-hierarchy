@@ -33,8 +33,8 @@
     .Call(`_communityhierarchy_ch_direction_probabilities`, res, a, b, draws_allowed)
 }
 
-.ch_direction_loo <- function(res, a, b, draw, weight, r_eff) {
-    .Call(`_communityhierarchy_ch_direction_loo`, res, a, b, draw, weight, r_eff)
+.ch_direction_loo <- function(res, a, b, draw, weight, r_eff, predict_neutral) {
+    .Call(`_communityhierarchy_ch_direction_loo`, res, a, b, draw, weight, r_eff, predict_neutral)
 }
 
 .ch_diagnostics <- function(res) {

@@ -220,3 +220,19 @@ def test_score_move_survives_extreme_depths():
         state.propose_score_move()
     state.check_state_bookkeeping()
     assert all(np.isfinite(state.scores))
+
+
+def test_a_short_run_warns_that_the_partition_has_few_effective_samples():
+    """fit warns when the bulk ESS of H_A_b (the partition) is below 100, and not
+    when the partition is fixed (its ESS is then undefined)."""
+    import warnings
+
+    G = _graph()
+    with pytest.warns(UserWarning, match="effective sample size of the partition"):
+        fit(G, num_chains=2, num_samples=10, num_warmup=2, seed=1, show_progress=False)
+    nx.set_node_attributes(G, {n: i % 2 for i, n in enumerate(G.nodes())}, "team")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fit(G, Config(group_attribute="team"), num_chains=2, num_samples=10, num_warmup=2,
+            seed=1, show_progress=False)
+    assert not [w for w in caught if "effective sample size" in str(w.message)]

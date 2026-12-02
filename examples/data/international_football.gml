@@ -1,3 +1,4 @@
+comment "Compiled by Max Jerdee for (Jerdee, Bruch, Newman 2026), sourced from https://github.com/martj42/international_results,  Dec 2 2026"
 graph [
   directed 1
   multigraph 1

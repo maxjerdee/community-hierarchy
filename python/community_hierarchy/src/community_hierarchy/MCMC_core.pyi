@@ -198,7 +198,13 @@ class FitResult:
         ESS and R-hat of the network-level parameters and H_A_b (src/diagnostics.h).
         """
     def direction_loo(
-        self, a: list[int], b: list[int], draw: list[bool], weight: list[float], r_eff: float = 1.0
+        self,
+        a: list[int],
+        b: list[int],
+        draw: list[bool],
+        weight: list[float],
+        r_eff: float = 1.0,
+        predict_neutral: bool = True,
     ) -> dict:
         """
         Leave-one-out cross-validation of the edge directions (src/loo.h).

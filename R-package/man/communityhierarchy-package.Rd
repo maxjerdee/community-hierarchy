@@ -48,7 +48,7 @@ carry \code{type} and \code{weight}. An edge u -> v means u beat v; pass
 nominations).
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{url <- paste0("https://raw.githubusercontent.com/maxjerdee/community-hierarchy/main/",
-              "examples/paper/international_football/data/football.gml")
+              "examples/data/international_football.gml")
 gml <- tempfile(fileext = ".gml")
 download.file(url, gml)
 G <- igraph::read_graph(gml, format = "gml")
@@ -57,22 +57,25 @@ G <- igraph::read_graph(gml, format = "gml")
 Fit model to data (Markov Chain Monte Carlo) and summarize the samples
 from the posterior distribution
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{fit <- ch_fit(G, seed = 1)   # seed set for reproducibility; about a minute
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{fit <- ch_fit(G, seed = 1)   # seed set for reproducibility; about 20 seconds
+#> Warning message:
+#> The effective sample size of the partition is 13 (the bulk ESS of H_A_b; below 100), so
+#> the groups may not be reliable. Pass a larger num_samples (and num_warmup) for results to report.
 fit
-#> <ch_fit>, 4000 samples: num_groups 12.0 [11, 13], total_depth 4.33 [3.25, 5.46], alignment 0.63 [0.46, 0.82]
+#> <ch_fit>, 2000 samples: num_groups 12.1 [11, 13], total_depth 4.39 [3.18, 5.59], alignment 0.64 [0.47, 0.85]
 
 network_properties(fit)          # posterior mean, sd and 90\% interval of each parameter
-#>    parameter    mean    std  hdi_lo  hdi_hi
-#> 1 num_groups 12.0445 0.5732 11.0000 13.0000
-#> 2total_depth  4.3251 0.7577  3.2541  5.4638
-#> 3  alignment  0.6345 0.1094  0.4641  0.8213
+#>     parameter    mean    std  hdi_lo  hdi_hi
+#> 1  num_groups 12.1015 0.6159 11.0000 13.0000
+#> 2 total_depth  4.3905 0.8131  3.1805  5.5875
+#> 3   alignment  0.6394 0.1133  0.4750  0.8476
 #> ...
 
 node_properties(fit)             # score and consensus group of every node
 #>        node score_mean score_std group group_score_mean
-#> 1     Spain      5.883    1.0282    10            1.507
-#> 2 Argentina      4.697    1.0165    12            2.904
-#> 3    France      4.378    0.9846     9            1.504
+#> 1     Spain      6.010    1.1310    10            1.574
+#> 2 Argentina      4.761    1.0760    12            2.987
+#> 3    France      4.441    1.0447     9            1.572
 #> ...
 }\if{html}{\out{</div>}}
 
@@ -81,7 +84,7 @@ World Cup final, excluding possibility of a draw)
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{direction_probabilities(fit, "Spain", "Argentina", draws_allowed = FALSE)
 #>     Spain Argentina
-#>      0.73      0.27
+#>      0.74      0.26
 }\if{html}{\out{</div>}}
 
 The model and its options are documented at

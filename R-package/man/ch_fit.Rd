@@ -10,8 +10,8 @@ ch_fit(
   group_graph = NULL,
   source_high_rank = TRUE,
   num_chains = 4,
-  num_samples = 1000,
-  num_warmup = 500,
+  num_samples = 500,
+  num_warmup = 200,
   sweeps_per_sample = 10,
   num_tempering_chains = 1,
   merge_split_enabled = TRUE,
@@ -51,10 +51,11 @@ Default 4.}
 \item{num_samples}{Samples recorded per chain after warm-up (>= 0).  0 records
 the state after warm-up once, without moving it: with \code{num_warmup = 0}, the
 description length of a given \code{initial_partition} / \code{initial_scores}.
-Default 1000.}
+Default 500, enough to see how the model works; \code{ch_fit()} warns when the
+effective sample size of the partition (of \code{H_A_b}) is below 100.}
 
 \item{num_warmup}{Warm-up samples per chain before samples are recorded
-(>= 0).  Default 500.}
+(>= 0).  Default 200.}
 
 \item{sweeps_per_sample}{Sweeps, one proposal per node, between recorded
 samples (>= 1).  Default 10.}
