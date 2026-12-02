@@ -73,13 +73,13 @@ G = nx.read_gml("examples/paper/international_football/data/football.gml")
 ```python
 result = ch.fit(ch.Config(), G, seed=1) # seed set for reproducibility, random MCMC
 print(result)
-# Result, 4000 samples: num_groups 12.0 [11, 13], sigma_T 4.33 [3.25, 5.46], alignment 0.63 [0.46, 0.82]
+# Result, 4000 samples: num_groups 12.0 [11, 13], total_depth 4.33 [3.25, 5.46], alignment 0.63 [0.46, 0.82]
 ```
 
 `ch.Config()` is the default model configuration, in this case 4 chains of 1000 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws
 
 Returns a `ch.Result()` object which prints the number of inferred groups, the `alignment` (the fraction of the variance in scores explained by the groups), the depth
-`sigma_T` that counts hierarchical tiers, and 90% uncertainities on these.
+`total_depth` that counts hierarchical tiers, and 90% uncertainities on these.
 
 ### Summaries
 We can further explore the model fit through functions on the `ch.Result()` object
@@ -87,7 +87,7 @@ We can further explore the model fit through functions on the `ch.Result()` obje
 print(result.network_properties_df())   
 #          parameter    mean    std  hdi_lo  hdi_hi
 # 0       num_groups  12.044  0.573  11.000  13.000
-# 1          sigma_T   4.325  0.758   3.254   5.464
+# 1      total_depth   4.325  0.758   3.254   5.464
 # 2        alignment   0.635  0.109   0.464   0.821
 # ..             ...     ...    ...     ...     ...
 

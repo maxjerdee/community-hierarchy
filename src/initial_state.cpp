@@ -61,6 +61,5 @@ MCMC new_chain(const FitParams& p, std::mt19937_64& init_rng) {
         p.degree_correction.has_value(), id, p.individual_depth.has_value(), gd,
         p.group_depth.has_value(), tp, p.draws_parameter.has_value(),
         /*seed=*/-1, /*density_in_initial=*/-1.0, /*density_out_initial=*/-1.0, p.weighted_SBM);
-    chain.weighted_proposals = p.weighted_SBM && p.weighted_proposals;
     return chain;
 }

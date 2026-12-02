@@ -234,17 +234,42 @@ Chains chains_of(const FitResult& result, double (*get)(const SampleState&)) {
     return out;
 }
 
+namespace {
+// Median of the non-NaN values (mean of the middle two for an even count); NaN
+// if there are none.
+double nan_median(std::vector<double> v) {
+    v.erase(std::remove_if(v.begin(), v.end(), [](double x) { return std::isnan(x); }), v.end());
+    if (v.empty()) return std::numeric_limits<double>::quiet_NaN();
+    std::sort(v.begin(), v.end());
+    const std::size_t m = v.size() / 2;
+    return v.size() % 2 ? v[m] : 0.5 * (v[m - 1] + v[m]);
+}
+}  // namespace
+
 DiagnosticsResult network_diagnostics(const FitResult& result) {
     std::vector<Chains> q;
     std::vector<std::string> names;
+    names.push_back("H_A_b");
+    q.push_back(chains_of(result, [](const SampleState& s) { return s.H_A_b; }));
     for (const auto& p : network_parameters()) {
         names.push_back(p.name);
         q.push_back(chains_of(result, p.get));
     }
-    names.push_back("H_A_b");
-    q.push_back(chains_of(result, [](const SampleState& s) { return s.H_A_b; }));
-    DiagnosticsResult r = summarise(q);
-    r.quantity = std::move(names);
+    const DiagnosticsResult params = summarise(q);
+    const DiagnosticsResult scores = score_diagnostics(result, true);
+
+    DiagnosticsResult r;
+    r.quantity.push_back("relative_scores_median");
+    r.ess_bulk.push_back(nan_median(scores.ess_bulk));
+    r.ess_tail.push_back(nan_median(scores.ess_tail));
+    r.rhat.push_back(nan_median(scores.rhat));
+    r.quantity.insert(r.quantity.end(), names.begin(), names.end());
+    r.ess_bulk.insert(r.ess_bulk.end(), params.ess_bulk.begin(), params.ess_bulk.end());
+    r.ess_tail.insert(r.ess_tail.end(), params.ess_tail.begin(), params.ess_tail.end());
+    r.rhat.insert(r.rhat.end(), params.rhat.begin(), params.rhat.end());
+    r.num_samples = q.empty() || q.front().empty()
+                        ? 0
+                        : static_cast<int>(q.front().size() * q.front().front().size());
     return r;
 }
 

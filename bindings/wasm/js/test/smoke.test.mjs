@@ -185,9 +185,9 @@ test("the core rejects bad edges and partitions", async () => {
 test("initial scores are used as given", async () => {
   const s = [3, 0, 0, -3];
   const r = await m.fit([[0, 1], [1, 2], [2, 3]], [], {
-    num_warmup: 0, num_samples: 1, sweeps_per_sample: 0, seed: 1, initialScores: s,
+    num_warmup: 0, num_samples: 0, seed: 1, initialScores: s,
   }).result;
-  // Zero sweeps: the one recorded sample is the starting state (Python does
+  // num_samples 0: the one recorded sample is the starting state (Python does
   // not rescale user scores either; it starts individual_depth at their RMS).
   assert.deepEqual(Array.from(r.scoreMeans), s);
 });

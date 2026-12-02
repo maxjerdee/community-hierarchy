@@ -151,11 +151,6 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
     check_input(wins_in, draws_in, group_adj);
     build_adjacency(wins_in, draws_in, group_adj, draws_parameter_fixed);
 
-    // Block-informed proposals use binary edge counts unless the caller switches
-    // weighted_proposals on afterwards (weighted_SBM only; see block_move_prob).
-    // Off by default, the same default as FitParams::weighted_proposals.
-    this->weighted_proposals = false;
-
     count_edges();
 
     // === Initialize bookkeeping data structures ===
@@ -438,15 +433,8 @@ SampleState MCMC::snapshot(int chain_id) const {
     s.draws_parameter = draws_parameter;
     s.H_A_b = H_A_b;
     s.H_b = H_b;
-    s.H_M = H_M;
-    s.H_k = H_k;
-    s.H_A_G_k_M_b = H_A_G_k_M_b;
-    s.H_W = H_W;
-    s.H_A_G_b = H_A_G_b;
     s.H_Adir_G_A_s_nu = H_Adir_G_A_s_nu;
     s.H_s_G_b_depths = H_s_G_b_depths;
-    s.two_layer_mode = two_layer_mode;
-    s.weighted_SBM = weighted_SBM;
     return s;
 }
 

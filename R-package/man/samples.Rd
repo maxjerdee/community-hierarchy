@@ -2,33 +2,40 @@
 % Please edit documentation in R/result.R
 \name{samples}
 \alias{samples}
-\title{The recorded samples}
+\title{All recorded samples}
 \usage{
 samples(fit, what = c("parameters", "scores", "groups"))
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
 
-\item{what}{\code{"parameters"} (default): a data frame with one row per sample and
-the columns
+\item{what}{\code{"parameters"}: a data frame with one row per sample.  In order,
+the columns are
 \itemize{
-\item \code{chain_id} (from 1) and \code{beta}, the inverse temperature of the replica;
-\item the parameters \code{num_groups}, the derived \code{sigma_T} and \code{alignment},
+\item \code{chain_id} (from 1) and \code{beta} (inverse temperature of the recorded
+replica);
+\item the network parameters \code{num_groups}, \code{total_depth}, \code{alignment},
 \code{individual_depth}, \code{group_depth}, \code{draws_parameter}, \code{density_in},
 \code{density_out}, \code{variation_in}, \code{variation_out} and \code{degree_correction};
-\item the description-length terms in nats: \code{H_b} (partition prior), \code{H_M},
-\code{H_k}, \code{H_A_G_k_M_b}, \code{H_W} (\code{weighted_SBM} only, else 0), \code{H_A_G_b}
-(undirected network given the partition), \code{H_A_b} = \code{H_A_G_b + H_b},
-\code{H_Adir_G_A_s_nu} (edge directions given the scores) and \code{H_s_G_b_depths}
-(scores given the partition).
+\item the description-length terms in nats: \code{H_A_b} (full SBM description
+length), of which \code{H_b} is the partition prior; \code{H_Adir_G_A_s_nu} (edge
+directions); \code{H_s_G_b_depths} (scores given the partition).
 }
 
 \code{"scores"} or \code{"groups"}: a samples x nodes matrix of scores or of group
-labels (the sampler's own labels, from 1, not aligned across samples).}
+labels (the sampler's own, from 1: a permutation of them is meaningless).
+Default \code{"parameters"}.}
 }
 \value{
 A data frame or a matrix.
 }
 \description{
-The recorded samples
+All recorded samples
+}
+\examples{
+games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+                    type = c("dominant", "dominant", "dominant", "neutral"))
+fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+              seed = 1, show_progress = FALSE)
+head(samples(fit))
 }

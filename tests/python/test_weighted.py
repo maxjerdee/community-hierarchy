@@ -87,56 +87,47 @@ def test_weighted_SBM_unweighted_unchanged():
     r2 = ch.fit(config_weighted, G, num_chains=1, num_samples=50, num_warmup=50, seed=7)
 
     # Identical seeds → identical MDL
-    assert r1.mdl_value == pytest.approx(r2.mdl_value, rel=1e-6)
-    sdf1 = r1.to_frame()
-    sdf2 = r2.to_frame()
-    assert (sdf1["H_W"] == 0.0).all()
-    assert (sdf2["H_W"] == 0.0).all()
-    assert not sdf1["weighted_SBM"].any()
+    assert r1.mdl == pytest.approx(r2.mdl, rel=1e-6)
 
 
-def _resolved_weighted_SBM(config, G, **kwargs):
-    r = ch.fit(config, G, num_chains=1, num_samples=2, num_warmup=1, seed=1,
-               show_progress=False, **kwargs)
-    return bool(r.to_frame()["weighted_SBM"].iloc[0])
+def _core_arguments(monkeypatch, config, G, **kwargs):
+    """The arguments fit() hands the C++ core."""
+    import community_hierarchy.fitting as fitting
+
+    seen = {}
+    real = fitting._fit_backend
+
+    def spy(**kw):
+        seen.update(kw)
+        return real(**kw)
+
+    monkeypatch.setattr(fitting, "_fit_backend", spy)
+    ch.fit(config, G, num_chains=1, num_samples=2, num_warmup=1, seed=1,
+           show_progress=False, **kwargs)
+    return seen
 
 
-def test_weighted_SBM_default_follows_the_weights():
+def _resolved_weighted_SBM(monkeypatch, config, G, **kwargs):
+    return bool(_core_arguments(monkeypatch, config, G, **kwargs)["weighted_SBM"])
+
+
+def test_weighted_SBM_default_follows_the_weights(monkeypatch):
     """Unset weighted_SBM is True exactly when a weight other than 1 is present,
     read from group_graph in two-layer mode; an explicit value always wins."""
     G = nx.DiGraph([("A", "B"), ("B", "C"), ("C", "A"), ("A", "D"), ("D", "B")])
-    assert not _resolved_weighted_SBM(ch.Config(), G)
+    assert not _resolved_weighted_SBM(monkeypatch, ch.Config(), G)
 
     nx.set_edge_attributes(G, 1, "weight")
-    assert not _resolved_weighted_SBM(ch.Config(), G)  # all weights 1: no weights
+    assert not _resolved_weighted_SBM(monkeypatch, ch.Config(), G)  # all weights 1: no weights
 
     G["A"]["B"]["weight"] = 3
-    assert _resolved_weighted_SBM(ch.Config(), G)
-    assert not _resolved_weighted_SBM(ch.Config(weighted_SBM=False), G)
+    assert _resolved_weighted_SBM(monkeypatch, ch.Config(), G)
+    assert not _resolved_weighted_SBM(monkeypatch, ch.Config(weighted_SBM=False), G)
 
     H = nx.Graph([("A", "B"), ("B", "C"), ("C", "D")])  # unweighted group layer
-    assert not _resolved_weighted_SBM(ch.Config(), G, group_graph=H)
+    assert not _resolved_weighted_SBM(monkeypatch, ch.Config(), G, group_graph=H)
     H["A"]["B"]["weight"] = 0.5
-    assert _resolved_weighted_SBM(ch.Config(), G, group_graph=H)
-
-
-def test_weighted_SBM_produces_nonzero_H_W():
-    """With weighted_SBM=True, H_W is recorded and is non-negative.
-    H_W=0 is valid when all block pairs have m_rs=1 (simplex contributes 0).
-    H_W>0 (DL cost) or H_W<0 (DL benefit) when m_rs>1 in some block pair.
-    """
-    G = nx.DiGraph()
-    G.add_edge("A", "B", weight=3.5)
-    G.add_edge("B", "C", weight=2.1)
-    G.add_edge("A", "C", weight=1.7)
-    G.add_edge("C", "A", weight=0.8)
-
-    config = ch.Config(groups_model="general_ASBM", weighted_SBM=True)
-    r = ch.fit(config, G, num_chains=1, num_samples=50, num_warmup=50, seed=42)
-    sdf = r.to_frame()
-    # H_W is a finite real (DL contribution from weight model)
-    assert sdf["H_W"].notna().all(), "H_W must be finite in weighted mode"
-    assert (sdf["weighted_SBM"] == True).all()
+    assert _resolved_weighted_SBM(monkeypatch, ch.Config(), G, group_graph=H)
 
 
 w01, w02, w12 = 1.97558, 1.13873, 2.77927
@@ -171,48 +162,27 @@ def expected_HW(partition):
     return h
 
 
-def test_neutral_edge_routing():
-    """
-    Fit the 3-node graph through the Python API with neutral edges, and compare
-    the change of H_W between two fixed partitions with Peixoto's formula.
-    """
+def test_neutral_edge_routing(monkeypatch):
+    """Neutral (draw) edges reach the weighted SBM through fit(): native states
+    built from exactly what fit() hands the core give Peixoto's change of H_W
+    between two partitions."""
     # A DiGraph with every edge a draw (neutral), each pair listed both ways.
     G = nx.DiGraph()
-    G.add_node(0)
-    G.add_node(1)
-    G.add_node(2)
+    G.add_nodes_from([0, 1, 2])
     for u, v, w in [(0, 1, w01), (1, 0, w01), (0, 2, w02), (2, 0, w02), (1, 2, w12), (2, 1, w12)]:
         G.add_edge(u, v, weight=w, type="neutral")
+    cfg = ch.Config(weighted_SBM=True, degree_correction=True)
+    kw = _core_arguments(monkeypatch, cfg, G)
+    assert kw["weighted_SBM"]
 
-    # Fix partition [0,0,1]
-    for nd in G.nodes():
-        G.nodes[nd]["group"] = [0, 0, 1][nd]
+    def H_W(partition):
+        return native.MCMC(
+            kw["wins"], kw["draws"], group_adj=kw["group_adj"], partition=partition,
+            scores=[0.0] * 3, num_groups=len(set(partition)), seed=0, weighted_SBM=True,
+        ).H_W
 
-    cfg = ch.Config(group_attribute="group", weighted_SBM=True, degree_correction=True)
-    r = ch.fit(cfg, G, num_samples=5, seed=42, show_progress=False)
-    sdf = r.to_frame()
-    HW_api = sdf["H_W"].mean()
-
-    HW_peixoto = expected_HW([0, 0, 1])
-
-    # Now fix [0,1,1] and compare
-    G2 = G.copy()
-    for nd in G2.nodes():
-        G2.nodes[nd]["group"] = [0, 1, 1][nd]
-    r2 = ch.fit(
-        ch.Config(group_attribute="group", weighted_SBM=True, degree_correction=True),
-        G2,
-        num_samples=5,
-        seed=42,
-        show_progress=False,
-    )
-    sdf2 = r2.to_frame()
-    HW_api2 = sdf2["H_W"].mean()
-
-    HW_peixoto2 = expected_HW([0, 1, 1])
-
-    assert abs((HW_api2 - HW_api) - (HW_peixoto2 - HW_peixoto)) < 0.5, (
-        f"API ΔH_W={HW_api2 - HW_api:.4f} differs from Peixoto ΔH_W={HW_peixoto2 - HW_peixoto:.4f}"
+    assert H_W([0, 1, 1]) - H_W([0, 0, 1]) == pytest.approx(
+        expected_HW([0, 1, 1]) - expected_HW([0, 0, 1]), abs=1e-9
     )
 
 

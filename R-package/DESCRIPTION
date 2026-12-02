@@ -22,6 +22,8 @@ BugReports: https://github.com/maxjerdee/community-hierarchy/issues
 Encoding: UTF-8
 Depends: R (>= 4.0)
 Imports:
+    graphics,
+    grDevices,
     igraph (>= 1.2),
     Rcpp,
     stats

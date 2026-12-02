@@ -16,8 +16,6 @@ struct FitParams {
     std::vector<std::unordered_map<int, double>> draws;
     std::vector<std::unordered_map<int, double>> group_adj;  // empty = single-layer mode
     bool weighted_SBM = false;
-    bool weighted_proposals =
-        false;  // weighted_SBM only: true = block-informed proposals follow the weights (experimental)
 
     // Empty = the default starting state (initial_state.h): greedy modularity, and
     // win fractions.  Given scores that are not fixed also set the starting sigma_I
@@ -42,15 +40,9 @@ struct FitParams {
 
     // Run lengths, named as in PyStan.  One iteration is sweeps_per_sample sweeps.
     int num_chains = 1;
-    int num_samples = 1000;  // sampling iterations per chain, each one recorded
+    int num_samples = 1000;  // sampling iterations per chain, each one recorded; 0: the state after warm-up, once
     int num_warmup = 500;    // warm-up iterations; step sizes adapt here only
     int sweeps_per_sample = 10;
-    // Iterations before warm-up with the partition and scores fixed, so that the
-    // continuous parameters (variation_in/out, degree_correction,
-    // individual_depth, group_depth, draws_parameter) settle on the initial
-    // partition before it is free to move.
-    int num_param_warmup = 0;
-    double beta = 1.0;
     // Collective merge/split moves (Peixoto arXiv:2003.07070).
     // ON by default: without them single-site MCMC can converge silently to the
     // WRONG answer -- on the N=115 football network four of six chains get stuck
@@ -67,7 +59,6 @@ struct FitParams {
 
     // Optional callbacks for progress reporting (all thread-safe).
     // Each receives (completed, total) where total = num_chains × phase_length.
-    std::function<void(int, int)> on_warmup;   // once per iteration per chain (parameter warm-up)
     std::function<void(int, int)> on_burn_in;  // once per iteration per chain (warm-up)
     std::function<void(int, int)> on_sample;   // once per recorded draw per chain
 

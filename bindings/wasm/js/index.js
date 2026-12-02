@@ -179,6 +179,11 @@ export async function load(config = {}) {
       if (!Number.isInteger(n) || n < 1) throw new RangeError("num_nodes must be a positive integer");
       checkRange("wins", winsFrom, winsTo, n);
       checkRange("draws", drawsFrom, drawsTo, n);
+      for (const [key, min] of [["num_samples", 0], ["num_warmup", 0], ["sweeps_per_sample", 1]]) {
+        const v = rest[key];
+        if (v !== undefined && (!Number.isInteger(v) || v < min))
+          throw new RangeError(`${key} must be an integer >= ${min}`);
+      }
 
       // weighted_sbm unset: on exactly when a weight other than 1 is present, as in
       // the Python and R fit().

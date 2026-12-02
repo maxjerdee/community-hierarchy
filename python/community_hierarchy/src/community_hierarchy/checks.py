@@ -111,8 +111,6 @@ def _check_fit_arguments(
     num_samples: int,
     num_warmup: int,
     sweeps_per_sample: int,
-    num_param_warmup: int,
-    beta: float,
     num_tempering_chains: int,
     timeout: Optional[float],
     show_progress: bool,
@@ -175,19 +173,16 @@ def _check_fit_arguments(
 
     for name, val, minimum in (
         ("num_chains", num_chains, 1),
-        ("num_samples", num_samples, 1),
-        # 0 is allowed: every sample is then the starting state, which is how the
-        # description length of a given state is evaluated (tests/test_wasm_parity.py).
-        ("sweeps_per_sample", sweeps_per_sample, 0),
+        # 0 records the state after warm-up once, without moving it: with no
+        # warm-up, the description length of a given state (tests/test_wasm_parity.py).
+        ("num_samples", num_samples, 0),
+        ("sweeps_per_sample", sweeps_per_sample, 1),
         ("num_tempering_chains", num_tempering_chains, 1),
         ("num_warmup", num_warmup, 0),
-        ("num_param_warmup", num_param_warmup, 0),
     ):
         if not _is_int(val) or val < minimum:
             raise ValueError(f"{name} must be an integer >= {minimum}, got {val!r}.")
 
-    if not _is_real(beta) or not math.isfinite(float(beta)) or float(beta) < 0.0:
-        raise ValueError("beta must be a non-negative number.")
     if timeout is not None and (not _is_real(timeout) or float(timeout) <= 0.0):
         raise ValueError("timeout must be a positive number (seconds) or None.")
     if not isinstance(show_progress, bool):

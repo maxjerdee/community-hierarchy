@@ -130,52 +130,6 @@ std::vector<int> greedy_modularity_partition(const AdjacencyList& wins, const Ad
         return size[static_cast<std::size_t>(a)] > size[static_cast<std::size_t>(b)];
     });
 
-    if (!num_groups) {
-        // Merge satellites smaller than max(2, floor(n / 20)) into the community they
-        // share the most edges with (ties: the earlier one in the order).
-        const int min_size = std::max(2, n / 20);
-        std::vector<int> pos(static_cast<std::size_t>(n), -1);
-        bool changed = true;
-        while (changed) {
-            changed = false;
-            for (int k = 0; k < static_cast<int>(order.size()); ++k)
-                pos[static_cast<std::size_t>(order[static_cast<std::size_t>(k)])] = k;
-            std::vector<bool> gone(order.size(), false);
-            for (std::size_t k = 0; k < order.size(); ++k) {
-                const int c = order[k];
-                if (gone[k] || size[static_cast<std::size_t>(c)] >= min_size) continue;
-                std::map<int, int> links;  // position of the other community -> edges
-                for (int v : members[static_cast<std::size_t>(c)])
-                    for (int u : G[static_cast<std::size_t>(v)]) {
-                        const int other = comm[static_cast<std::size_t>(u)];
-                        if (other != c) ++links[pos[static_cast<std::size_t>(other)]];
-                    }
-                if (links.empty()) continue;
-                int best_pos = links.begin()->first, best_count = links.begin()->second;
-                for (const auto& kv : links)
-                    if (kv.second > best_count) {
-                        best_pos = kv.first;
-                        best_count = kv.second;
-                    }
-                const int target_c = order[static_cast<std::size_t>(best_pos)];
-                for (int v : members[static_cast<std::size_t>(c)])
-                    comm[static_cast<std::size_t>(v)] = target_c;
-                auto& mt = members[static_cast<std::size_t>(target_c)];
-                mt.insert(mt.end(), members[static_cast<std::size_t>(c)].begin(),
-                          members[static_cast<std::size_t>(c)].end());
-                size[static_cast<std::size_t>(target_c)] += size[static_cast<std::size_t>(c)];
-                members[static_cast<std::size_t>(c)].clear();
-                size[static_cast<std::size_t>(c)] = 0;
-                gone[k] = true;
-                changed = true;
-            }
-            std::vector<int> kept;
-            for (std::size_t k = 0; k < order.size(); ++k)
-                if (!gone[k]) kept.push_back(order[k]);
-            order.swap(kept);
-        }
-    }
-
     std::vector<int> label(static_cast<std::size_t>(n), -1);
     for (int k = 0; k < static_cast<int>(order.size()); ++k)
         label[static_cast<std::size_t>(order[static_cast<std::size_t>(k)])] = k;

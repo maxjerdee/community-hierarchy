@@ -29,23 +29,27 @@ g++ -std=c++17 -O2 -Isrc tests/merge_split_test.cpp \
 ## Mathematica reference values
 
 `tests/data/outputs/` holds values computed in Mathematica from the model's
-definition, in the notebook [`tests/mathematica/sbm_mcmc.nb`](mathematica/sbm_mcmc.nb),
-which writes out the model term by term independently of the C++ core:
+definition, written out term by term independently of the C++ core:
 - the entropy components of a 3-node network (`wins_draws_3node_point_eval_components.csv`);
 - the exact partition posterior of a 6-node network, unweighted and weighted SBM, over all
   203 partitions (`exact6_partition_posterior.csv`);
 - the coincidence matrices of small fits (`*_coincidence.csv`).
 
-The first two come from the notebook's section "community-hierarchy test fixtures" (cells
-tagged `ch-fixtures`). Regenerate them with
+The first two come from [`tests/mathematica/fixtures.nb`](mathematica/fixtures.nb): the
+model terms they use, with a note on each, and, in one subsection per fixture, the example
+network it is computed on (`exampleWins3`, `exampleDraws3`, ..., `exampleWins6`, ...) and the
+calculation (cells tagged `ch-fixtures`).  The notebook also writes each example network to
+`tests/data/inputs/example3_*.csv` and `example6_*.csv`, which the Python tests read, so the
+C++ core runs on exactly the inputs Mathematica used.  Evaluating the notebook top to bottom
+writes the inputs and both fixtures; so does
 
 ```bash
-wolframscript -file tests/mathematica/generate_fixtures.wls [path/to/sbm_mcmc.nb]
+wolframscript -file tests/mathematica/generate_fixtures.wls [path/to/notebook.nb]
 ```
 
-Without an argument it reads `tests/mathematica/sbm_mcmc.nb`.
-The script reads the notebook
-and does not change it.
+which reads `tests/mathematica/fixtures.nb` without an argument and does not change the
+notebook.  [`tests/mathematica/sbm_mcmc.nb`](mathematica/sbm_mcmc.nb) is the full model
+notebook the terms are taken from (derivations, named models, synthetic tests).
 
 ## Python tests
 

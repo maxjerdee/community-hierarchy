@@ -2,41 +2,35 @@
 % Please edit documentation in R/result.R
 \name{direction_loo}
 \alias{direction_loo}
-\title{Leave-one-out cross-validation of the edge directions}
+\title{Leave-one-out cross-validation of the interaction outcomes}
 \usage{
-direction_loo(fit, r_eff = 1)
+direction_loo(fit, predict_neutral = TRUE)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
 
-\item{r_eff}{Relative efficiency of the samples, which sets the length of the
-smoothed tail.  1 (default) treats the samples as independent.}
+\item{predict_neutral}{\code{TRUE}: predict every outcome, win, loss or draw, with
+the Davidson model.  \code{FALSE}: predict only who wins the decisive
+interactions, with Bradley-Terry (the Davidson probabilities given that the
+interaction is a win or loss).  Default \code{TRUE}.}
 }
 \value{
-A data frame with one row per edge of \code{G}, in edge order:
-\itemize{
-\item \code{winner}, \code{loser}: the edge's ends, the winner first (for a draw, as in \code{G});
-\item \code{draw}, \code{weight};
-\item \code{elpd}: the leave-one-out log predictive density of the outcome
-(\code{sum(elpd)} is the model's total);
-\item \code{pareto_k}: above 0.7 that edge's estimate is unreliable;
-\item \code{p_win}: decided edges, the leave-one-out probability that the winner beats
-the loser given that the interaction is decided (plain Bradley-Terry); \code{NA}
-for draws.
-}
-
-Two models fitted to the same graph compare edge by edge: the difference of
-the \code{elpd} sums, with standard error \code{sqrt(n) * sd(elpd1 - elpd2)}.
+A list with \code{accuracy}: the share of decisive interactions whose winner
+had leave-one-out probability above 1/2 of beating the loser; and
+\code{log_likelihood}: the mean leave-one-out log probability of the outcome (the
+elpd per interaction).  Both with standard errors (\code{accuracy_se},
+\code{log_likelihood_se}) and the numbers of interactions considered
+(\code{accuracy_num}, \code{log_likelihood_num}).
 }
 \description{
-Each edge of \code{G} in turn has its outcome left out (who won, or that it was a
-draw); the edge itself stays in the network.  The scores and the draw parameter
-make the outcomes independent, so the leave-one-out posterior is the posterior
-reweighted by 1 / p(outcome), with the weights Pareto-smoothed (PSIS-LOO,
-Vehtari, Gelman and Gabry 2017) as in the \code{loo} package and ArviZ.  The
-computation is the C++ core's, shared with the Python package.
+Leave-one-out cross-validation of the interaction outcomes by Pareto-smoothed
+importance sampling (PSIS-LOO; Vehtari, Gelman and Gabry 2017), as ArviZ's
+\code{loo} and the \code{loo} package.
 }
-\details{
-An edge of weight w counts w times and is left out whole: give one edge per
-interaction (a multigraph) for leave-one-interaction-out.
+\examples{
+games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+                    type = c("dominant", "dominant", "dominant", "neutral"))
+fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+              seed = 1, show_progress = FALSE)
+suppressWarnings(direction_loo(fit))  # few samples: some Pareto k > 0.7
 }

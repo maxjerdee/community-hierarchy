@@ -13,6 +13,28 @@ _DATA_IN = Path(__file__).parent.parent / "data" / "inputs"
 _DATA_OUT = Path(__file__).parent.parent / "data" / "outputs"
 
 
+def example_matrix(name: str) -> list[list[float]]:
+    """A matrix written by tests/mathematica/fixtures.nb to tests/data/inputs/<name>.csv."""
+    lines = (_DATA_IN / f"{name}.csv").read_text().split()
+    return [[float(x) for x in line.split(",")] for line in lines]
+
+
+def example_row(name: str) -> list[float]:
+    """A single row (scores, a partition) from tests/data/inputs/<name>.csv."""
+    return example_matrix(name)[0]
+
+
+def example_parameters(name: str) -> dict[str, float]:
+    """The name, value table tests/data/inputs/<name>.csv."""
+    rows = (_DATA_IN / f"{name}.csv").read_text().split()[1:]
+    return {k.strip('"'): float(v.strip('"')) for k, v in (r.split(",") for r in rows)}
+
+
+def matrix_to_edges(matrix: list[list[float]]) -> list[dict[int, float]]:
+    """Dense matrix -> the core's list of {target: weight} per node (zeros left out)."""
+    return [{j: w for j, w in enumerate(row) if w} for row in matrix]
+
+
 def _c2v(concentration: float) -> float:
     return math.exp(
         math.lgamma(concentration + 0.5) - math.lgamma(0.5) - math.lgamma(concentration + 1)

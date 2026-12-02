@@ -10,69 +10,38 @@ import pandas as pd
 import pytest
 from community_hierarchy import Config, Result, fit
 from helpers import (
-    _DATA_IN,
     _DATA_OUT,
     _c2v,
     _small_graph,
+    example_matrix,
+    example_parameters,
+    example_row,
+    matrix_to_edges,
 )
 
 
 # Point-evaluation test against Mathematica fixture
-def _parse_matrix_row(s: str) -> list[int]:
-    """Parse a Mathematica-style '{a, b, c}' vector into a list of ints."""
-    return [int(x) for x in s.strip().strip("{}").split(",")]
-
-
-def _parse_matrix_line(line: str) -> list[list[int]]:
-    """Parse a CSV line whose cells are '{...}' row-vectors into a 2-D list."""
-    import csv as _csv
-
-    cells = next(_csv.reader([line]))
-    return [_parse_matrix_row(c) for c in cells]
-
-
-def _wins_draws_from_rows(win_rows: list[list[int]], draw_rows: list[list[int]]):
-    """Convert dense win/draw matrices to list-of-dicts format."""
-    n = len(win_rows)
-    wins = [{} for _ in range(n)]
-    draws = [{} for _ in range(n)]
-    for i in range(n):
-        for j in range(n):
-            if win_rows[i][j]:
-                wins[i][j] = float(win_rows[i][j])
-            if draw_rows[i][j]:
-                draws[i][j] = float(draw_rows[i][j])
-    return wins, draws
-
-
 def test_point_eval_entropy_components():
     """Entropy components of a 3-node directed graph against Mathematica.
 
-    Reference: the "community-hierarchy test fixtures" section of the model
-    notebook (mathematica/sbm_mcmc.nb, reproduction repository), chPointEvalComponents[Awins,
+    Reference: the "Pieces of the description length" subsection of
+    tests/mathematica/fixtures.nb, chPointEvalComponents[Awins,
     Aties, scores, b, rhoIn, rhoOut, cIn, cOut, alpha, nu, sigmaI, sigmaC], with
     the concentrations cIn, cOut and alpha (the core takes the corresponding
     variations).  Regenerate with tests/mathematica/generate_fixtures.wls.
     Hnu, HsigmaI, HsigmaC are the half-Cauchy priors log(pi(w^2+x^2)/(2w)), w = 4.
     """
-    in_path = _DATA_IN / "wins_draws_3node_point_eval.csv"
+    # The 3-node example network of tests/mathematica/fixtures.nb, read from the
+    # files the notebook writes (tests/data/inputs/example3_*.csv).
     out_path = _DATA_OUT / "wins_draws_3node_point_eval_components.csv"
-
-    lines = in_path.read_text().splitlines()
-    # Input file: two brace-lines (all rows of Awins, then all rows of Aties),
-    # followed by scalar lines (partition, scores, then one param per line).
-    brace_lines = [ln for ln in lines if "{" in ln]
-    scalar_lines = [ln for ln in lines if ln and "{" not in ln]
-
-    win_rows = _parse_matrix_line(brace_lines[0])
-    draw_rows = _parse_matrix_line(brace_lines[1])
-    wins, draws = _wins_draws_from_rows(win_rows, draw_rows)
-
-    partition = [int(x) - 1 for x in scalar_lines[0].split(",")]
-    scores = [float(x) for x in scalar_lines[1].split(",")]
-    rho_in, rho_out, c_in, c_out, alpha, nu, sigma_i, sigma_c = [
-        float(scalar_lines[i]) for i in range(2, 10)
-    ]
+    wins = matrix_to_edges(example_matrix("example3_wins"))
+    draws = matrix_to_edges(example_matrix("example3_draws"))
+    partition = [int(x) - 1 for x in example_row("example3_partition")]
+    scores = example_row("example3_scores")
+    p = example_parameters("example3_parameters")
+    rho_in, rho_out, c_in, c_out, alpha, nu, sigma_i, sigma_c = (
+        p[k] for k in ("rho_in", "rho_out", "c_in", "c_out", "alpha", "nu", "sigma_I", "sigma_C")
+    )
 
     ref = pd.read_csv(out_path)
 
@@ -150,7 +119,7 @@ def test_planted_partition_fit_runs():
         timeout=20.0,
     )
     assert isinstance(result, Result)
-    assert np.isfinite(result.mdl_value)
+    assert np.isfinite(result.mdl)
     df = result.to_frame()
     assert len(df) > 0
     assert "num_groups" in df.columns

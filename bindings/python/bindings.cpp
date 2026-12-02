@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <limits>
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
@@ -51,7 +52,7 @@ public:
     FitResultNative(FitResult r) : FitResult(std::move(r)) {}
 
     // One row per sample: {i}_group and {i}_score for every node i, the fields of
-    // sample_fields(), then sigma_T and alignment.
+    // sample_fields(), then total_depth and alignment.
     py::object samples_df() const {
         py::module_ pd = py::module_::import("pandas");
         const std::size_t ns = samples_.size();
@@ -68,7 +69,7 @@ public:
         }
         for (const SampleField& f : sample_fields()) data[f.name] = column(f);
         for (const auto& p : network_parameters()) {
-            if (data.contains(p.name)) continue;  // sigma_T and alignment
+            if (data.contains(p.name)) continue;  // total_depth and alignment
             std::vector<double> col(ns);
             for (std::size_t s = 0; s < ns; ++s) col[s] = p.get(samples_[s]);
             data[p.name] = py::cast(col);
@@ -106,23 +107,14 @@ public:
         return d;
     }
 
-    py::dict node_properties_dict(const std::string& mode = "auto",
-                                  const std::string& consensus_method = "moc") const {
-        auto r = FitResult::node_properties(mode, consensus_method);
+    py::dict node_properties_dict() const {
+        auto r = FitResult::node_properties();
         py::dict d;
-        d["mode_used"] = py::cast(r.mode_used);
         d["score_mean"] = py::cast(r.score_mean);
         d["score_std"] = py::cast(r.score_std);
         d["group"] = py::cast(r.group);
         d["group_score_mean"] = py::cast(r.group_score_mean);
         return d;
-    }
-
-    py::object coincidence_matrix_numpy() const {
-        auto flat = coincidence_matrix();
-        int n = num_nodes_;
-        py::module_ np = py::module_::import("numpy");
-        return np.attr("reshape")(py::cast(flat), py::make_tuple(n, n));
     }
 
     // Pickling: (num_nodes, [one dict per sample]), keyed by field name, so a
@@ -156,11 +148,10 @@ public:
     }
 
 private:
-    // A field as a typed Python value / column (int, float or bool).
+    // A field as a typed Python value / column (int or float).
     static py::object value(const SampleField& f, const SampleState& s) {
         const double v = f.get(s);
         if (f.type == SampleField::Int) return py::int_(static_cast<long long>(v));
-        if (f.type == SampleField::Bool) return py::bool_(v != 0.0);
         return py::float_(v);
     }
     py::object column(const SampleField& f) const {
@@ -169,11 +160,6 @@ private:
             std::vector<long long> col(ns);
             for (std::size_t s = 0; s < ns; ++s)
                 col[s] = static_cast<long long>(f.get(samples_[s]));
-            return py::cast(col);
-        }
-        if (f.type == SampleField::Bool) {
-            std::vector<bool> col(ns);
-            for (std::size_t s = 0; s < ns; ++s) col[s] = f.get(samples_[s]) != 0.0;
             return py::cast(col);
         }
         std::vector<double> col(ns);
@@ -331,7 +317,6 @@ PYBIND11_MODULE(MCMC_core, m) {
         .def_readonly("H_Adir_G_A_s_nu", &MCMC::H_Adir_G_A_s_nu)
         .def_readonly("H_s_G_b_depths", &MCMC::H_s_G_b_depths)
         .def_readonly("weighted_SBM", &MCMC::weighted_SBM)
-        .def_readwrite("weighted_proposals", &MCMC::weighted_proposals)
         .def_readwrite("adapting", &MCMC::adapting)
         // Step sizes and counts of the continuous moves (MCMC::Kernel), for tests.
         .def_property_readonly("step_score", [](const MCMC& m) { return m.score_kernel.step; })
@@ -388,14 +373,11 @@ PYBIND11_MODULE(MCMC_core, m) {
     py::class_<FitResultNative>(m, "FitResult", py::module_local())
         .def_property_readonly("mdl_value", &FitResultNative::mdl_value)
         .def_property_readonly("num_samples", &FitResultNative::num_samples)
-        .def("mdl_partition", &FitResultNative::mdl_partition)
         .def("consensus_partition", &FitResultNative::consensus_partition,
-             py::arg("method") = "moc", py::arg("refine") = true, py::arg("min_samples") = 1000)
+             py::arg("min_samples") = 1000)
         .def("consensus_sample_indices", &FitResultNative::consensus_sample_indices,
              py::arg("min_samples") = 1000)
         .def("partition_ess", &FitResultNative::partition_ess)
-        .def("modal_num_groups", &FitResultNative::modal_num_groups)
-        .def("coincidence_matrix", &FitResultNative::coincidence_matrix_numpy)
         .def("score_means", &FitResultNative::score_means)
         .def("score_stds", &FitResultNative::score_stds)
         .def("direction_probabilities", &FitResultNative::direction_probabilities,
@@ -419,27 +401,17 @@ PYBIND11_MODULE(MCMC_core, m) {
                 auto r = network_diagnostics(self);
                 py::dict d;
                 d["quantity"] = r.quantity;
+                d["num_samples"] = std::vector<int>(r.quantity.size(), r.num_samples);
                 d["ess_bulk"] = r.ess_bulk;
                 d["ess_tail"] = r.ess_tail;
                 d["rhat"] = r.rhat;
                 return d;
             },
-            "ESS and R-hat of the network-level parameters and H_A_b (src/diagnostics.h).")
-        .def(
-            "score_diagnostics",
-            [](const FitResultNative& self, bool relative) {
-                auto r = score_diagnostics(self, relative);
-                py::dict d;
-                d["ess_bulk"] = r.ess_bulk;
-                d["ess_tail"] = r.ess_tail;
-                d["rhat"] = r.rhat;
-                return d;
-            },
-            py::arg("relative"), "ESS and R-hat of each node's score (src/diagnostics.h).")
+            "ESS and R-hat of the scores, H_A_b and the network-level parameters "
+            "(src/diagnostics.h).")
         .def("network_properties", &FitResultNative::network_properties_dict,
              py::arg("prob") = 0.90)
-        .def("node_properties", &FitResultNative::node_properties_dict, py::arg("mode") = "auto",
-             py::arg("consensus_method") = "moc")
+        .def("node_properties", &FitResultNative::node_properties_dict)
         .def("samples_df", &FitResultNative::samples_df)
         .def("summary", &FitResultNative::summary)
         .def("__getstate__", &FitResultNative::getstate)
@@ -459,9 +431,9 @@ PYBIND11_MODULE(MCMC_core, m) {
            py::object individual_depth_py, py::object individual_depth_init_py,
            py::object group_depth_py, py::object group_depth_init_py, py::object draws_parameter_py,
            py::object num_groups_py, bool num_groups_fixed, int num_chains, int num_samples,
-           int num_warmup, int num_param_warmup, int sweeps_per_sample, double beta,
+           int num_warmup, int sweeps_per_sample,
            int num_tempering_chains, bool merge_split_enabled, int seed, double timeout,
-           bool show_progress, bool weighted_SBM, bool weighted_proposals) {
+           bool show_progress, bool weighted_SBM) {
             auto to_opt_d = [](py::object o) -> std::optional<double> {
                 return o.is_none() ? std::nullopt : std::optional<double>(py::cast<double>(o));
             };
@@ -491,15 +463,12 @@ PYBIND11_MODULE(MCMC_core, m) {
             params.num_chains = num_chains;
             params.num_samples = num_samples;
             params.num_warmup = num_warmup;
-            params.num_param_warmup = num_param_warmup;
             params.sweeps_per_sample = sweeps_per_sample;
-            params.beta = beta;
             params.num_tempering_chains = num_tempering_chains;
             params.merge_split_enabled = merge_split_enabled;
             params.seed = seed;
             params.timeout = timeout;
             params.weighted_SBM = weighted_SBM;
-            params.weighted_proposals = weighted_proposals;
 
             // Abort flag — set by our SIGINT handler so fit() can exit early.
             std::atomic<bool> abort_flag{false};
@@ -514,15 +483,11 @@ PYBIND11_MODULE(MCMC_core, m) {
             // Progress reporting: phase-aware stderr display (pystan style).
             std::mutex mtx;
             std::condition_variable cv;
-            std::atomic<int> warmup_done{0}, burn_done{0}, sample_done{0};
+            std::atomic<int> burn_done{0}, sample_done{0};
             bool fit_finished = false;
             std::thread progress_thread;
 
             if (show_progress) {
-                params.on_warmup = [&](int completed, int) {
-                    warmup_done.store(completed, std::memory_order_relaxed);
-                    cv.notify_one();
-                };
                 params.on_burn_in = [&](int completed, int) {
                     burn_done.store(completed, std::memory_order_relaxed);
                     cv.notify_one();
@@ -532,11 +497,10 @@ PYBIND11_MODULE(MCMC_core, m) {
                     cv.notify_one();
                 };
 
-                const int warmup_total = num_chains * num_param_warmup;
                 const int burn_total = num_chains * num_warmup;
-                const int sample_total = num_chains * params.num_samples;
+                const int sample_total = num_chains * std::max(params.num_samples, 1);
 
-                progress_thread = std::thread([&, warmup_total, burn_total, sample_total]() {
+                progress_thread = std::thread([&, burn_total, sample_total]() {
                     auto emit = [](const char* label, int cur, int total) {
                         int pct = total > 0 ? static_cast<int>(100.0 * cur / total) : 100;
                         std::ostringstream ss;
@@ -569,32 +533,7 @@ PYBIND11_MODULE(MCMC_core, m) {
                         std::cerr << '\n' << std::flush;
                     };
 
-                    // Show both param-warmup and burn-in under a single "Warmup:" line.
-                    const int total_warmup_combined = warmup_total + burn_total;
-                    if (total_warmup_combined > 0) {
-                        emit("Warmup:   ", 0, total_warmup_combined);
-                        int last = -1;
-                        while (true) {
-                            std::unique_lock<std::mutex> lock(mtx);
-                            int cur = warmup_done.load(std::memory_order_relaxed) +
-                                      burn_done.load(std::memory_order_relaxed);
-                            cv.wait_for(lock, std::chrono::milliseconds(100),
-                                        [&] { return fit_finished || cur != last; });
-                            cur = warmup_done.load(std::memory_order_relaxed) +
-                                  burn_done.load(std::memory_order_relaxed);
-                            bool stopping = fit_finished;
-                            lock.unlock();
-                            if (cur != last) {
-                                emit("Warmup:   ", cur, total_warmup_combined);
-                                last = cur;
-                            }
-                            if (cur >= total_warmup_combined || stopping) break;
-                        }
-                        int final_cur = warmup_done.load() + burn_done.load();
-                        if (final_cur < total_warmup_combined)
-                            emit("Warmup:   ", final_cur, total_warmup_combined);
-                        std::cerr << '\n' << std::flush;
-                    }
+                    run_phase(burn_done, burn_total, "Warmup:   ");
                     run_phase(sample_done, sample_total, "Sampling: ");
                 });
             }
@@ -635,9 +574,9 @@ PYBIND11_MODULE(MCMC_core, m) {
         py::arg("initial_group_depth") = py::none(), py::arg("draws_parameter") = py::none(),
         py::arg("num_groups") = py::none(), py::arg("num_groups_fixed") = false,
         py::arg("num_chains") = 4, py::arg("num_samples") = 1000,
-        py::arg("num_warmup") = 500, py::arg("num_param_warmup") = 0,
-        py::arg("sweeps_per_sample") = 10, py::arg("beta") = 1.0,
+        py::arg("num_warmup") = 500,
+        py::arg("sweeps_per_sample") = 10,
         py::arg("num_tempering_chains") = 1, py::arg("merge_split_enabled") = true,
         py::arg("seed") = 0, py::arg("timeout") = std::numeric_limits<double>::infinity(), py::arg("show_progress") = false,
-        py::arg("weighted_SBM") = false, py::arg("weighted_proposals") = false);
+        py::arg("weighted_SBM") = false);
 }

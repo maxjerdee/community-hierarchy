@@ -17,24 +17,16 @@
     .Call(`_communityhierarchy_ch_network_properties`, res, prob)
 }
 
-.ch_node_properties <- function(res, mode, consensus_method) {
-    .Call(`_communityhierarchy_ch_node_properties`, res, mode, consensus_method)
+.ch_node_properties <- function(res) {
+    .Call(`_communityhierarchy_ch_node_properties`, res)
 }
 
-.ch_consensus_partition <- function(res, method, refine, min_samples) {
-    .Call(`_communityhierarchy_ch_consensus_partition`, res, method, refine, min_samples)
+.ch_consensus_partition <- function(res, min_samples) {
+    .Call(`_communityhierarchy_ch_consensus_partition`, res, min_samples)
 }
 
-.ch_mdl <- function(res) {
-    .Call(`_communityhierarchy_ch_mdl`, res)
-}
-
-.ch_partition_ess <- function(res) {
-    .Call(`_communityhierarchy_ch_partition_ess`, res)
-}
-
-.ch_coincidence_matrix <- function(res) {
-    .Call(`_communityhierarchy_ch_coincidence_matrix`, res)
+.ch_mdl_value <- function(res) {
+    .Call(`_communityhierarchy_ch_mdl_value`, res)
 }
 
 .ch_direction_probabilities <- function(res, a, b, draws_allowed) {
@@ -47,10 +39,6 @@
 
 .ch_diagnostics <- function(res) {
     .Call(`_communityhierarchy_ch_diagnostics`, res)
-}
-
-.ch_score_diagnostics <- function(res, relative) {
-    .Call(`_communityhierarchy_ch_score_diagnostics`, res, relative)
 }
 
 .ch_resolve_model <- function(groups_model, hierarchy_model, interaction, mixing_variation, assortative, degree_correction, given, has_neutral) {

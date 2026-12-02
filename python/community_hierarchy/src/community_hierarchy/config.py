@@ -129,76 +129,39 @@ def _check_model_for_graph(config: "Config", has_neutral: bool, num_nodes: int) 
 
 @dataclass(frozen=True)
 class Config:
-    """Model configuration for community and hierarchy inference.
+    """Configuration of the community-hierarchy model.
 
-    Every field has a default, so ``Config()`` is the full coupled model with
-    everything inferred.  Fields left unset take the value of the
-    ``hierarchy_model`` / ``interaction`` presets.
+    Every field has a default: ``Config()`` alone couples the degree-corrected SBM to the Bradley-Terry model of ranks.
 
     Attributes
     ----------
     groups_model : {"traditional_SBM", "planted_partition"}
-        Community structure model.  ``"traditional_SBM"`` (default): the
-        stochastic block model, in which each pair of groups has its own rate
-        of connection.  ``"planted_partition"``: one rate for edges within
-        groups and one for edges between groups (``density_in``,
-        ``density_out``).  Both are degree-corrected unless
-        ``degree_correction=False``.
+        Community structure model.  ``"traditional_SBM"``: stochastic block model where the connection rate between each pair of groups is independently inferred (exponential prior).  ``"planted_partition"``: SBM where all nodes in the same group connect at rate ``density_in`` and all nodes in different groups connect at rate ``density_out``.  Both are degree-corrected unless ``degree_correction=False``.  Default ``"traditional_SBM"``.
     hierarchy_model : {"bradley_terry", "bradley_terry_draws"}, optional
-        ``"bradley_terry"`` fixes ``draws_parameter`` at 0 (no draws; neutral
-        edges are not used for the hierarchy, but still count in the community
-        structure).  ``"bradley_terry_draws"``
-        models draws.  Unset: ``"bradley_terry_draws"`` if the graph has a
-        ``type="neutral"`` edge, else ``"bradley_terry"``.
+        Model of the interaction outcomes: ``"bradley_terry_draws"``, the Davidson model, or the standard Bradley-Terry ``"bradley_terry"``.  Default: ``"bradley_terry_draws"`` if neutral interactions are present, else ``"bradley_terry"``.
     interaction : {"coupled", "independent"}
-        ``"coupled"`` (default): scores are group mean plus individual
-        deviation, with ``group_depth`` inferred.  ``"independent"``:
-        ``group_depth`` is fixed at 0, so scores do not depend on the groups.
+        ``"coupled"``: scores modeled as group score plus an individual residual, with ``group_depth`` inferred.  ``"independent"``: ``group_depth`` is fixed at 0, so scores and groups are inferred independently (unaligned).  Default ``"coupled"``.
     degree_correction : bool
-        True (default): degree correction with a uniform prior over each
-        group's degree sequence.  False: none.  Model names do not imply it.
-    individual_depth : float > 0 or None, optional
-        Spread of individual scores about their group mean (sigma_I).
-        None or unset: inferred.
-    group_depth : float >= 0 or None, optional
-        Spread of the group mean scores (sigma_G).  None or unset: inferred
-        (fixed at 0 by ``interaction="independent"``; giving any other value
-        together with ``"independent"`` raises ``ValueError``).
-    draws_parameter : float >= 0 or None, optional
-        Draw propensity nu: a draw between i and j has weight
-        ``nu * exp((s_i + s_j) / 2)`` against ``exp(s_i)`` and ``exp(s_j)``
-        for the two wins.  None or unset: inferred (fixed at 0 by
-        ``hierarchy_model="bradley_terry"``; giving any other value then
-        raises ``ValueError``).
-    num_groups : int or None, optional
-        Fix the number of communities.  None or unset: inferred.
-    group_attribute : str or None
-        Name of a node attribute holding fixed community labels (any
-        hashable values).  The partition is then not sampled.
-    hierarchy_attribute : str or None
-        Name of a numeric node attribute holding fixed scores.  The scores
-        are then not sampled.
+        Whether to degree-correct the stochastic block model that identifies groups.  Default True.
+    individual_depth : float, optional
+        Typical variation of individual scores, sigma_I (> 0).  Default: inferred.
+    group_depth : float, optional
+        Typical variation of group scores, sigma_G (>= 0).  Default: inferred.
+    draws_parameter : float, optional
+        Draw propensity nu (>= 0): a draw between i and j has weight ``nu * exp((s_i + s_j) / 2)`` against ``exp(s_i)`` and ``exp(s_j)`` for the two wins.  Default: inferred.
+    num_groups : int, optional
+        Number of communities to identify.  Default: inferred.
+    group_attribute : str, optional
+        Name of a node attribute to treat as fixed community labels (any hashable values).  The partition is then not sampled.  Default None.
+    hierarchy_attribute : str, optional
+        Name of a numeric node attribute to treat as fixed scores.  The scores are then not sampled.  Default None.
     weighted_SBM : bool, optional
-        Model edge weights as real-valued strengths instead of as numbers of
-        interactions: the binary network follows the SBM, the weights between
-        two groups are uniform on the simplex of their total (Peixoto 2018), and
-        the totals of the group pairs joined by an edge are uniform on the
-        simplex of the overall weight.  The inferred groups do not depend on
-        the unit of weight.  Weights must be finite and positive.  Unset: True
-        if an edge of the network that drives the communities (``group_graph``
-        if given, else ``G``) has a ``weight`` other than 1, else False.
-    weighted_proposals : bool
-        weighted_SBM only.  False (default): the block-informed partition
-        proposals pick neighbours and groups by binary edge counts, as
-        graph-tool does; True: by edge weight (experimental; no mixing gain on
-        the journal network).  Either leaves the posterior unchanged.
+        Model edge weights as real-valued strengths instead of as numbers of interactions.  The binary mask of edge existence is modeled by the choice of ``groups_model``, and the weight layer by the non-nested, microcanonical model of Peixoto (2018).  Default: True if any edge has a weight not equal to 1.
 
     Raises
     ------
     ValueError
-        On an unknown preset name, an invalid value, or an explicit value
-        that the chosen preset would override (see ``group_depth`` and
-        ``draws_parameter``).
+        On an unknown preset name, an invalid value, or an explicit value that the chosen preset would override.
     """
 
     groups_model: str = "traditional_SBM"
@@ -216,7 +179,6 @@ class Config:
     group_attribute: Optional[str] = None
     hierarchy_attribute: Optional[str] = None
     weighted_SBM: object = _UNSET  # bool | _UNSET
-    weighted_proposals: bool = False
 
     def __repr__(self) -> str:
         fields = ", ".join(
@@ -234,7 +196,7 @@ class Config:
             val = getattr(self, name)
             if val is not _UNSET and not isinstance(val, str):
                 raise ValueError(f"Unknown {name} {val!r}")
-        for name in ("degree_correction", "weighted_SBM", "weighted_proposals"):
+        for name in ("degree_correction", "weighted_SBM"):
             val = getattr(self, name)
             if not isinstance(val, bool) and not (name == "weighted_SBM" and val is _UNSET):
                 raise ValueError(f"{name} must be True or False, got {val!r}")

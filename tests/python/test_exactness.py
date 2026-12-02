@@ -25,6 +25,7 @@ import community_hierarchy.MCMC_core as native
 import numpy as np
 import pandas as pd
 import pytest
+from helpers import example_matrix, example_parameters, example_row, matrix_to_edges
 
 
 def _c2v(concentration: float) -> float:
@@ -53,18 +54,20 @@ def _batch_se(trace, batches=50):
 # A small directed network with wins and a draw, scores fixed at distinct values,
 # densities / variations / depths fixed: the only random variable is the
 # partition, whose posterior is q! exp(-(H_b + H_s + H_A_G_b)) over partitions.
-N6 = 6
-WINS6 = [{1: 1.0, 2: 1.0}, {2: 1.0}, {}, {4: 1.0, 5: 1.0}, {5: 1.0}, {0: 1.0}]
-DRAWS6 = [{}, {}, {3: 1.0}, {2: 1.0}, {}, {}]  # draws are listed in both directions
-SCORES6 = [0.9, 0.3, -0.4, 0.7, 0.1, -0.8]
-# The same network with uneven real-valued weights, for the weighted SBM
-WINS6W = [{1: 7.5, 2: 0.6}, {2: 3.2}, {}, {4: 0.4, 5: 9.0}, {5: 1.7}, {0: 2.3}]
-DRAWS6W = [{}, {}, {3: 4.1}, {2: 4.1}, {}, {}]
+# It is the 6-node example network of tests/mathematica/fixtures.nb, read from the
+# files the notebook writes (tests/data/inputs/example6_*.csv); the weighted version
+# has uneven real-valued weights on the same edges.  Draws are listed in both directions.
+WINS6 = matrix_to_edges(example_matrix("example6_wins"))
+DRAWS6 = matrix_to_edges(example_matrix("example6_draws"))
+WINS6W = matrix_to_edges(example_matrix("example6_wins_weighted"))
+DRAWS6W = matrix_to_edges(example_matrix("example6_draws_weighted"))
+SCORES6 = example_row("example6_scores")
+PARAMS6 = example_parameters("example6_parameters")
+N6 = len(SCORES6)
 
 
 def _state6(partition, seed=0, weighted=False):
     q = len(set(partition))
-    vi = _c2v(1.0)
     return native.MCMC(
         WINS6W if weighted else WINS6,
         DRAWS6W if weighted else DRAWS6,
@@ -76,21 +79,21 @@ def _state6(partition, seed=0, weighted=False):
         q,
         False,
         True,
-        vi,
+        _c2v(PARAMS6["c_in"]),
         True,
-        vi,
+        _c2v(PARAMS6["c_out"]),
         True,
-        0.5,
+        _c2v(PARAMS6["alpha"]),
         True,
-        1.0,
+        PARAMS6["sigma_I"],
         True,
-        1.0,
+        PARAMS6["sigma_C"],
         True,
-        1.0,
+        PARAMS6["nu"],
         True,
         seed,
-        0.4,
-        0.15,
+        PARAMS6["rho_in"],
+        PARAMS6["rho_out"],
         weighted,
     )
 
@@ -146,10 +149,8 @@ def test_core_energies_give_the_exact_partition_posterior(weighted):
     np.testing.assert_allclose(np.r_[Pq, p01, p03], np.r_[ref_Pq, ref_p01, ref_p03], atol=1e-6)
 
 
-def _run6(moves, steps, seed, weighted=False, weighted_proposals=None):
+def _run6(moves, steps, seed, weighted=False):
     st = _state6(list(range(N6)), seed=seed, weighted=weighted)
-    if weighted_proposals is not None:
-        st.weighted_proposals = weighted_proposals
     st.set_beta(1.0)  # the constructor leaves beta = 0 until the first MCMC_sweep
     rng = np.random.default_rng(seed)
     f = {
@@ -192,24 +193,21 @@ def test_partition_kernels_match_exact_posterior(exact6, moves):
 
 
 @pytest.mark.statistical
-@pytest.mark.parametrize("weighted_proposals", [True, False])
-def test_weighted_partition_kernels_match_exact_posterior(weighted_proposals):
-    """Weighted SBM: the block-informed proposals either follow the edge weights
-    (the default) or the binary edge counts; both must leave the exact
-    partition posterior invariant."""
+def test_weighted_partition_kernels_match_exact_posterior():
+    """Weighted SBM: the partition kernels (block-informed proposals on the binary
+    edge counts) must leave the exact partition posterior invariant."""
     Pq, p01, p03 = _exact6_fixture(weighted=True)
     q, s01, s03 = _run6(
         ["site", "merge", "split", "ms"],
         300_000,
         seed=12,
         weighted=True,
-        weighted_proposals=weighted_proposals,
     )
     Eq = float(np.dot(np.arange(N6 + 1), Pq))
     for name, trace, exact in [("E[q]", q, Eq), ("P(0~1)", s01, p01), ("P(0~3)", s03, p03)]:
         se = _batch_se(trace)
         assert abs(trace.mean() - exact) < 5 * se + 1e-3, (
-            f"weighted_proposals={weighted_proposals}: {name} = {trace.mean():.4f}, "
+            f"weighted SBM: {name} = {trace.mean():.4f}, "
             f"exact {exact:.4f}, 5 SE = {5 * se:.4f}"
         )
 

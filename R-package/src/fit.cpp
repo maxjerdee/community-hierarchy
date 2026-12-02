@@ -18,12 +18,12 @@ namespace {
 
 // Progress counters shared by the chains (atomic: the chains run in parallel).
 struct Progress {
-    std::atomic<int> param_warmup{0}, warmup{0}, samples{0};
+    std::atomic<int> warmup{0}, samples{0};
 };
 
 // The inverse temperatures of the replicas: beta alone, or with K > 1 replicas
 // 0 and then K - 1 values geometrically spaced from beta / (K - 1) to beta.  The
-// last replica is at beta, and is the one recorded.
+// last replica is at beta (1, the posterior), and is the one recorded.
 std::vector<double> beta_ladder(double beta, int K) {
     if (K == 1) return {beta};
     std::vector<double> betas = {0.0};
@@ -44,7 +44,7 @@ public:
           // seed + chain in 64-bit arithmetic (an int sum would overflow near INT_MAX).
           seed_(static_cast<std::uint64_t>(static_cast<std::int64_t>(p.seed) + chain_id)),
           swap_rng_(seed_ + 999983ULL),
-          betas_(beta_ladder(p.beta, p.num_tempering_chains)) {
+          betas_(beta_ladder(1.0, p.num_tempering_chains)) {
         // This thread's move generator, seeded once per chain; the replicas are
         // built without reseeding it (new_chain), so they share one stream.
         rng.seed(static_cast<std::mt19937::result_type>(seed_));
@@ -55,27 +55,11 @@ public:
     }
 
     std::vector<SampleState> run() {
-        param_warmup();
         warmup();
         return sample();
     }
 
 private:
-    // Before warm-up: the partition and scores frozen, so the continuous parameters
-    // reach their conditional posterior before the partition is free to move.
-    void param_warmup() {
-        if (p_.num_param_warmup == 0) return;
-        for (auto& c : replicas_) c.partition_fixed = c.scores_fixed = true;
-        for (int it = 0; it < p_.num_param_warmup && running(); ++it) {
-            sweep();
-            report(p_.on_warmup, progress_.param_warmup, p_.num_chains * p_.num_param_warmup);
-        }
-        for (auto& c : replicas_) {
-            c.partition_fixed = p_.partition_fixed;
-            c.scores_fixed = p_.scores_fixed;
-        }
-    }
-
     // Warm-up: the step sizes adapt (Robbins-Monro, globals.h) and the weight of the
     // collective moves is retuned; both are frozen for sampling, so the sampling
     // kernel is fixed and exact.
@@ -93,8 +77,14 @@ private:
 
     // Sampling: num_samples iterations, the state after each one recorded.
     // (sweeps_per_sample sets the spacing, so there is no separate thinning.)
+    // num_samples = 0 records the state after warm-up once, without moving it:
+    // with no warm-up, the starting state (to evaluate a given partition and scores).
     std::vector<SampleState> sample() {
         std::vector<SampleState> draws;
+        if (p_.num_samples == 0) {
+            draws.push_back(replicas_.back().snapshot(chain_id_));
+            return draws;
+        }
         draws.reserve(static_cast<std::size_t>(p_.num_samples));
         for (int it = 0; it < p_.num_samples && running(); ++it) {
             sweep();

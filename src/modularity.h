@@ -20,13 +20,10 @@ using AdjacencyList = std::vector<std::unordered_map<int, double>>;
 // equal gains go to the pair with the smaller ids.  With num_groups, merging
 // continues past a negative gain until num_groups communities remain (when no
 // connected pair is left, the two largest communities are merged), as networkx's
-// greedy_modularity_communities(cutoff=k, best_n=k).  Without num_groups,
-// communities smaller than max(2, floor(n / 20)) nodes are then merged into the
-// community they share the most edges with (pass after pass, until none moves),
-// because greedy modularity leaves many small satellites around the large groups.
+// greedy_modularity_communities(cutoff=k, best_n=k).
 //
 // Labels 0..K-1 number the communities by size, largest first (ties: the community
-// with the smaller first node); merged satellites keep their target's label.
+// with the smaller first node).
 std::vector<int> greedy_modularity_partition(const AdjacencyList& wins, const AdjacencyList& draws,
                                              const AdjacencyList& group_adj,
                                              std::optional<int> num_groups);

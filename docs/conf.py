@@ -33,6 +33,7 @@ exclude_patterns = [
     ".env",
     ".venv",
     "ARCHITECTURE.md",   # not part of the docs: read on GitHub
+    "api_docstrings.md",  # the docstrings, edited here and pushed to the sources (tools/docstrings.py)
 ]
 
 html_theme = "furo"

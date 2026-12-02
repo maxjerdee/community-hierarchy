@@ -45,39 +45,12 @@ def test_result_getitem_shapes(small_result):
         result["nope"]
 
 
-def test_result_mdl_value(small_result):
+def test_result_mdl(small_result):
     result = small_result
-    assert isinstance(result.mdl_value, float)
+    assert isinstance(result.mdl, float)
     df = result.to_frame()
     total_dl = df["H_A_b"] + df["H_Adir_G_A_s_nu"] + df["H_s_G_b_depths"]
-    assert result.mdl_value == pytest.approx(float(total_dl.min()))
-
-
-def test_result_mdl_partition_shape(small_result):
-    result = small_result
-    G = _small_graph()
-    p = result.mdl_partition
-    assert isinstance(p, np.ndarray)
-    assert len(p) == G.number_of_nodes()
-
-
-def test_result_score_means_shape(small_result):
-    result = small_result
-    G = _small_graph()
-    s = result.score_means
-    assert isinstance(s, np.ndarray)
-    assert len(s) == G.number_of_nodes()
-    assert s.dtype == float
-
-
-def test_result_score_stds_shape(small_result):
-    result = small_result
-    G = _small_graph()
-    s = result.score_stds
-    assert isinstance(s, np.ndarray)
-    assert len(s) == G.number_of_nodes()
-    assert s.dtype == float
-    assert np.all(s >= 0)
+    assert result.mdl == pytest.approx(float(total_dl.min()))
 
 
 # New API: network_properties_df and node_properties_df
@@ -87,10 +60,10 @@ def test_result_network_properties_df_columns(small_result):
     assert list(npdf.columns) == ["parameter", "mean", "std", "hdi_lo", "hdi_hi"]
     params = set(npdf["parameter"])
     assert "alignment" in params
-    assert "sigma_T" in params
+    assert "total_depth" in params
     assert "group_depth" in params
     assert "num_groups" in params
-    assert len(npdf) == 11  # 9 base + sigma_T + alignment
+    assert len(npdf) == 11  # 9 base + total_depth + alignment
 
 
 def test_result_network_properties_df_prob():
@@ -119,7 +92,7 @@ def test_result_network_properties_df_agrees_with_draws():
         "individual_depth",
         "group_depth",
         "draws_parameter",
-        "sigma_T",
+        "total_depth",
         "alignment",
     ):
         np.testing.assert_allclose(npdf.loc[p, "mean"], result[p].mean(), rtol=1e-9)
@@ -153,39 +126,6 @@ def test_result_node_properties_df_sort(small_result):
     assert back.equals(plain)
 
 
-def test_result_node_properties_df_partition_modes(small_result):
-    result = small_result
-    df_auto = result.node_properties_df(partition="auto")
-    df_mdl = result.node_properties_df(partition="mdl")
-    df_cons = result.node_properties_df(partition="consensus")
-    # score_mean must be identical across all modes (it's always the posterior mean)
-    np.testing.assert_array_equal(df_auto["score_mean"].values, df_mdl["score_mean"].values)
-    np.testing.assert_array_equal(df_auto["score_mean"].values, df_cons["score_mean"].values)
-
-
-def test_result_node_properties_df_auto_large_warns(monkeypatch):
-    """Auto mode must warn and fall back to mdl for n > 3000."""
-    G = _small_graph()
-    result = fit(Config(), G, num_samples=20, timeout=10.0)
-    # Simulate a large network by extending _node_order to 3001 elements.
-    # The warning fires in Python before the C++ call; the subsequent
-    # DataFrame construction raises ValueError (C++ arrays are 6 elements
-    # while _node_order is 3001), which we swallow — only the warning matters.
-    big_order = tuple(f"node_{i}" for i in range(3001))
-    monkeypatch.setattr(result, "_node_order", big_order)
-    with pytest.warns(UserWarning, match="mdl_partition"):
-        try:
-            result.node_properties_df(partition="auto", consensus_method="binder")
-        except (ValueError, Exception):
-            pass  # expected: column length mismatch after monkeypatching
-
-
-def test_result_node_properties_df_invalid_partition(small_result):
-    result = small_result
-    with pytest.raises(Exception):  # C++ raises for unknown mode string
-        result.node_properties_df(partition="bogus")
-
-
 def test_result_consensus_partition_shape(small_result):
     result = small_result
     G = _small_graph()
@@ -195,53 +135,8 @@ def test_result_consensus_partition_shape(small_result):
     assert cp.dtype in (np.int32, np.int64, int)
 
 
-def test_result_coincidence_matrix_shape(small_result):
-    result = small_result
-    G = _small_graph()
-    cm = result.coincidence_matrix()
-    n = G.number_of_nodes()
-    assert cm.shape == (n, n)
-    np.testing.assert_allclose(np.diag(cm), np.ones(n))
-
-
-# The consensus is Dahl's method at the modal number of groups, followed by a
-# greedy single-node descent on the same Binder loss with that count HELD.  The
-# descent closes a gap measured at up to 19% of the loss on real networks
-# (package-testing/asbm/consensus_refinement) without changing the group count.
-def _binder_loss(p, C):
-    p = np.asarray(p)
-    n = len(p)
-    iu = np.triu_indices(n, 1)
-    same = p[:, None] == p[None, :]
-    return float(np.where(same, 1 - C, C)[iu].sum())
-
-
-def test_consensus_refinement_lowers_loss_and_keeps_group_count():
-    G = nx.gnp_random_graph(40, 0.12, seed=4, directed=True)
-    r = fit(
-        Config(),
-        G,
-        num_chains=2,
-        num_samples=30,
-        sweeps_per_sample=2,
-        num_warmup=50,
-        seed=3,
-        show_progress=False,
-    )
-    C = np.asarray(r.coincidence_matrix())
-    raw = r.consensus_partition("binder", refine=False)
-    ref = r.consensus_partition("binder")
-
-    assert len(set(ref)) == len(set(raw))  # group count held
-    assert _binder_loss(ref, C) <= _binder_loss(raw, C) + 1e-9  # never worse
-    assert list(r.consensus_partition("binder")) == list(ref)  # deterministic
-    # every group is still populated
-    assert min(np.bincount(np.asarray(ref))[np.bincount(np.asarray(ref)) > 0]) >= 1
-
-
 # Default consensus is the maximum-overlap consensus (Peixoto 2021) with the
-# number of groups free, as graph-tool's partition_overlap_center;
-# "moc_modal_k" and "binder" hold the number of groups at the posterior mode.
+# number of groups free, as graph-tool's partition_overlap_center.
 # The thinning keeps max(min_samples, ESS of H_A_b) evenly spaced samples.
 def _overlap(c, b):
     from scipy.optimize import linear_sum_assignment
@@ -269,30 +164,20 @@ def _small_fit():
     )
 
 
-def test_consensus_methods_group_counts():
+def test_consensus_is_deterministic():
     r = _small_fit()
-    K = int(r.to_frame()["num_groups"].mode().min())
-    moc = r.consensus_partition()  # default is unrestricted MOC
-    assert list(moc) == list(r.consensus_partition("MOC"))  # case-insensitive, deterministic
-    assert len(set(r.consensus_partition("moc_modal_k"))) == K
-    assert len(set(r.consensus_partition("binder"))) == K
-    with pytest.raises(ValueError):
-        r.consensus_partition("vi")
+    assert list(r.consensus_partition()) == list(r.consensus_partition())
 
 
 def test_moc_overlap_no_worse_than_its_starts():
-    """Each MOC ascends from its starts, so its total overlap with the samples is
-    no worse than theirs: for "moc_modal_k" the first modal-K sample, for "moc"
-    the one-group partition, the first sample and the "moc_modal_k" consensus."""
+    """The MOC ascends from its starts, so its total overlap with the samples is
+    no worse than theirs: the one-group partition and the first sample."""
     r = _small_fit()
     df = r.to_frame()
     P = df[[f"{v}_group" for v in r._node_order]].values
-    K = int(df["num_groups"].mode().min())
     total = lambda c: sum(_overlap(c, p) for p in P)
-    fixed, free = total(r.consensus_partition("moc_modal_k")), total(r.consensus_partition())
-    assert fixed >= total([p for p in P if len(set(p)) == K][0])
+    free = total(r.consensus_partition())
     assert free >= total(P[0]) and free >= total(np.zeros(P.shape[1], int))
-    assert free >= fixed
 
 
 def test_unrestricted_moc_recovers_planted_partition():
@@ -318,7 +203,7 @@ def test_unrestricted_moc_recovers_planted_partition():
         samples.append(d)
     res = type(nat).__new__(type(nat))
     res.__setstate__((len(x), samples))
-    c = np.asarray(res.consensus_partition("moc", True, 1000))
+    c = np.asarray(res.consensus_partition(1000))
     assert _overlap(c, x) == len(x) and len(set(c)) == len(set(x))
 
 
@@ -337,7 +222,9 @@ def test_consensus_thinning_floor_and_ess():
     T = r._native.num_samples
     assert len(r._native.consensus_sample_indices(1000)) == T  # fewer than floor: all
     assert len(r._native.consensus_sample_indices(0)) == T  # 0 disables thinning
-    ess = r.partition_ess()
+    d = r.diagnostics_df()
+    ess = float(d.loc[d["quantity"] == "H_A_b", "ess_bulk"].iloc[0])
+    assert ess == r._native.partition_ess()  # the row consensus_partition thins by
     m = len(r._native.consensus_sample_indices(50))
     assert m == min(T, max(50, int(np.ceil(ess))))
     idx = r._native.consensus_sample_indices(50)
@@ -419,8 +306,9 @@ def test_plot_adjacency_matrix(small_result):
     from community_hierarchy import plot_adjacency_matrix
 
     G = _small_graph()
-    fig, ax = plot_adjacency_matrix(G, small_result)
-    plt.close(fig)
+    for log_scale in (False, True):
+        fig, ax = plot_adjacency_matrix(G, small_result, log_scale_weights=log_scale)
+        plt.close(fig)
     with pytest.raises(TypeError, match="graph first"):
         plot_adjacency_matrix(small_result, G)
 
@@ -434,27 +322,20 @@ def test_plot_node_properties_options(small_result):
     import matplotlib.pyplot as plt
     from community_hierarchy import plot_node_properties
 
-    result = small_result
-    df = result.node_properties_df()
-    groups = sorted(df.group.unique())
-    first = df.node.iloc[0]
-    for src in (result, df):
-        for labels in ("ticks", "ladder", "none"):
-            fig, ax = plot_node_properties(
-                src,
-                labels=labels,
-                flip=True,
-                annotate={first: "x"},
-                filled={first},
-                palette={g: "C0" for g in groups},
-                group_labels={g: f"g{g}" for g in groups},
-            )
-            assert ax.get_ylabel()
-            plt.close(fig)
+    K = small_result.node_properties_df().group.nunique()
+    for labels, n_text in (("top", K), ("all", len(small_result.node_properties_df())), ("none", 0)):
+        fig, ax = plot_node_properties(small_result, node_labels=labels)
+        assert ax.get_ylabel() and len(ax.get_xticks()) == K
+        assert len(ax.texts) == n_text
+        plt.close(fig)
     with pytest.raises(ValueError):
-        plot_node_properties(df, labels="sideways")
+        plot_node_properties(small_result, node_labels="some")
+    fig, ax = plot_node_properties(small_result, colors=["black"] * K)
+    plt.close(fig)
+    with pytest.raises(ValueError, match="colors"):
+        plot_node_properties(small_result, colors=[])
     with pytest.raises(TypeError):
-        plot_node_properties([1, 2, 3])
+        plot_node_properties(small_result.node_properties_df())
 
 
 def test_plot_MCMC_entropy_draws_one_line_per_chain():
@@ -475,8 +356,12 @@ def test_write_gml_uses_network_properties(tmp_path):
 
     ch.write_gml_with_inferences(_graph(), str(out), r)  # filterwarnings=error: no deprecation
     H = nx.read_gml(out)
-    for key in ("inferred_alignment_mean", "inferred_sigma_T_hdi_lo", "inferred_group_depth_hdi_hi"):
+    for key in ("inferred_alignment_mean", "inferred_total_depth_hdi_lo", "inferred_group_depth_hdi_hi"):
         assert key in H.graph
+    for row in r.node_properties_df().itertuples(index=False):
+        attrs = H.nodes[str(row.node)]
+        assert attrs["inferred_group"] == row.group
+        assert attrs["inferred_score"] == pytest.approx(row.score_mean)
 
 
 def test_diagnostics_match_arviz():
@@ -511,7 +396,7 @@ def test_print_summarises_the_fit(ranked_result):
     text = repr(ranked_result)
     assert "\n" not in text
     assert text.startswith(f"Result, {ranked_result._native.num_samples} samples: num_groups ")
-    assert ", sigma_T " in text and ", alignment " in text
+    assert ", total_depth " in text and ", alignment " in text
 
 
 def test_print_leaves_out_a_fixed_alignment():
@@ -519,4 +404,4 @@ def test_print_leaves_out_a_fixed_alignment():
     r = fit(
         Config(interaction="independent"), _graph(), num_samples=20, seed=1, show_progress=False
     )
-    assert "sigma_T" in repr(r) and "alignment" not in repr(r)
+    assert "total_depth" in repr(r) and "alignment" not in repr(r)

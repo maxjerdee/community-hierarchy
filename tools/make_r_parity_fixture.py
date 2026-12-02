@@ -59,5 +59,5 @@ res = ch.fit(
 )
 res.to_frame()[cols].to_csv(f"{out}/parity_default_samples.csv", index=False, float_format="%.17g")
 # Leave-one-out cross-validation of the directions of that fit (C++ core, src/loo.h).
-res.direction_loo_df().to_csv(f"{out}/parity_loo.csv", index=False, float_format="%.17g")
+res._direction_loo_edges().to_csv(f"{out}/parity_loo.csv", index=False, float_format="%.17g")
 print("community_hierarchy", ch.__version__, len(res.to_frame()), "samples")

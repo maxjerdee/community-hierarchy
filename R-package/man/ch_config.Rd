@@ -2,7 +2,7 @@
 % Please edit documentation in R/config.R
 \name{ch_config}
 \alias{ch_config}
-\title{Model configuration}
+\title{Configuration of the community-hierarchy model}
 \usage{
 ch_config(
   groups_model = "traditional_SBM",
@@ -19,74 +19,72 @@ ch_config(
   num_groups,
   group_attribute = NULL,
   hierarchy_attribute = NULL,
-  weighted_SBM,
-  weighted_proposals = FALSE
+  weighted_SBM
 )
 }
 \arguments{
-\item{groups_model}{Community-structure model.  \code{"traditional_SBM"}
-(default): the stochastic block model, in which each pair of groups has its
-own rate of connection.  \code{"planted_partition"}: one rate for edges within
-groups and one for edges between groups (\code{density_in}, \code{density_out}).  Both
-are degree-corrected unless \code{degree_correction = FALSE}.}
+\item{groups_model}{Community structure model.  \code{"traditional_SBM"}:
+stochastic block model where the connection rate between each pair of groups
+is independently inferred (exponential prior).  \code{"planted_partition"}: SBM
+where all nodes in the same group connect at rate \code{density_in} and all nodes
+in different groups connect at rate \code{density_out}.  Both are degree-corrected
+unless \code{degree_correction = FALSE}.  Default \code{"traditional_SBM"}.}
 
-\item{hierarchy_model}{\code{"bradley_terry"} (no draws: \code{draws_parameter} is fixed
-at 0, and a graph with neutral edges is an error) or \code{"bradley_terry_draws"}
-(draws as in Davidson 1970).  Left out: \code{"bradley_terry_draws"} if the graph
-has a neutral edge, else \code{"bradley_terry"}.}
+\item{hierarchy_model}{Model of the interaction outcomes:
+\code{"bradley_terry_draws"}, the Davidson model, or the standard Bradley-Terry
+\code{"bradley_terry"} (\code{draws_parameter} fixed at 0; a graph with neutral edges
+is then an error).  Default: \code{"bradley_terry_draws"} if neutral interactions
+are present, else \code{"bradley_terry"}.}
 
-\item{interaction}{\code{"coupled"} (default): a score is its group's score plus an
-individual deviation, and \code{group_depth} is inferred.  \code{"independent"}:
-\code{group_depth} is fixed at 0, so the scores do not depend on the groups.}
+\item{interaction}{\code{"coupled"}: scores modeled as group score plus an
+individual residual, with \code{group_depth} inferred.  \code{"independent"}:
+\code{group_depth} is fixed at 0, so scores and groups are inferred independently
+(unaligned).  Default \code{"coupled"}.}
 
 \item{assortative, mixing_variation, variation_in, variation_out}{Experimental;
 leave out.}
 
-\item{degree_correction}{\code{TRUE} (default): degree correction, with a uniform
-prior over each group's degree sequence.  \code{FALSE}: none.}
+\item{degree_correction}{Whether to degree-correct the stochastic block model
+that identifies groups.  Default \code{TRUE}.}
 
-\item{individual_depth}{Fixed spread of the individual scores about their
-group's score (sigma_I, > 0); \code{NULL} or left out infers it.}
+\item{individual_depth}{Typical variation of individual scores, sigma_I (> 0).
+Default: inferred.}
 
-\item{group_depth}{Fixed spread of the group scores (sigma_G, >= 0); \code{NULL} or
-left out infers it (it is fixed at 0 by \code{interaction = "independent"}).}
+\item{group_depth}{Typical variation of group scores, sigma_G (>= 0).
+Default: inferred.}
 
-\item{draws_parameter}{Fixed draw propensity nu (>= 0); \code{NULL} or left out
-infers it (it is fixed at 0 by \code{hierarchy_model = "bradley_terry"}).}
+\item{draws_parameter}{Draw propensity nu (>= 0): a draw between i and j has
+weight \code{nu * exp((s_i + s_j) / 2)} against \code{exp(s_i)} and \code{exp(s_j)} for the
+two wins.  Default: inferred.}
 
-\item{num_groups}{Fixed number of groups; \code{NULL} or left out infers it.}
+\item{num_groups}{Number of communities to identify.  Default: inferred.}
 
-\item{group_attribute}{Name of a node attribute holding known groups.  The
-partition is then fixed and only the hierarchy is inferred.}
+\item{group_attribute}{Name of a node attribute to treat as fixed community
+labels (any values).  The partition is then not sampled.  Default \code{NULL}.}
 
-\item{hierarchy_attribute}{Name of a numeric node attribute holding known
-scores, which are then fixed.}
+\item{hierarchy_attribute}{Name of a numeric node attribute to treat as fixed
+scores.  The scores are then not sampled.  Default \code{NULL}.}
 
-\item{weighted_SBM}{\code{TRUE}: edge weights are real-valued strengths rather than
-counts.  The binary network follows the SBM, the weights between two groups
-are uniform on the simplex of their total (Peixoto 2018), and the totals of
-the group pairs joined by an edge are uniform on the simplex of the overall
-weight.  Left out: \code{TRUE} if an edge of the network that drives the
-communities (\code{group_graph} if given, else \code{G}) has a weight other than 1.}
-
-\item{weighted_proposals}{\code{weighted_SBM} only: \code{TRUE} makes the block-informed
-partition proposals follow the weights rather than the binary edge counts
-(experimental).  The posterior is the same either way.}
+\item{weighted_SBM}{Model edge weights as real-valued strengths instead of as
+numbers of interactions.  The binary mask of edge existence is modeled by the
+choice of \code{groups_model}, and the weight layer by the non-nested,
+microcanonical model of Peixoto (2018).  Default: \code{TRUE} if any edge of the
+network that drives the communities (\code{group_graph} if given, else \code{G}) has a
+weight not equal to 1.}
 }
 \value{
 An object of class \code{ch_config}.
 }
 \description{
-Every argument has a default, so \code{ch_config()} is the full coupled model with
-everything inferred.  Arguments left out take the value of the
-\code{hierarchy_model} and \code{interaction} presets.  For the optional numeric
-parameters, leaving the argument out means "as the preset says", and \code{NULL}
-means "infer it".
+Every argument has a default: \code{ch_config()} alone couples the
+degree-corrected SBM to the Bradley-Terry model of ranks.  For the optional
+arguments, leaving one out means "as the \code{hierarchy_model} and \code{interaction}
+presets say", and \code{NULL} means "infer it".
 }
 \examples{
 ch_config()
 ch_config(interaction = "independent")
-ch_config(degree_correction = FALSE)
+ch_config(num_groups = 4)
 }
 \seealso{
 \code{\link[=ch_fit]{ch_fit()}}

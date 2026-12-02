@@ -199,3 +199,24 @@ def test_fit_has_no_time_limit_by_default():
     assert len(result.to_frame()) == 4 * 5  # 4 chains by default
     with pytest.raises(ValueError, match="or None"):
         fit(Config(), G, timeout=0)
+
+
+def test_score_move_survives_extreme_depths():
+    """sigma_G >> sigma_I with a node alone in its group: 1 - f in the score
+    proposal rounds to 0 or below in floating point (rho = 1e16).  The proposal must stay
+    finite and the cached group sums free of NaN (inf - inf).  Seen on macOS arm64
+    as "Bookkeeping mismatch for H_s_G_b_depths: cached=nan"."""
+    wins = [{1: 1.0, 2: 1.0}, {2: 1.0}, {}]
+    draws = [{}, {}, {}]
+    n = 3
+    state = native.MCMC(
+        wins, draws, partition=list(range(n)), partition_fixed=True, scores=[0.0] * n,
+        num_groups=n, num_groups_fixed=True,
+        individual_depth=1e-4, individual_depth_fixed=True,
+        group_depth=1e4, group_depth_fixed=True,
+        draws_parameter=0.0, draws_parameter_fixed=True, seed=7,
+    )
+    for _ in range(500):
+        state.propose_score_move()
+    state.check_state_bookkeeping()
+    assert all(np.isfinite(state.scores))

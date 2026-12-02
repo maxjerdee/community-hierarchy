@@ -3,7 +3,7 @@ test_that("a fit returns summaries in node order", {
   expect_s3_class(fit, "ch_fit")
   np <- network_properties(fit)
   expect_named(np, c("parameter", "mean", "std", "hdi_lo", "hdi_hi"))
-  expect_true(all(c("alignment", "sigma_T", "num_groups") %in% np$parameter))
+  expect_true(all(c("alignment", "total_depth", "num_groups") %in% np$parameter))
   nodes <- node_properties(fit, sort = FALSE)
   expect_equal(nodes$node, c("a", "b", "c", "d", "e", "f"))
   sorted <- node_properties(fit)
@@ -18,12 +18,11 @@ test_that("a fit returns summaries in node order", {
   expect_named(p, c("a", "draw", "f"))
   expect_named(direction_probabilities(fit, "a", "f", draws_allowed = FALSE), c("a", "f"))
   expect_error(direction_probabilities(fit, "a", "a"), "same node")
-  expect_equal(dim(coincidence_matrix(fit)), c(6L, 6L))
-  expect_true(is.finite(mdl_partition(fit)$value))
+  expect_true(is.finite(mdl(fit)))
   expect_equal(dim(samples(fit, "scores")), c(30L, 6L))
   out <- capture.output(print(fit))
   expect_length(out, 1)
-  expect_match(out, "^<ch_fit>, 30 samples: num_groups .*, sigma_T .*, alignment ")
+  expect_match(out, "^<ch_fit>, 30 samples: num_groups .*, total_depth .*, alignment ")
 })
 
 test_that("a seed makes a fit repeatable, and set.seed() does without one", {
@@ -76,16 +75,18 @@ test_that("weighted and two-layer fits run", {
   w$weight <- w$weight * 0.37
   expect_error(quick(w, ch_config(weighted_SBM = FALSE)), "whole number")
   expect_s3_class(quick(w, ch_config(weighted_SBM = TRUE)), "ch_fit")
-  # left out, weighted_SBM follows the weights: on when any differs from 1
-  expect_true(all(samples(quick(w))$weighted_SBM))
+  # left out, weighted_SBM follows the weights: on when any differs from 1.  The
+  # same seed gives the same samples exactly when the setting resolved the same.
+  same <- function(a, b) identical(samples(a)$H_A_b, samples(b)$H_A_b)
+  expect_true(same(quick(w), quick(w, ch_config(weighted_SBM = TRUE))))
   unweighted <- games()
   unweighted$weight <- NULL
-  expect_false(any(samples(quick(unweighted))$weighted_SBM))
+  expect_true(same(quick(unweighted), quick(unweighted, ch_config(weighted_SBM = FALSE))))
+  expect_false(same(quick(unweighted), quick(unweighted, ch_config(weighted_SBM = TRUE))))
   unweighted$weight <- 1
-  expect_false(any(samples(quick(unweighted))$weighted_SBM))
+  expect_true(same(quick(unweighted), quick(unweighted, ch_config(weighted_SBM = FALSE))))
   layer <- data.frame(a = c("a", "b", "c", "d", "e"), b = c("b", "c", "d", "e", "f"))
-  fit <- quick(games(), group_graph = layer)
-  expect_true(all(samples(fit)$two_layer_mode))
+  expect_false(same(quick(games(), group_graph = layer), quick(games())))
 })
 
 test_that("invalid input is rejected", {
@@ -115,13 +116,47 @@ test_that("there is no time limit by default", {
   expect_error(ch_fit(games(), timeout = 0), "positive number or NULL")
 })
 
-test_that("diagnostics() reports every parameter and every node", {
+test_that("diagnostics() reports the scores, H_A_b and every parameter", {
   fit <- ch_fit(games(), num_chains = 2, num_samples = 40, num_warmup = 5, seed = 3,
                 show_progress = FALSE)
   d <- diagnostics(fit)
-  expect_equal(d$quantity, c(network_properties(fit)$parameter, "H_A_b"))
-  expect_true(all(c("ess_bulk", "ess_tail", "rhat") %in% names(d)))
-  s <- diagnostics(fit, "relative")
-  expect_equal(s$node, fit$nodes)
-  expect_error(diagnostics(fit, "nope"))
+  expect_equal(d$quantity, c("relative_scores_median", "H_A_b",
+                             network_properties(fit)$parameter))
+  expect_equal(names(d), c("quantity", "num_samples", "ess_bulk", "ess_tail", "rhat"))
+  expect_true(all(d$num_samples == 80L))
+})
+
+test_that("direction_loo() summarises the per-edge leave-one-out", {
+  fit <- ch_fit(games(), num_chains = 2, num_samples = 40, num_warmup = 5, seed = 3,
+                show_progress = FALSE)
+  d <- direction_loo_edges(fit)
+  dec <- !d$draw
+  s <- suppressWarnings(direction_loo(fit))
+  expect_equal(s$accuracy, sum(d$weight[dec] * (d$p_win[dec] > 0.5)) / sum(d$weight[dec]))
+  expect_equal(s$log_likelihood, sum(d$elpd) / sum(d$weight))
+  expect_equal(s$log_likelihood_num, as.integer(sum(d$weight)))
+  expect_equal(s$accuracy_num, as.integer(sum(d$weight[dec])))
+  b <- suppressWarnings(direction_loo(fit, predict_neutral = FALSE))
+  expect_equal(b$log_likelihood, sum(d$weight[dec] * log(d$p_win[dec])) / sum(d$weight[dec]))
+  expect_error(direction_loo(fit, predict_neutral = "yes"))
+})
+
+test_that("the plots draw and return their data", {
+  fit <- ch_fit(games(), num_chains = 2, num_samples = 30, num_warmup = 5, seed = 3,
+                show_progress = FALSE)
+  f <- tempfile(fileext = ".pdf")
+  grDevices::pdf(f)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  d <- plot_node_properties(fit)
+  expect_equal(d, node_properties(fit, sort = FALSE))
+  for (labels in c("all", "none")) expect_equal(plot_node_properties(fit, labels), d)
+  expect_error(plot_node_properties(fit, "some"))
+  expect_equal(plot_node_properties(fit, colors = rep("black", max(d$group))), d)
+  expect_error(plot_node_properties(fit, colors = character()), "colors")
+  A <- plot_adjacency_matrix(fit)
+  expect_equal(dim(A), c(6L, 6L))
+  expect_equal(sum(A), sum(fit$interactions$weight))
+  expect_equal(plot_adjacency_matrix(fit, log_scale_weights = TRUE), A)
+  tr <- plot_MCMC_entropy(fit)
+  expect_equal(nrow(tr), 60L)
 })

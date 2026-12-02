@@ -2,32 +2,29 @@
 % Please edit documentation in R/result.R
 \name{node_properties}
 \alias{node_properties}
-\title{Node-level posterior summaries}
+\title{Inferred groups and scores of the nodes}
 \usage{
-node_properties(
-  fit,
-  partition = c("consensus", "mdl"),
-  consensus_method = c("moc", "moc_modal_k", "binder"),
-  sort = TRUE
-)
+node_properties(fit, sort = TRUE)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
 
-\item{partition}{\code{"consensus"} (default) for the groups of
-\code{\link[=consensus_partition]{consensus_partition()}}, or \code{"mdl"} for those of the sample with the
-shortest description length.}
-
-\item{consensus_method}{Passed to \code{\link[=consensus_partition]{consensus_partition()}}.}
-
-\item{sort}{\code{TRUE} (default): rows sorted by \code{score_mean}, highest first.
-\code{FALSE}: rows in the order of the vertices of \code{G}.}
+\item{sort}{\code{TRUE}: rows sorted by \code{score_mean}, highest first.  \code{FALSE}: rows
+in the order of the vertices of \code{G}.  Default \code{TRUE}.}
 }
 \value{
-A data frame with one row per node (see \code{sort}): \code{node}, \code{score_mean}, \code{score_std}, \code{group} (numbered from 1, the group
-with the lowest mean score first) and \code{group_score_mean} (the mean of
-\code{score_mean} over the node's group).
+A data frame with one row per node, with columns \code{node} (the name in
+\code{G}), \code{score_mean}, \code{score_std} (posterior standard deviation), \code{group} (of
+\code{\link[=consensus_partition]{consensus_partition()}}) and \code{group_score_mean} (mean of \code{score_mean} over
+the node's group).
 }
 \description{
-Node-level posterior summaries
+Inferred groups and scores of the nodes
+}
+\examples{
+games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+                    type = c("dominant", "dominant", "dominant", "neutral"))
+fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+              seed = 1, show_progress = FALSE)
+head(node_properties(fit))  # the highest scores
 }

@@ -143,3 +143,14 @@ def test_r_package_core_matches_src():
         text=True,
     )
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_api_docstrings_file_matches_the_sources():
+    """docs/api_docstrings.md, where the API docstrings are edited, must match the
+    docstrings in the sources: after editing it, run `python tools/docstrings.py push`;
+    after editing a docstring directly, `python tools/docstrings.py pull`."""
+    root = Path(__file__).resolve().parents[2]
+    r = subprocess.run([sys.executable, str(root / "tools" / "docstrings.py"), "check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
+

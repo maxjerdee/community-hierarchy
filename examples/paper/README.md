@@ -9,20 +9,17 @@ Each folder has the same layout:
 | File | What it does |
 |---|---|
 | `data/` | the network, as GML |
-| `fit.py` | loads the network, fits the model with the paper's settings, writes `results/` |
-| `results/` | the output of `fit.py` (committed, so the plots run without refitting) |
-| `plot.py` | the figure code: reads `results/`, writes `figures/` |
-| `figures/` | the output of `plot.py` |
+| `fit.py` | loads the network, fits the model with the paper's settings, writes `results/` and `figures/` |
+| `results/` | the tables `fit.py` writes (committed) |
+| `figures/` | the scores by group, drawn by `fit.py` with `community_hierarchy.plot_node_properties` (committed) |
 
 ```bash
 pip install community-hierarchy
 cd international_football
-python fit.py            # results/
-python plot.py           # figures/football_scores.png, football_diffs.png
+python fit.py            # results/, figures/football_scores.png
 python predict.py        # predictions: 2026 knockouts vs the market, and cross-validation
 cd ../journal_citations
-python fit.py            # about 35 minutes: results/
-python plot.py           # figures/journal_scores.png
+python fit.py            # about 35 minutes: results/, figures/journal_scores.png
 ```
 
 Each `fit.py` holds the settings behind the committed results and the paper's
@@ -39,9 +36,7 @@ figures:
 Times are for a 16-core desktop, with the four chains running in parallel. For a
 fit in under a minute with the default settings, see the
 [international football](../international_football/example.py) and
-[journal citations](../journal_citations/example.py) examples. Label positions
-in `plot.py` are tuned to the committed fit; a different seed can need small
-adjustments.
+[journal citations](../journal_citations/example.py) examples.
 
 `fit.py` saves two tables per model (football fits the coupled and independent
 models, the journals only the coupled one):
@@ -81,9 +76,8 @@ computes them while the samples are in memory, and writes
   log predictive density, and accuracy and log-likelihood on the decisive
   matches.
 
-`plot.py` draws the scores with `community_hierarchy.plot_node_properties`: one
-colour per inferred group, filled markers for the World Cup teams, and the
-strongest team of each group named.
+`fit.py` draws the coupled model's scores with `community_hierarchy.plot_node_properties`,
+in the paper's colours, with the strongest team of each group named.
 
 ## Journal citations
 
@@ -99,5 +93,7 @@ connected to it. Node attributes: `name`, `cited_by`. The model is fitted with
 
 Each edge is a citation from the citing journal to the cited one, and `fit.py`
 passes `source_high_rank=False` so that being cited counts as the win: higher
-scores are higher status, with no sign flip. `plot.py` draws the scores with `community_hierarchy.plot_node_properties`, one
-colour per inferred group.
+scores are higher status, with no sign flip. `fit.py` draws the scores with
+`community_hierarchy.plot_node_properties` in the paper's colours, with the
+highest-status journal of each group named.  The
+journals are relabelled by name before the fit.

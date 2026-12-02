@@ -19,7 +19,7 @@ LLM generated overview of the architecture of this package. Core MCMC sampler is
 | helpers | `src/helpers.{h,cpp}`, `src/globals.{h,cpp}` | special functions, prior-CDF proposals, per-thread RNG, merge/split tuning |
 | results | `src/fit_result.{h,cpp}` | samples, consensus, coincidence matrix, summaries |
 | diagnostics | `src/diagnostics.{h,cpp}` | bulk and tail ESS and R-hat (ports of ArviZ's) |
-| cross-validation | `src/loo.{h,cpp}` | PSIS (a port of ArviZ's) and leave-one-out of the edge directions (`direction_loo_df()` in Python, `direction_loo()` in R) |
+| cross-validation | `src/loo.{h,cpp}` | PSIS (a port of ArviZ's) and leave-one-out of the interaction outcomes (`direction_loo()` in Python and R) |
 
 ## Reading order
 
@@ -133,12 +133,14 @@ half-Cauchy(4).
   regime. Since 0.6.0 it is computed in C++ with exact (integer) modularity
   gains; 0.5.0 and earlier used networkx, whose order among equal gains and
   equal-sized groups differs, so seeded fits from the default start differ.
-- `num_param_warmup`: iterations with partition and scores frozen, letting the
-  continuous parameters settle first.  Then `num_warmup` iterations, during
+- `num_warmup` iterations, during
   which the step sizes adapt and the collective-move weight is retuned, and
-  `num_samples` iterations, each one recorded (`sweeps_per_sample` sets their
-  spacing, so there is no separate thinning).
-- `timeout` (seconds, default 60) stops a fit early, **with fewer samples than
+  `num_samples` iterations, each one recorded (`sweeps_per_sample` >= 1 sets their
+  spacing, so there is no separate thinning).  `num_samples = 0` records the
+  state after warm-up once without moving it; with `num_warmup = 0` that is the
+  starting state, which is how the description length of a given state is
+  evaluated (`tests/test_wasm_parity.py`).
+- `timeout` (seconds, default none) stops a fit early, **with fewer samples than
   requested**. Raise it for long runs.
 
 ## Validation map
@@ -190,3 +192,11 @@ Two traps worth knowing:
   lengths.** The consensus partition can change with no change to any sample's
   DL, which is exactly how the refinement in 0245bd5 slipped past a green
   parity suite. Compare partitions, not just numbers.
+
+## Editing the API documentation
+
+The API page (`docs/api.md`) is built from the Python docstrings.  To edit them in
+one place, edit `docs/api_docstrings.md` and run `python tools/docstrings.py push`,
+which writes each marked docstring back into its source file; after editing a
+docstring in the source instead, run `python tools/docstrings.py pull`.
+`tests/python/test_build.py` fails while the two differ.

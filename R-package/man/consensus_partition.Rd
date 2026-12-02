@@ -4,40 +4,31 @@
 \alias{consensus_partition}
 \title{Point estimate of the partition}
 \usage{
-consensus_partition(
-  fit,
-  method = c("moc", "moc_modal_k", "binder"),
-  refine = TRUE,
-  min_samples = 1000
-)
+consensus_partition(fit, min_samples = 1000)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
 
-\item{method}{\itemize{
-\item \code{"moc"} (default): the maximum-overlap consensus (Peixoto 2021), the
-partition, with any number of groups, that agrees with the most node labels
-across the samples after each sample is optimally relabelled.
-\itemize{
-\item \code{"moc_modal_k"}: the same, with the number of groups held at its posterior
-mode.
-\item \code{"binder"}: the sample, among those with the modal number of groups, whose
-co-membership is closest to the posterior co-membership matrix (Binder
-loss), then refined node by node.  Its cost grows with the square of the
-number of nodes.
-}
-}}
-
-\item{refine}{\code{"binder"} only: \code{FALSE} returns the best sample unrefined.}
-
-\item{min_samples}{The samples are thinned, evenly spaced, to the larger of
-\code{min_samples} and the effective sample size of the description length
-(\code{\link[=partition_ess]{partition_ess()}}); 0 turns thinning off.}
+\item{min_samples}{Minimum number of samples the consensus is based on.  The
+samples are thinned for efficiency to max(min_samples, ESS), ESS being the
+effective sample size of \code{H_A_b}, a proxy for partition mixing (the \code{H_A_b}
+row of \code{\link[=diagnostics]{diagnostics()}}).  All samples are used when there are fewer than
+\code{min_samples}; 0 disables thinning.  Default 1000.}
 }
 \value{
-An integer vector of groups, named by node, numbered from 1 with the
-group with the lowest mean score first.
+An integer vector of group labels, named by node, numbered from 1 in
+order of ascending mean posterior score.
 }
 \description{
-Point estimate of the partition
+The maximum-overlap consensus (Peixoto 2021), as graph-tool's
+\code{partition_overlap_center}: a greedy search for the partition that agrees
+with the most node labels across the samples, after optimally relabelling
+each sample.
+}
+\examples{
+games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+                    type = c("dominant", "dominant", "dominant", "neutral"))
+fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+              seed = 1, show_progress = FALSE)
+consensus_partition(fit)
 }

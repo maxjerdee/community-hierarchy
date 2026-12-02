@@ -62,18 +62,13 @@ void MCMC::propose_move() {
 
 // Eq. 14: P_e(g | i, b) = sum_t (k_i^t / k_i) (e_tg + c) / (e_t + c B), with k_i^t
 // the number of i's (non-self) neighbours in group t.  Isolated nodes: uniform.
-//
-// With weighted_proposals (weighted_SBM only) the same formula is used with edge
-// WEIGHTS in place of edge counts: k_i^t is the weight from i into group t and
-// e_tg the block-pair weight total mu_tg (weight_counts).  This is still a valid
-// MH proposal (forward and reverse use the same function); it matters on dense
-// weighted networks, where the binary counts are nearly uniform.
+// Binary edge counts, as graph-tool, also for the weighted SBM.
 double MCMC::proposal_block_edges(int t, int g) const {
-    return weighted_proposals ? weight_counts[t][g] : static_cast<double>(edge_counts[t][g]);
+    return static_cast<double>(edge_counts[t][g]);
 }
 
 double MCMC::proposal_block_degree(int t) const {
-    return weighted_proposals ? weight_counts_sum[t] : static_cast<double>(edge_counts_sum[t]);
+    return static_cast<double>(edge_counts_sum[t]);
 }
 
 double MCMC::block_move_prob(int node, int g) const {
@@ -81,9 +76,8 @@ double MCMC::block_move_prob(int node, int g) const {
     double k = 0.0;
     std::vector<double> kt(static_cast<std::size_t>(num_groups), 0.0);
     for (const auto& e : nb) {
-        const double a = weighted_proposals ? e.second : 1.0;
-        k += a;
-        kt[static_cast<std::size_t>(partition[e.first])] += a;
+        k += 1.0;
+        kt[static_cast<std::size_t>(partition[e.first])] += 1.0;
     }
     if (k <= 0.0) return 1.0 / num_groups;
     const double c = BLOCK_SITE_EPS;
@@ -95,31 +89,20 @@ double MCMC::block_move_prob(int node, int g) const {
     return p;
 }
 
-// Draw from Eq. 14: a neighbour j (uniform, or by weight), t = b_j, then g
-// with probability (e_tg + c) / (e_t + c B).
+// Draw from Eq. 14: a neighbour j (uniform), t = b_j, then g with probability
+// (e_tg + c) / (e_t + c B).
 int MCMC::sample_block_move(int node) {
     const auto& nb = neighbors_com[static_cast<std::size_t>(node)];
-    double k = 0.0;
-    for (const auto& e : nb) k += weighted_proposals ? e.second : 1.0;
+    const double k = static_cast<double>(nb.size());
     if (k <= 0.0) return next_int(rng, 0, num_groups - 1);
     int t = -1;
-    if (weighted_proposals) {
-        const double u = uniform_random(rng) * k;
-        double cum = 0.0;
-        for (const auto& e : nb) {
+    int idx = next_int(rng, 0, static_cast<int>(k) - 1);
+    for (const auto& e : nb) {
+        if (idx == 0) {
             t = partition[e.first];
-            cum += e.second;
-            if (u < cum) break;
+            break;
         }
-    } else {
-        int idx = next_int(rng, 0, static_cast<int>(k) - 1);
-        for (const auto& e : nb) {
-            if (idx == 0) {
-                t = partition[e.first];
-                break;
-            }
-            --idx;
-        }
+        --idx;
     }
     const double c = BLOCK_SITE_EPS;
     const double tot = proposal_block_degree(t) + c * num_groups;
@@ -446,12 +429,27 @@ void MCMC::propose_score_move() {
                               (individual_depth * individual_depth));
     double f_combination = f_normalization * f_normalization * group_depth * group_depth /
                            (individual_depth * individual_depth);
+    // 1 - f = (1 + (n_r - 1) rho) / (1 + n_r rho), rho = sigma_G^2 / sigma_I^2.  The
+    // subtraction cancels to 0 once rho > ~1e16 (a lone node, sigma_G >> sigma_I);
+    // only then use the closed form, so ordinary runs are unchanged to the bit.
+    double one_minus_f = 1 - f_combination;
+    if (!(one_minus_f > 0)) {
+        const double rho = group_depth * group_depth / (individual_depth * individual_depth);
+        const double nr = node_counts[partition[node]];
+        one_minus_f = (1 + (nr - 1) * rho) / (1 + nr * rho);
+    }
     double proposal_mean =
-        (group_score_sums[partition[node]] - old_score) * f_combination / (1 - f_combination);
-    double proposal_variance = 0.5 * individual_depth * individual_depth / (1 - f_combination);
+        (group_score_sums[partition[node]] - old_score) * f_combination / one_minus_f;
+    double proposal_variance = 0.5 * individual_depth * individual_depth / one_minus_f;
 
     const double new_score = gaussian_proposal(old_score, proposal_mean,
                                                std::sqrt(proposal_variance), score_kernel.step);
+    // A non-finite proposal (overflow at extreme depths) is a rejection.  Undoing it
+    // after the fact would leave inf - inf = NaN in group_score_sums.
+    if (!std::isfinite(new_score)) {
+        adapt_step(score_kernel, false, ADAPT_MAX_STEP_CDF);
+        return;
+    }
 
     // Store old entropy values for acceptance calculation
     double H_s_G_b_depths_old = H_s_G_b_depths;

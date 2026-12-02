@@ -12,12 +12,12 @@ result = ch.fit(
     seed=1,
 )
 print(result)
-# Result, 4000 samples: num_groups 16.5 [15, 17], sigma_T 1.43 [1.08, 1.78], alignment 0.68 [0.53, 0.86]
+# Result, 4000 samples: num_groups 16.5 [15, 17], total_depth 1.43 [1.08, 1.78], alignment 0.68 [0.53, 0.86]
 
 print(result.network_properties_df())
 #             parameter   mean    std  hdi_lo  hdi_hi
 # 0          num_groups 16.487  0.674  15.000  17.000
-# 1             sigma_T  1.433  0.226   1.085   1.781
+# 1         total_depth  1.433  0.226   1.085   1.781
 # 2           alignment  0.685  0.104   0.529   0.859
 # ..                ...    ...    ...     ...     ...
 

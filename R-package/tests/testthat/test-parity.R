@@ -20,7 +20,7 @@ test_that("a seeded fit gives the same samples as the Python package", {
   }
 })
 
-test_that("direction_loo() gives the Python package's leave-one-out", {
+test_that("direction_loo_edges() gives the Python package's leave-one-out", {
   # Exact agreement with samples the Python package recorded: holds only when R and
   # Python are built by the same compiler, since other compilers round differently
   # and seeded chains drift apart.  Run locally with NOT_CRAN=true.
@@ -36,7 +36,7 @@ test_that("direction_loo() gives the Python package's leave-one-out", {
   fit <- ch_fit(e, vertices = data.frame(name = init$node), num_chains = 2,
                 num_samples = 40, num_warmup = 10, seed = 13,
                 show_progress = FALSE, timeout = 600)
-  r <- direction_loo(fit)
+  r <- direction_loo_edges(fit)
   expect_equal(r$winner, py$winner)
   expect_equal(r$loser, py$loser)
   expect_equal(r$draw, py$draw)
@@ -48,5 +48,5 @@ test_that("direction_loo() gives the Python package's leave-one-out", {
   # Survives saveRDS() / readRDS(), through the rebuilt handle.
   f <- tempfile(fileext = ".rds")
   saveRDS(fit, f)
-  expect_equal(direction_loo(readRDS(f))$elpd, r$elpd)
+  expect_equal(direction_loo_edges(readRDS(f))$elpd, r$elpd)
 })

@@ -59,8 +59,6 @@ public:
         neighbors_com;  // undirected adjacency driving the groups (= neighbors, or group_adj in two-layer mode), SORTED by node id
     bool two_layer_mode;        // true when a separate group_adj graph drives community structure
     bool weighted_SBM = false;  // true → model real-valued edge weights via uniform simplex prior
-    bool weighted_proposals =
-        false;  // block-informed proposals use edge weights (weighted_SBM only; off by default, as in FitParams)
     // false when draws_parameter is fixed at 0 (plain Bradley-Terry): a draw then has
     // probability 0, so neutral edges are left out of the direction likelihood
     // (draws is emptied) while still counting in the SBM through neighbors.
@@ -260,8 +258,8 @@ public:
         const;  // exact change of H_Adir when group r's raw scores shift by d_raw
 
     // Peixoto (2020, PRE 102:012305) block-informed proposals; neighbours from neighbors_com
-    double proposal_block_edges(int t, int g) const;  // e_tg (or mu_tg with weighted_proposals)
-    double proposal_block_degree(int t) const;        // e_t  (or mu_t  with weighted_proposals)
+    double proposal_block_edges(int t, int g) const;  // e_tg
+    double proposal_block_degree(int t) const;        // e_t
     double block_move_prob(int node, int g) const;    // P_e(g | node, b), Eq. 14
     int sample_block_move(int node);                  // draw from P_e(. | node, b)
     double partner_logprob(int r, int s) const;       // log P(s | r, b), Eq. 19

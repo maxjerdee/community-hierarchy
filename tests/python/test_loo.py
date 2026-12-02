@@ -48,7 +48,7 @@ def test_fixed_scores_give_the_plain_log_likelihood():
         seed=1,
         show_progress=False,
     )
-    d = res.direction_loo_df()
+    d = res._direction_loo_edges()
     assert len(d) == G.number_of_edges()
     for row, (u, v, e) in zip(d.itertuples(), G.edges(data=True)):
         sa, sb = s[row.winner], s[row.loser]
@@ -66,7 +66,7 @@ def test_fixed_scores_give_the_plain_log_likelihood():
 
 def test_source_high_rank_false_puts_the_target_first():
     G = _graph()
-    d = _fit(G, source_high_rank=False).direction_loo_df()
+    d = _fit(G, source_high_rank=False)._direction_loo_edges()
     for row, (u, v, e) in zip(d.itertuples(), G.edges(data=True)):
         assert (row.winner, row.loser) == ((u, v) if e["type"] == "neutral" else (v, u))
 
@@ -74,7 +74,7 @@ def test_source_high_rank_false_puts_the_target_first():
 def test_survives_pickling():
     res = _fit(_graph())
     again = pickle.loads(pickle.dumps(res))
-    assert np.array_equal(again.direction_loo_df().elpd, res.direction_loo_df().elpd)
+    assert np.array_equal(again._direction_loo_edges().elpd, res._direction_loo_edges().elpd)
 
 
 def test_psis_matches_arviz():
@@ -97,7 +97,7 @@ def test_direction_loo_matches_arviz_loo():
     az = pytest.importorskip("arviz")
     G = _graph()
     res = _fit(G)
-    d = res.direction_loo_df()
+    d = res._direction_loo_edges()
     s = res.to_frame()
     sa = s[[f"{n}_score" for n in d.winner]].to_numpy()
     sb = s[[f"{n}_score" for n in d.loser]].to_numpy()
@@ -111,3 +111,25 @@ def test_direction_loo_matches_arviz_loo():
         L = az.loo(idata, pointwise=True)
     np.testing.assert_allclose(d.elpd, L.loo_i.values, rtol=0, atol=1e-10)
     np.testing.assert_allclose(d.pareto_k, L.pareto_k.values, rtol=0, atol=1e-10)
+
+
+def test_direction_loo_summarises_the_edges():
+    res = _fit(_graph())
+    d = res._direction_loo_edges()
+    dec = ~d.draw
+    w = d.weight
+    for predict_neutral in (True, False):
+        with warnings.catch_warnings():  # a fit this small has some Pareto k > 0.7
+            warnings.simplefilter("ignore", UserWarning)
+            s = res.direction_loo(predict_neutral=predict_neutral)
+        assert s["accuracy"] == pytest.approx(
+            float((w[dec] * (d.p_win[dec] > 0.5)).sum() / w[dec].sum())
+        )
+        if predict_neutral:
+            ll, lw = d.elpd / w, w
+        else:
+            ll, lw = np.log(d.p_win[dec]), w[dec]
+        assert s["log_likelihood"] == pytest.approx(float((lw * ll).sum() / lw.sum()))
+        assert s["log_likelihood_num"] == round(lw.sum())
+        assert s["accuracy_num"] == round(w[dec].sum())
+        assert s["log_likelihood_se"] > 0 and s["accuracy_se"] >= 0

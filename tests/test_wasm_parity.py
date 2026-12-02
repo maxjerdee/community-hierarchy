@@ -10,7 +10,7 @@ Three classes of regression are tested:
 
 2. TestInitialDLParity
    Passes an identical explicit initial state (partition + scores) to both the
-   Python fit_backend and the WASM session with sweeps_per_sample=0.
+   Python fit_backend and the WASM session with num_samples=0.
    Compares the description length to 1e-6 relative tolerance.  Catches the
    group_adj pre-sizing bug (WASM was accidentally enabling two-layer mode,
    zeroing H_M/H_k/H_A_G_k_M_b).
@@ -190,8 +190,7 @@ class TestParameterDraws:
                 "seed": SEED,
                 "weighted_sbm": 0,
                 "num_warmup": 0,
-                "sweeps_per_sample": 0,
-                "num_samples": 1,
+                "num_samples": 0,
                 "assortative": True,
                 "variation_in": -1,  # inferred: general_ASBM
                 "variation_out": -1,
@@ -208,10 +207,9 @@ class TestParameterDraws:
             ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
             num_chains=1,  # wasm runs a single chain
-            num_samples=1,
+            num_samples=0,
             seed=SEED,
             num_warmup=0,
-            sweeps_per_sample=0,
             merge_split_enabled=False,
         )
         npdf = result.network_properties_df()
@@ -257,7 +255,7 @@ class TestParameterDraws:
 class TestInitialDLParity:
     """
     Feed the same explicit partition and scores to both backends with
-    sweeps_per_sample=0 (initial state only, no MCMC moves).
+    num_warmup=0, num_samples=0 (initial state only, no MCMC moves).
     The description length must agree to 1e-6 relative tolerance.
 
     A structural bug such as the group_adj pre-sizing error (which zeroed
@@ -268,8 +266,7 @@ class TestInitialDLParity:
     _COMMON_OPTS = dict(
         seed=SEED,
         num_warmup=0,
-        sweeps_per_sample=0,
-        num_samples=1,
+        num_samples=0,
         assortative=True,
         variation_in=-1,  # inferred: general_ASBM
         variation_out=-1,
@@ -279,7 +276,7 @@ class TestInitialDLParity:
 
     @pytest.fixture(scope="class")
     def python_dl(self):
-        """Python fit with explicit partition+scores, sweeps=0 → initial DL."""
+        """Python fit with explicit partition+scores, num_samples=0 → initial DL."""
         import community_hierarchy as ch
 
         G = _build_nx_graph()
@@ -287,10 +284,9 @@ class TestInitialDLParity:
             ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
             num_chains=1,  # wasm runs a single chain
-            num_samples=1,
+            num_samples=0,
             seed=SEED,
             num_warmup=0,
-            sweeps_per_sample=0,
             merge_split_enabled=False,
             initial_partition=PARTITION,
             initial_scores=SCORES_NORMED,
@@ -374,7 +370,7 @@ class TestConvergence:
 
     @pytest.fixture(scope="class")
     def python_mdl(self, python_result):
-        return python_result.mdl_value
+        return python_result.mdl
 
     @pytest.fixture(scope="class")
     def wasm_result(self):
@@ -552,7 +548,7 @@ class TestIndependentCoupling:
 
     def test_wasm_mdl_matches_python_exactly(self, python_result, wasm_result):
         """WASM independent-mode MDL must equal Python's to numerical precision."""
-        py_mdl = python_result.mdl_value
+        py_mdl = python_result.mdl
         wasm_mdl = wasm_result["mdlValue"]
         assert math.isfinite(wasm_mdl), f"WASM MDL is not finite: {wasm_mdl}"
         assert wasm_mdl == pytest.approx(py_mdl, rel=0, abs=1e-9), (
@@ -643,8 +639,8 @@ def test_wasm_preset_mdl_matches_python(model):
         },
     )
     assert math.isfinite(wasm["mdlValue"])
-    assert wasm["mdlValue"] == pytest.approx(py.mdl_value, rel=0, abs=1e-9), (
-        f"{model}: WASM={wasm['mdlValue']!r} != Python={py.mdl_value!r}"
+    assert wasm["mdlValue"] == pytest.approx(py.mdl, rel=0, abs=1e-9), (
+        f"{model}: WASM={wasm['mdlValue']!r} != Python={py.mdl!r}"
     )
     for s in wasm["samples"]:
         assert s["variationIn"] == pytest.approx(PRESETS[model]["variation_in"], abs=1e-12)

@@ -2,24 +2,33 @@
 % Please edit documentation in R/result.R
 \name{network_properties}
 \alias{network_properties}
-\title{Network-level posterior summaries}
+\title{Posterior summary of the network-level parameters}
 \usage{
 network_properties(fit, prob = 0.9)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
 
-\item{prob}{Probability mass of the highest-density interval, in (0, 1).}
+\item{prob}{Probability mass of the highest-density intervals, in (0, 1):
+each is the smallest interval holding that fraction of the samples.
+Default 0.90.}
 }
 \value{
-A data frame with columns \code{parameter}, \code{mean}, \code{std}, \code{hdi_lo} and
-\code{hdi_hi}, one row for each of, in order, \code{num_groups}, \code{sigma_T} =
-sqrt(sigma_G^2 + sigma_I^2), \code{alignment} = sigma_G^2 / sigma_T^2 (the share of the
-variance in scores that the groups explain), \code{individual_depth} (sigma_I),
-\code{group_depth} (sigma_G), \code{draws_parameter} (nu), \code{density_in},
-\code{density_out}, \code{variation_in}, \code{variation_out} and \code{degree_correction}.  The interval is the
-shortest one holding \code{floor(prob * n_samples)} samples.
+A data frame with columns \code{parameter}, \code{mean}, \code{std} (sample standard
+deviation), \code{hdi_lo} and \code{hdi_hi} (the highest-density interval).  One row
+for each of, in order, \code{num_groups}, \code{total_depth} (sigma_T), \code{alignment}
+(the fraction of score variance explained by the groups), \code{individual_depth}
+(sigma_I), \code{group_depth} (sigma_G), \code{draws_parameter}, \code{density_in},
+\code{density_out}, \code{variation_in}, \code{variation_out} and \code{degree_correction}.
 }
 \description{
-Network-level posterior summaries
+Posterior summary of the network-level parameters, with highest-density
+intervals.
+}
+\examples{
+games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+                    type = c("dominant", "dominant", "dominant", "neutral"))
+fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+              seed = 1, show_progress = FALSE)
+network_properties(fit)
 }

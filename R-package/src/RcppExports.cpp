@@ -74,62 +74,36 @@ BEGIN_RCPP
 END_RCPP
 }
 // ch_node_properties
-List ch_node_properties(XPtr<FitResult> res, std::string mode, std::string consensus_method);
-RcppExport SEXP _communityhierarchy_ch_node_properties(SEXP resSEXP, SEXP modeSEXP, SEXP consensus_methodSEXP) {
+List ch_node_properties(XPtr<FitResult> res);
+RcppExport SEXP _communityhierarchy_ch_node_properties(SEXP resSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<FitResult> >::type res(resSEXP);
-    Rcpp::traits::input_parameter< std::string >::type mode(modeSEXP);
-    Rcpp::traits::input_parameter< std::string >::type consensus_method(consensus_methodSEXP);
-    rcpp_result_gen = Rcpp::wrap(ch_node_properties(res, mode, consensus_method));
+    rcpp_result_gen = Rcpp::wrap(ch_node_properties(res));
     return rcpp_result_gen;
 END_RCPP
 }
 // ch_consensus_partition
-IntegerVector ch_consensus_partition(XPtr<FitResult> res, std::string method, bool refine, int min_samples);
-RcppExport SEXP _communityhierarchy_ch_consensus_partition(SEXP resSEXP, SEXP methodSEXP, SEXP refineSEXP, SEXP min_samplesSEXP) {
+IntegerVector ch_consensus_partition(XPtr<FitResult> res, int min_samples);
+RcppExport SEXP _communityhierarchy_ch_consensus_partition(SEXP resSEXP, SEXP min_samplesSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<FitResult> >::type res(resSEXP);
-    Rcpp::traits::input_parameter< std::string >::type method(methodSEXP);
-    Rcpp::traits::input_parameter< bool >::type refine(refineSEXP);
     Rcpp::traits::input_parameter< int >::type min_samples(min_samplesSEXP);
-    rcpp_result_gen = Rcpp::wrap(ch_consensus_partition(res, method, refine, min_samples));
+    rcpp_result_gen = Rcpp::wrap(ch_consensus_partition(res, min_samples));
     return rcpp_result_gen;
 END_RCPP
 }
-// ch_mdl
-List ch_mdl(XPtr<FitResult> res);
-RcppExport SEXP _communityhierarchy_ch_mdl(SEXP resSEXP) {
+// ch_mdl_value
+double ch_mdl_value(XPtr<FitResult> res);
+RcppExport SEXP _communityhierarchy_ch_mdl_value(SEXP resSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< XPtr<FitResult> >::type res(resSEXP);
-    rcpp_result_gen = Rcpp::wrap(ch_mdl(res));
-    return rcpp_result_gen;
-END_RCPP
-}
-// ch_partition_ess
-double ch_partition_ess(XPtr<FitResult> res);
-RcppExport SEXP _communityhierarchy_ch_partition_ess(SEXP resSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< XPtr<FitResult> >::type res(resSEXP);
-    rcpp_result_gen = Rcpp::wrap(ch_partition_ess(res));
-    return rcpp_result_gen;
-END_RCPP
-}
-// ch_coincidence_matrix
-NumericMatrix ch_coincidence_matrix(XPtr<FitResult> res);
-RcppExport SEXP _communityhierarchy_ch_coincidence_matrix(SEXP resSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< XPtr<FitResult> >::type res(resSEXP);
-    rcpp_result_gen = Rcpp::wrap(ch_coincidence_matrix(res));
+    rcpp_result_gen = Rcpp::wrap(ch_mdl_value(res));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -174,18 +148,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// ch_score_diagnostics
-List ch_score_diagnostics(XPtr<FitResult> res, bool relative);
-RcppExport SEXP _communityhierarchy_ch_score_diagnostics(SEXP resSEXP, SEXP relativeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< XPtr<FitResult> >::type res(resSEXP);
-    Rcpp::traits::input_parameter< bool >::type relative(relativeSEXP);
-    rcpp_result_gen = Rcpp::wrap(ch_score_diagnostics(res, relative));
-    return rcpp_result_gen;
-END_RCPP
-}
 // ch_resolve_model
 List ch_resolve_model(std::string groups_model, std::string hierarchy_model, std::string interaction, std::string mixing_variation, int assortative, bool degree_correction, List given, bool has_neutral);
 RcppExport SEXP _communityhierarchy_ch_resolve_model(SEXP groups_modelSEXP, SEXP hierarchy_modelSEXP, SEXP interactionSEXP, SEXP mixing_variationSEXP, SEXP assortativeSEXP, SEXP degree_correctionSEXP, SEXP givenSEXP, SEXP has_neutralSEXP) {
@@ -210,15 +172,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"_communityhierarchy_ch_build_result", (DL_FUNC) &_communityhierarchy_ch_build_result, 3},
     {"_communityhierarchy_ch_handle_valid", (DL_FUNC) &_communityhierarchy_ch_handle_valid, 1},
     {"_communityhierarchy_ch_network_properties", (DL_FUNC) &_communityhierarchy_ch_network_properties, 2},
-    {"_communityhierarchy_ch_node_properties", (DL_FUNC) &_communityhierarchy_ch_node_properties, 3},
-    {"_communityhierarchy_ch_consensus_partition", (DL_FUNC) &_communityhierarchy_ch_consensus_partition, 4},
-    {"_communityhierarchy_ch_mdl", (DL_FUNC) &_communityhierarchy_ch_mdl, 1},
-    {"_communityhierarchy_ch_partition_ess", (DL_FUNC) &_communityhierarchy_ch_partition_ess, 1},
-    {"_communityhierarchy_ch_coincidence_matrix", (DL_FUNC) &_communityhierarchy_ch_coincidence_matrix, 1},
+    {"_communityhierarchy_ch_node_properties", (DL_FUNC) &_communityhierarchy_ch_node_properties, 1},
+    {"_communityhierarchy_ch_consensus_partition", (DL_FUNC) &_communityhierarchy_ch_consensus_partition, 2},
+    {"_communityhierarchy_ch_mdl_value", (DL_FUNC) &_communityhierarchy_ch_mdl_value, 1},
     {"_communityhierarchy_ch_direction_probabilities", (DL_FUNC) &_communityhierarchy_ch_direction_probabilities, 4},
     {"_communityhierarchy_ch_direction_loo", (DL_FUNC) &_communityhierarchy_ch_direction_loo, 6},
     {"_communityhierarchy_ch_diagnostics", (DL_FUNC) &_communityhierarchy_ch_diagnostics, 1},
-    {"_communityhierarchy_ch_score_diagnostics", (DL_FUNC) &_communityhierarchy_ch_score_diagnostics, 2},
     {"_communityhierarchy_ch_resolve_model", (DL_FUNC) &_communityhierarchy_ch_resolve_model, 8},
     {NULL, NULL, 0}
 };

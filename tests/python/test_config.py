@@ -192,4 +192,4 @@ def test_groups_model_smoke(groups_model):
         seed=0,
         timeout=20.0,
     )
-    assert np.isfinite(result.mdl_value)
+    assert np.isfinite(result.mdl)

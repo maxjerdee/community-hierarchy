@@ -4,26 +4,28 @@
 \alias{diagnostics}
 \title{MCMC convergence diagnostics}
 \usage{
-diagnostics(fit, scores = FALSE)
+diagnostics(fit)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
-
-\item{scores}{\code{FALSE} (default): the network-level parameters.  \code{"absolute"}
-or \code{"relative"}: each node's score, or each score minus the mean score of its
-sample.  The overall level of the scores is pinned only by their prior and
-wanders slowly; the differences, which every prediction uses, mix faster.}
 }
 \value{
-A data frame with columns \code{ess_bulk}, \code{ess_tail} and \code{rhat}, and
-\code{quantity} (the rows of \code{\link[=network_properties]{network_properties()}}, then \code{H_A_b}, the description
-length of the partition, as in \code{\link[=partition_ess]{partition_ess()}}) or \code{node}.  Chains are
-truncated to the shortest; R-hat needs two chains (\code{NaN} otherwise), and a
-fixed parameter has \code{NaN} R-hat.
+A data frame with columns \code{quantity}, \code{num_samples}, \code{ess_bulk},
+\code{ess_tail} and \code{rhat}.  The first row is the median over the individual
+scores (each relative to the mean score of its sample), the second the SBM
+description length \code{H_A_b}, and the rest the network-level parameters of
+\code{\link[=network_properties]{network_properties()}}.  R-hat is \code{NaN} if only one chain is used or if the
+parameter is fixed.
 }
 \description{
-The rank-normalised effective sample sizes and R-hat of Vehtari et al. (2021),
-as ArviZ's \code{ess(method = "bulk")}, \code{ess(method = "tail")} and \code{rhat()} and the
-\code{posterior} package's \code{ess_bulk()}, \code{ess_tail()} and \code{rhat()}, computed in the
-C++ core and shared with the Python package.
+MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's
+\code{ess(method = "bulk")}, \code{ess(method = "tail")} and \code{rhat()} (and the
+\code{posterior} package's \code{ess_bulk()}, \code{ess_tail()} and \code{rhat()}).
+}
+\examples{
+games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+                    type = c("dominant", "dominant", "dominant", "neutral"))
+fit <- ch_fit(games, num_chains = 2, num_samples = 50, num_warmup = 20,
+              seed = 1, show_progress = FALSE)
+diagnostics(fit)
 }

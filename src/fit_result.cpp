@@ -4,7 +4,6 @@
 #include "helpers.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -70,15 +69,8 @@ const std::vector<SampleField>& sample_fields() {
         CH_SAMPLE_FIELD(draws_parameter, Double),
         CH_SAMPLE_FIELD(H_A_b, Double),
         CH_SAMPLE_FIELD(H_b, Double),
-        CH_SAMPLE_FIELD(H_M, Double),
-        CH_SAMPLE_FIELD(H_k, Double),
-        CH_SAMPLE_FIELD(H_A_G_k_M_b, Double),
-        CH_SAMPLE_FIELD(H_W, Double),
-        CH_SAMPLE_FIELD(H_A_G_b, Double),
         CH_SAMPLE_FIELD(H_Adir_G_A_s_nu, Double),
         CH_SAMPLE_FIELD(H_s_G_b_depths, Double),
-        CH_SAMPLE_FIELD(two_layer_mode, Bool),
-        CH_SAMPLE_FIELD(weighted_SBM, Bool),
     };
     return f;
 }
@@ -184,22 +176,6 @@ std::vector<int> compact_labels(const std::vector<int>& p, int& K) {
 
 }  // namespace
 
-int FitResult::modal_num_groups() const {
-    if (samples_.empty()) return 1;
-    // std::map, not unordered_map: on a TIE the winner would otherwise depend on
-    // bucket order, which differs between standard libraries (see rng.h).  Ties
-    // go to the smallest q.
-    std::map<int, int> group_hist;
-    for (const auto& s : samples_) ++group_hist[s.num_groups];
-    int modal_k = samples_.front().num_groups, modal_count = -1;
-    for (const auto& kv : group_hist)
-        if (kv.second > modal_count) {
-            modal_count = kv.second;
-            modal_k = kv.first;
-        }
-    return modal_k;
-}
-
 double FitResult::partition_ess() const {
     return ess_bulk(chains_of(*this, [](const SampleState& s) { return s.H_A_b; }));
 }
@@ -226,183 +202,20 @@ std::vector<int> FitResult::consensus_sample_indices(int min_samples) const {
     return idx;
 }
 
-std::vector<int> FitResult::consensus_partition(const std::string& method, bool refine,
-                                                int min_samples) const {
-    if (samples_.empty()) return std::vector<int>(num_nodes_, 0);
-    std::string m = method;
-    std::transform(m.begin(), m.end(), m.begin(),
-                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    const auto idx = consensus_sample_indices(min_samples);
-    const int modal_k = modal_num_groups();
-    if (m == "moc") return moc_unrestricted(idx);
-    if (m == "moc_modal_k") return moc_consensus(idx, modal_k);
-    if (m == "binder") return binder_consensus(idx, modal_k, refine);
-    throw std::invalid_argument(
-        "consensus method must be \"moc\", \"moc_modal_k\" or \"binder\", got \"" + method + "\"");
-}
-
-// Dahl's method at the modal number of groups.  Dahl's method is an argmin over
-// the recorded samples, so with a broad posterior over q it can land on a sample
-// with an atypical q; fixing q to the mode first makes the reported group count
-// a stable summary of the run.
-std::vector<int> FitResult::binder_consensus(const std::vector<int>& idx, int modal_k,
-                                             bool refine) const {
-    const int n = num_nodes_;
-    const double inv = 1.0 / static_cast<double>(idx.size());
-    // Aggregate coincidence: C[i*n+j] = fraction of samples co-assigning i and j (i < j)
-    std::vector<double> C(static_cast<std::size_t>(n) * n, 0.0);
-    for (int si : idx) {
-        const auto& p = samples_[static_cast<std::size_t>(si)].partition;
-        for (int i = 0; i < n; ++i)
-            for (int j = i + 1; j < n; ++j)
-                if (p[i] == p[j]) C[static_cast<std::size_t>(i) * n + j] += inv;
-    }
-    // L1(s) = sum_{i<j, same in s}(1 - C[i,j]) + sum_{i<j, diff in s} C[i,j]
-    //       = const + sum_{i<j, same in s}(1 - 2*C[i,j])
-    auto pick = [&](bool from_idx) {
-        int best_idx = -1;
-        double best_score = std::numeric_limits<double>::infinity();
-        const int cnt = from_idx ? static_cast<int>(idx.size()) : static_cast<int>(samples_.size());
-        for (int k = 0; k < cnt; ++k) {
-            const int si = from_idx ? idx[static_cast<std::size_t>(k)] : k;
-            const auto& s = samples_[static_cast<std::size_t>(si)];
-            if (s.num_groups != modal_k) continue;
-            double score = 0.0;
-            for (int i = 0; i < n; ++i)
-                for (int j = i + 1; j < n; ++j)
-                    if (s.partition[i] == s.partition[j])
-                        score += 1.0 - 2.0 * C[static_cast<std::size_t>(i) * n + j];
-            if (score < best_score) {
-                best_score = score;
-                best_idx = si;
-            }
-        }
-        return best_idx;
-    };
-    int best_idx = pick(true);
-    if (best_idx < 0) best_idx = pick(false);  // thinning skipped every modal-K sample
-    if (best_idx < 0) best_idx = 0;            // modal_k comes from a sample, so unreachable
-    std::vector<int> best = samples_[static_cast<std::size_t>(best_idx)].partition;
-    if (refine) refine_consensus(best, C, n);
-    return best;
-}
-
-// Maximum-overlap consensus (Peixoto 2021, PRX 11:021003, Sec. IV) with the
-// number of groups HELD at the modal K.  Maximises
-//     sum_t max_{pi_t} sum_i 1[c_i = pi_t(b_t,i)]
-// over every partition c with K labels -- not only the recorded ones -- by
-// Peixoto's coordinate ascent: (1) align each sample's labels to c by maximum
-// bipartite matching of the contingency table (Hungarian); groups of a sample
-// with more than K groups stay unmatched and count as disagreements; (2) give
-// every node its majority aligned label among the K.  Step (2) is exact given
-// the alignments, so the overlap never decreases; a group emptied by the vote is
-// re-seeded with the node that loses least by moving to it, keeping exactly K.
-// Restarts from up to three modal-K samples; the best overlap wins.  Cost per
-// iteration O(T (n + K^3)), no n x n matrix.  Deterministic: ties go to the
-// current label, then the smallest.
-std::vector<int> FitResult::moc_consensus(const std::vector<int>& idx, int K) const {
-    const int n = num_nodes_;
-    const int T = static_cast<int>(idx.size());
-    std::vector<std::vector<int>> P(static_cast<std::size_t>(T));
-    std::vector<int> Kt(static_cast<std::size_t>(T));
-    for (int t = 0; t < T; ++t)
-        P[t] = compact_labels(samples_[static_cast<std::size_t>(idx[t])].partition, Kt[t]);
-    if (K <= 1) return std::vector<int>(n, 0);
-
-    std::vector<int> inits;
-    for (int t = 0; t < T; ++t)
-        if (Kt[t] == K) inits.push_back(t);
-    std::vector<std::vector<int>> starts;
-    if (inits.empty()) {  // thinning skipped every modal-K sample
-        for (const auto& s : samples_)
-            if (s.num_groups == K) {
-                int k;
-                starts.push_back(compact_labels(s.partition, k));
-                break;
-            }
-        if (starts.empty()) return std::vector<int>(n, 0);
-    } else {
-        const int R = std::min<int>(3, static_cast<int>(inits.size()));
-        for (int r = 0; r < R; ++r)
-            starts.push_back(P[static_cast<std::size_t>(
-                inits[static_cast<std::size_t>(r * static_cast<int>(inits.size()) / R)])]);
-    }
-
-    std::vector<int> best_c;
-    long long best_total = -1;
-    std::vector<int> votes(static_cast<std::size_t>(n) * K);
-    std::vector<double> cost;
-    for (auto c : starts) {
-        std::vector<int> prev;
-        for (int it = 0; it < 100; ++it) {
-            std::fill(votes.begin(), votes.end(), 0);
-            long long total = 0;
-            for (int t = 0; t < T; ++t) {
-                const int S = std::max(K, Kt[t]);
-                cost.assign(static_cast<std::size_t>(S) * S, 0.0);
-                const auto& b = P[static_cast<std::size_t>(t)];
-                for (int i = 0; i < n; ++i) cost[static_cast<std::size_t>(c[i]) * S + b[i]] -= 1.0;
-                const auto row_to_col = hungarian_min(cost, S);
-                std::vector<int> col_to_row(static_cast<std::size_t>(S), -1);
-                for (int k = 0; k < K; ++k) col_to_row[static_cast<std::size_t>(row_to_col[k])] = k;
-                for (int i = 0; i < n; ++i) {
-                    const int k = col_to_row[static_cast<std::size_t>(b[i])];
-                    if (k >= 0) {
-                        ++votes[static_cast<std::size_t>(i) * K + k];
-                        if (k == c[i]) ++total;
-                    }
-                }
-            }
-            if (total > best_total) {
-                best_total = total;
-                best_c = c;
-            }
-            prev = c;
-            for (int i = 0; i < n; ++i) {
-                const int* v = &votes[static_cast<std::size_t>(i) * K];
-                int bk = c[i];
-                for (int k = 0; k < K; ++k)
-                    if (v[k] > v[bk]) bk = k;
-                c[i] = bk;
-            }
-            std::vector<int> counts(static_cast<std::size_t>(K), 0);
-            for (int g : c) ++counts[static_cast<std::size_t>(g)];
-            for (int e = 0; e < K; ++e) {
-                if (counts[static_cast<std::size_t>(e)] > 0) continue;
-                int bi = -1, bl = std::numeric_limits<int>::max();
-                for (int i = 0; i < n; ++i) {
-                    if (counts[static_cast<std::size_t>(c[i])] <= 1) continue;
-                    const int loss = votes[static_cast<std::size_t>(i) * K + c[i]] -
-                                     votes[static_cast<std::size_t>(i) * K + e];
-                    if (loss < bl) {
-                        bl = loss;
-                        bi = i;
-                    }
-                }
-                if (bi < 0) break;
-                --counts[static_cast<std::size_t>(c[bi])];
-                ++counts[static_cast<std::size_t>(e)];
-                c[bi] = e;
-            }
-            if (c == prev) break;
-        }
-    }
-    return best_c;
-}
-
 // Maximum-overlap consensus (Peixoto 2021, PRX 11:021003, Sec. IV) with the
 // number of groups FREE, as graph-tool's partition_overlap_center.  Maximises
 //     sum_t max_{pi_t} sum_i 1[c_i = pi_t(b_t,i)]
-// over all partitions c by the same coordinate ascent: (1) align each sample to
+// over all partitions c by coordinate ascent: (1) align each sample to
 // c by maximum bipartite matching of the contingency table (Hungarian); a group
 // of the sample left without a partner among c's groups gets a fresh label
 // beyond c's, so the vote can open new groups; (2) give every node its majority
 // aligned label.  Groups that win no node vanish, so K is set by the samples.
-// Starts from the one-group partition (graph-tool's default), from up to three
-// evenly spaced samples and from the modal-K consensus; the best overlap wins.  Deterministic: ties go
+// Starts from the one-group partition (graph-tool's default) and from up to
+// three evenly spaced samples; the best overlap wins.  Deterministic: ties go
 // to the current label, then the smallest.
-std::vector<int> FitResult::moc_unrestricted(const std::vector<int>& idx) const {
+std::vector<int> FitResult::consensus_partition(int min_samples) const {
     const int n = num_nodes_;
+    const std::vector<int> idx = consensus_sample_indices(min_samples);
     const int T = static_cast<int>(idx.size());
     if (T == 0) return std::vector<int>(n, 0);
     std::vector<std::vector<int>> P(static_cast<std::size_t>(T));
@@ -415,9 +228,6 @@ std::vector<int> FitResult::moc_unrestricted(const std::vector<int>& idx) const 
     std::vector<std::vector<int>> starts{std::vector<int>(n, 0)};
     const int R = std::min(3, T);
     for (int r = 0; r < R; ++r) starts.push_back(P[static_cast<std::size_t>(r * T / R)]);
-    // Also start from the modal-K consensus: the ascent never lowers the overlap of
-    // its start, so the unrestricted consensus is never worse than the K-held one.
-    starts.push_back(moc_consensus(idx, modal_num_groups()));
 
     std::vector<int> best_c;
     long long best_total = -1;
@@ -463,65 +273,6 @@ std::vector<int> FitResult::moc_unrestricted(const std::vector<int>& idx) const 
         }
     }
     return best_c;
-}
-
-// Greedy single-node descent on the same Binder loss with the number of groups
-// HELD FIXED: a node moves only to another existing group, and a node alone in
-// its group cannot move.  Dahl's method picks the best of the partitions the
-// chain happened to record; this closes the remaining gap to the best partition
-// at that group count, measured at up to 19% of the loss
-// (package-testing/asbm/consensus_refinement).  One descent lands within 0.5% of
-// what multi-start greedy or simulated annealing reach, so a heavier optimiser
-// buys nothing.  O(n^2) per sweep, the same cost as building C.
-// Deterministic: labels compacted in ascending order, nodes in index order, ties
-// to the smallest label.
-void FitResult::refine_consensus(std::vector<int>& p, const std::vector<double>& C, int n) {
-    if (n < 3) return;
-    const auto at = [&C, n](int i, int j) {
-        return (i < j) ? C[i * n + j] : C[j * n + i];  // C holds the upper triangle
-    };
-    std::vector<int> labels(p);
-    std::sort(labels.begin(), labels.end());
-    labels.erase(std::unique(labels.begin(), labels.end()), labels.end());
-    for (int& g : p)
-        g = static_cast<int>(std::lower_bound(labels.begin(), labels.end(), g) - labels.begin());
-    const int K = static_cast<int>(labels.size());
-    if (K < 2) return;
-
-    std::vector<int> counts(static_cast<std::size_t>(K), 0);
-    for (int g : p) ++counts[static_cast<std::size_t>(g)];
-
-    std::vector<double> S(static_cast<std::size_t>(K), 0.0);
-    for (int sweep = 0; sweep < 100; ++sweep) {
-        bool moved = false;
-        for (int i = 0; i < n; ++i) {
-            const int a = p[static_cast<std::size_t>(i)];
-            if (counts[static_cast<std::size_t>(a)] == 1) continue;
-            std::fill(S.begin(), S.end(), 0.0);
-            for (int j = 0; j < n; ++j)
-                if (j != i)
-                    S[static_cast<std::size_t>(p[static_cast<std::size_t>(j)])] +=
-                        1.0 - 2.0 * at(i, j);
-            int b = a;
-            double best_delta = 0.0;
-            for (int g = 0; g < K; ++g) {
-                if (g == a || counts[static_cast<std::size_t>(g)] == 0) continue;
-                const double delta =
-                    S[static_cast<std::size_t>(g)] - S[static_cast<std::size_t>(a)];
-                if (delta < best_delta - 1e-12) {
-                    best_delta = delta;
-                    b = g;
-                }
-            }
-            if (b != a) {
-                --counts[static_cast<std::size_t>(a)];
-                ++counts[static_cast<std::size_t>(b)];
-                p[static_cast<std::size_t>(i)] = b;
-                moved = true;
-            }
-        }
-        if (!moved) break;
-    }
 }
 
 std::vector<double> FitResult::coincidence_matrix() const {
@@ -604,7 +355,7 @@ std::vector<double> FitResult::direction_probabilities(int node_a, int node_b,
 const std::vector<NetworkParameter>& network_parameters() {
     static const std::vector<NetworkParameter> p = {
         {"num_groups", [](const SampleState& s) { return static_cast<double>(s.num_groups); }},
-        {"sigma_T", [](const SampleState& s) { return sigma_T(s); }},
+        {"total_depth", [](const SampleState& s) { return sigma_T(s); }},
         {"alignment", [](const SampleState& s) { return alignment(s); }},
         {"individual_depth", [](const SampleState& s) { return s.individual_depth; }},
         {"group_depth", [](const SampleState& s) { return s.group_depth; }},
@@ -693,21 +444,8 @@ NetworkPropertiesResult FitResult::network_properties(double prob) const {
 // node_properties
 // ---------------------------------------------------------------------------
 
-NodePropertiesResult FitResult::node_properties(const std::string& mode,
-                                                const std::string& consensus_method) const {
-    // Resolve "auto": consensus, except Binder on large networks (its n x n
-    // coincidence matrix), which falls back to mdl.  MOC needs no n x n matrix.
-    std::string cm = consensus_method;
-    std::transform(cm.begin(), cm.end(), cm.begin(),
-                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    std::string resolved = mode;
-    if (mode == "auto") resolved = (cm == "binder" && num_nodes_ > 3000) ? "mdl" : "consensus";
-
-    std::vector<int> partition;
-    if (resolved == "consensus")
-        partition = consensus_partition(cm);
-    else
-        partition = mdl_partition();
+NodePropertiesResult FitResult::node_properties() const {
+    std::vector<int> partition = consensus_partition();
 
     auto means = score_means();
     auto stds = score_stds();
@@ -729,7 +467,6 @@ NodePropertiesResult FitResult::node_properties(const std::string& mode,
     }
 
     NodePropertiesResult result;
-    result.mode_used = resolved;
     result.score_mean = std::move(means);
     result.score_std = std::move(stds);
     result.group = std::move(partition);

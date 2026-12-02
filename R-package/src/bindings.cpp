@@ -8,6 +8,7 @@
 // FitResult, which the summaries use.  A handle does not survive saveRDS(); the R
 // side then rebuilds it once from the samples (.ch_build_result).
 
+#include <algorithm>
 #include <R_ext/Utils.h>
 #include <Rcpp.h>
 
@@ -58,7 +59,7 @@ void progress_line(const char* label, int cur, int total) {
 }
 
 // The samples of a fit as R objects: params (a list of columns, the fields of
-// sample_fields() then sigma_T and alignment), and the partitions and scores as
+// sample_fields() then total_depth and alignment), and the partitions and scores as
 // samples x nodes matrices.
 List samples_to_r(const FitResult& res) {
     const auto& ss = res.samples();
@@ -76,13 +77,11 @@ List samples_to_r(const FitResult& res) {
         for (int k = 0; k < m; ++k) col[k] = f.get(ss[k]);
         if (f.type == SampleField::Int)
             params[f.name] = as<IntegerVector>(col);
-        else if (f.type == SampleField::Bool)
-            params[f.name] = as<LogicalVector>(col);
         else
             params[f.name] = col;
     }
     for (const auto& p : network_parameters()) {
-        if (params.containsElementNamed(p.name)) continue;  // sigma_T and alignment
+        if (params.containsElementNamed(p.name)) continue;  // total_depth and alignment
         NumericVector col(m);
         for (int k = 0; k < m; ++k) col[k] = p.get(ss[k]);
         params[p.name] = col;
@@ -148,14 +147,11 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
     p.num_groups = opt_int(opts, "num_groups");
     p.num_groups_fixed = as<bool>(opts["num_groups_fixed"]);
     p.weighted_SBM = as<bool>(opts["weighted_SBM"]);
-    p.weighted_proposals = as<bool>(opts["weighted_proposals"]);
 
     p.num_chains = as<int>(opts["num_chains"]);
     p.num_samples = as<int>(opts["num_samples"]);
     p.num_warmup = as<int>(opts["num_warmup"]);
     p.sweeps_per_sample = as<int>(opts["sweeps_per_sample"]);
-    p.num_param_warmup = as<int>(opts["num_param_warmup"]);
-    p.beta = as<double>(opts["beta"]);
     p.num_tempering_chains = as<int>(opts["num_tempering_chains"]);
     p.merge_split_enabled = as<bool>(opts["merge_split_enabled"]);
     p.seed = as<int>(opts["seed"]);
@@ -165,15 +161,14 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
     // waits, prints progress and watches for an interrupt, which stops the fit
     // through the abort flag.
     std::atomic<bool> abort_flag{false};
-    std::atomic<int> warm_done{0}, burn_done{0}, sample_done{0};
+    std::atomic<int> burn_done{0}, sample_done{0};
     p.abort_flag = &abort_flag;
     if (show_progress) {
-        p.on_warmup = [&](int c, int) { warm_done.store(c, std::memory_order_relaxed); };
         p.on_burn_in = [&](int c, int) { burn_done.store(c, std::memory_order_relaxed); };
         p.on_sample = [&](int c, int) { sample_done.store(c, std::memory_order_relaxed); };
     }
-    const int warm_total = p.num_chains * (p.num_param_warmup + p.num_warmup);
-    const int sample_total = p.num_chains * p.num_samples;
+    const int warm_total = p.num_chains * p.num_warmup;
+    const int sample_total = p.num_chains * std::max(p.num_samples, 1);
 
     std::future<FitResult> job = std::async(
         std::launch::async, [params = std::move(p)]() mutable {
@@ -190,7 +185,7 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
             abort_flag.store(true);
         }
         if (show_progress) {
-            const int w = warm_done.load() + burn_done.load(), s = sample_done.load();
+            const int w = burn_done.load(), s = sample_done.load();
             if (s == 0 && w != shown_warm && warm_total > 0) {
                 progress_line("Warmup:", w, warm_total);
                 shown_warm = w;
@@ -246,40 +241,21 @@ List ch_network_properties(XPtr<FitResult> res, double prob) {
 }
 
 // [[Rcpp::export(.ch_node_properties)]]
-List ch_node_properties(XPtr<FitResult> res, std::string mode, std::string consensus_method) {
-    const NodePropertiesResult nodes = res->node_properties(mode, consensus_method);
+List ch_node_properties(XPtr<FitResult> res) {
+    const NodePropertiesResult nodes = res->node_properties();
     return List::create(_["score_mean"] = nodes.score_mean, _["score_std"] = nodes.score_std,
-                        _["group"] = nodes.group, _["group_score_mean"] = nodes.group_score_mean,
-                        _["mode_used"] = nodes.mode_used);
+                        _["group"] = nodes.group, _["group_score_mean"] = nodes.group_score_mean);
 }
 
 // [[Rcpp::export(.ch_consensus_partition)]]
-IntegerVector ch_consensus_partition(XPtr<FitResult> res, std::string method, bool refine,
-                                     int min_samples) {
-    return wrap(FitResult::sort_groups_by_score(
-        res->consensus_partition(method, refine, min_samples), res->score_means()));
+IntegerVector ch_consensus_partition(XPtr<FitResult> res, int min_samples) {
+    return wrap(FitResult::sort_groups_by_score(res->consensus_partition(min_samples),
+                                                res->score_means()));
 }
 
-// [[Rcpp::export(.ch_mdl)]]
-List ch_mdl(XPtr<FitResult> res) {
-    return List::create(
-        _["value"] = res->mdl_value(),
-        _["partition"] = FitResult::sort_groups_by_score(res->mdl_partition(), res->score_means()));
-}
-
-// [[Rcpp::export(.ch_partition_ess)]]
-double ch_partition_ess(XPtr<FitResult> res) {
-    return res->partition_ess();
-}
-
-// [[Rcpp::export(.ch_coincidence_matrix)]]
-NumericMatrix ch_coincidence_matrix(XPtr<FitResult> res) {
-    const int n = res->num_nodes();
-    const std::vector<double> c = res->coincidence_matrix();
-    NumericMatrix out(n, n);
-    for (int i = 0; i < n; ++i)
-        for (int j = 0; j < n; ++j) out(i, j) = c[static_cast<size_t>(i) * n + j];
-    return out;
+// [[Rcpp::export(.ch_mdl_value)]]
+double ch_mdl_value(XPtr<FitResult> res) {
+    return res->mdl_value();
 }
 
 // [[Rcpp::export(.ch_direction_probabilities)]]
@@ -297,23 +273,13 @@ List ch_direction_loo(XPtr<FitResult> res, IntegerVector a, IntegerVector b, Log
     return List::create(_["elpd"] = r.elpd, _["pareto_k"] = r.pareto_k, _["p_win"] = r.p_win);
 }
 
-namespace {
-List diagnostics_to_r(const DiagnosticsResult& r) {
-    List out =
-        List::create(_["ess_bulk"] = r.ess_bulk, _["ess_tail"] = r.ess_tail, _["rhat"] = r.rhat);
-    if (!r.quantity.empty()) out.push_front(wrap(r.quantity), "quantity");
-    return out;
-}
-}  // namespace
-
 // [[Rcpp::export(.ch_diagnostics)]]
 List ch_diagnostics(XPtr<FitResult> res) {
-    return diagnostics_to_r(network_diagnostics(*res));
-}
-
-// [[Rcpp::export(.ch_score_diagnostics)]]
-List ch_score_diagnostics(XPtr<FitResult> res, bool relative) {
-    return diagnostics_to_r(score_diagnostics(*res, relative));
+    const DiagnosticsResult r = network_diagnostics(*res);
+    return List::create(_["quantity"] = r.quantity,
+                        _["num_samples"] = IntegerVector(r.quantity.size(), r.num_samples),
+                        _["ess_bulk"] = r.ess_bulk, _["ess_tail"] = r.ess_tail,
+                        _["rhat"] = r.rhat);
 }
 
 // --- model presets (model_presets.h) ----------------------------------------------

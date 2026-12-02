@@ -2,7 +2,7 @@
 % Please edit documentation in R/fit.R
 \name{ch_fit}
 \alias{ch_fit}
-\title{Fit the community and hierarchy model}
+\title{Sample the posterior of the community-hierarchy model}
 \usage{
 ch_fit(
   G,
@@ -14,8 +14,6 @@ ch_fit(
   num_samples = 1000,
   num_warmup = 500,
   sweeps_per_sample = 10,
-  num_param_warmup = 0,
-  beta = 1,
   num_tempering_chains = 1,
   merge_split_enabled = TRUE,
   initial_partition = NULL,
@@ -29,90 +27,90 @@ ch_fit(
 )
 }
 \arguments{
-\item{G}{The interactions: a directed \link[igraph:aaa-igraph-package]{igraph} graph, or a data
-frame of edges whose first two columns are the endpoints (as for
-\code{\link[igraph:graph_from_data_frame]{igraph::graph_from_data_frame()}}).
-\itemize{
-\item Each edge is one interaction, or \code{weight} interactions; parallel edges are
-summed.  With \code{weighted_SBM = FALSE}, a weight must be a positive whole number.
-\item An edge with \code{type = "neutral"} is a draw (a tie, or a reciprocated
-nomination), and its direction is ignored.  Any other edge is a decided
-interaction, read according to \code{source_high_rank}.  If edges have a \code{type},
-every edge must be \code{"dominant"} or \code{"neutral"}.
-\item Self-loops are not allowed.
-\item The order of the vertices is the order of every per-node result.
-}}
+\item{G}{Interactions between nodes: a directed \link[igraph:aaa-igraph-package]{igraph}
+graph, or a data frame of edges whose first two columns are the endpoints
+(as for \code{\link[igraph:graph_from_data_frame]{igraph::graph_from_data_frame()}}).  An edge with
+\code{type = "neutral"} counts as a draw in the Davidson model (e.g. a tie in
+sports, a reciprocated nomination in a social network); if edges have a
+\code{type}, every edge must be \code{"dominant"} or \code{"neutral"}.  Edges can carry
+\code{weight} attributes, which can be modeled by a weighted SBM depending on the
+configuration (without it, a weight is a number of interactions and must be
+a whole number); parallel edges are summed.  Self-loops are not allowed.
+The order of the vertices is the node order of every per-node result.}
 
-\item{config}{The model, from \code{\link[=ch_config]{ch_config()}}.}
+\item{config}{Model specification, from \code{\link[=ch_config]{ch_config()}}.  Default \code{ch_config()}.}
 
-\item{vertices}{With a data frame \code{G}: an optional data frame of vertices whose
-first column is the vertex name (it carries node attributes such as
-\code{group_attribute}, and adds isolated nodes).}
+\item{vertices}{With a data frame \code{G}: an optional data frame of vertices
+whose first column is the vertex name.  It carries node attributes (such as
+\code{group_attribute}) and adds isolated nodes.  Default \code{NULL}.}
 
-\item{group_graph}{Two-layer mode: an undirected graph on the same vertex names
-(an igraph graph or an edge data frame) whose edges drive the communities,
-while \code{G} drives only the scores.  Its weights must be finite and positive.}
+\item{group_graph}{If given, the model is fit in two-layer mode: this graph
+(an undirected igraph graph or an edge data frame on the same vertex names)
+determines the groups while \code{G} determines the ranks (still coupled by the
+model).  Default \code{NULL}.}
 
-\item{source_high_rank}{How to read a decided edge u -> v.  \code{TRUE} (default):
-the source wins (a sports result, a dominance interaction).  \code{FALSE}: the
-target wins (a citation of v by u, a friendship nomination of v by u).
-Either way, higher scores mean higher rank.}
+\item{source_high_rank}{\code{TRUE}: a directed edge u -> v is a win for u over v.
+\code{FALSE}: a win for v over u.  Either way, higher scores mean higher rank.
+Default \code{TRUE}.}
 
-\item{num_chains, num_samples, num_warmup}{The run, named as in PyStan.  One
-iteration is \code{sweeps_per_sample} sweeps.  Each of \code{num_chains} independent
-chains (run in parallel threads; default 4, so that they can be compared
-to check convergence) runs \code{num_warmup} warm-up iterations,
-during which the proposal step sizes adapt, then \code{num_samples} sampling
-iterations, recording the state after each one.}
+\item{num_chains}{Independent chains (>= 1), run in parallel threads.
+Default 4.}
 
-\item{sweeps_per_sample}{Sweeps (one proposal per node each) per iteration.}
+\item{num_samples}{Samples recorded per chain after warm-up (>= 0).  0 records
+the state after warm-up once, without moving it: with \code{num_warmup = 0}, the
+description length of a given \code{initial_partition} / \code{initial_scores}.
+Default 1000.}
 
-\item{num_param_warmup}{Iterations before warm-up with the partition and
-scores frozen, so that the continuous parameters settle first.}
+\item{num_warmup}{Warm-up samples per chain before samples are recorded
+(>= 0).  Default 500.}
 
-\item{beta}{Inverse temperature of the likelihood (0 = prior, 1 = posterior).}
+\item{sweeps_per_sample}{Sweeps, one proposal per node, between recorded
+samples (>= 1).  Default 10.}
 
-\item{num_tempering_chains}{Parallel-tempering replicas per chain; only the
-\code{beta} replica is recorded.}
+\item{num_tempering_chains}{Parallel tempering replicas per chain (>= 1) on a
+geometric ladder of inverse temperatures up to 1; only the replica at 1, the
+posterior, is recorded.  Default 1 (no parallel tempering).}
 
-\item{merge_split_enabled}{Merge-split moves for the partition (Peixoto 2020).
-Without them, single-node moves can converge to a wrong answer without any
-sign of it within a chain.}
+\item{merge_split_enabled}{Collective merge/split moves (Peixoto 2020):
+expensive moves that often improve mixing over partitions.  Default \code{TRUE}.}
 
-\item{initial_partition}{Starting groups, one label per node (any labels).
-Default: greedy modularity on the undirected network, with groups smaller
-than 5\\% of the nodes merged into their best-connected neighbour (computed
-by the C++ core, as in the 'Python' package).}
+\item{initial_partition}{Starting community labels, one per node (any
+labels).  Default: greedy modularity (Clauset, Newman and Moore 2004) on the
+undirected network (or on \code{group_graph}).}
 
-\item{initial_scores}{Starting scores, one per node.  Default: (wins - losses)
-/ (wins + losses + draws) over distinct opponents.}
+\item{initial_scores}{Starting scores, one per node, used as given.  Default:
+(wins - losses) / (wins + losses + draws) over distinct opponents.}
 
-\item{initial_individual_depth, initial_group_depth}{Starting values of the
-inferred sigma_I (> 0) and sigma_G (>= 0).}
+\item{initial_individual_depth}{Starting value of the inferred sigma_I (> 0).
+Default: drawn from the hyperprior.}
 
-\item{num_groups_fixed}{Hold the number of groups at that of
-\code{initial_partition}.}
+\item{initial_group_depth}{Starting value of the inferred sigma_G (>= 0).
+Default: drawn from the hyperprior.}
 
-\item{seed}{Random seed in [0, 2^30); chain c uses \code{seed + c}.  Default: drawn
-from R's random number generator, so \code{\link[=set.seed]{set.seed()}} makes a fit repeatable.
-With the same seed, a fit is identical on every platform and to the
-'Python' package's (version 0.6.0 or later; earlier versions made their
-default start in 'Python').}
+\item{num_groups_fixed}{Hold the number of groups at that of the initial
+partition (\code{ch_config(num_groups = q)} fixes it at q).  Default \code{FALSE}.}
 
-\item{timeout}{Wall-clock limit in seconds, or \code{NULL} (default) for no limit.
-When it expires, the fit stops and returns the samples recorded so far, with
-a warning.  Interrupting (Esc or Ctrl-C) stops a fit at any time.}
+\item{seed}{Random seed in [0, 2^30); chain c uses \code{seed + c}.  With the same
+seed a fit is identical on every platform and to the 'Python' package's.
+Default: drawn from R's random number generator, so \code{\link[=set.seed]{set.seed()}} makes a
+fit repeatable.}
 
-\item{show_progress}{Print progress to the console.}
+\item{timeout}{Wall-clock limit in seconds (> 0).  When it expires the fit
+stops and returns the samples recorded so far, with a warning.  Default
+\code{NULL} (no limit).  Interrupting (Esc or Ctrl-C) stops a fit at any time.}
+
+\item{show_progress}{Print progress (warm-up and sampling) to the console.
+Default: \code{interactive()}.}
 }
 \value{
-An object of class \code{ch_fit}.  See \code{\link[=network_properties]{network_properties()}},
-\code{\link[=node_properties]{node_properties()}}, \code{\link[=consensus_partition]{consensus_partition()}}, \code{\link[=direction_probabilities]{direction_probabilities()}}
-and \code{\link[=samples]{samples()}}.
+An object of class \code{ch_fit}: the recorded samples, read with
+\code{\link[=network_properties]{network_properties()}}, \code{\link[=node_properties]{node_properties()}}, \code{\link[=consensus_partition]{consensus_partition()}},
+\code{\link[=samples]{samples()}}, \code{\link[=diagnostics]{diagnostics()}}, \code{\link[=direction_loo]{direction_loo()}},
+\code{\link[=direction_probabilities]{direction_probabilities()}}, \code{\link[=mdl]{mdl()}} and the plots.
 }
 \description{
-Samples the posterior of the joint model of communities and ranking for a
-directed network by Markov chain Monte Carlo.
+Sample the posterior of the configured community-hierarchy model for a
+directed graph.
 }
 \examples{
 # Four players: a beats b and c, b beats c, c and d draw twice.
@@ -121,6 +119,5 @@ games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"
                     weight = c(1, 1, 1, 2))
 fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
               seed = 1, show_progress = FALSE)
-network_properties(fit)
-node_properties(fit)
+print(fit)
 }

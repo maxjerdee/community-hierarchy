@@ -87,8 +87,8 @@ errors found by the core (a self-loop, a bad `initialPartition`) reject
 | `independent_coupling` | 0 | 1: `group_depth` fixed at 0 (scores independent of the groups) |
 | `merge_split_enabled` | true | Collective merge/split moves |
 | `num_warmup` | 500 | Warm-up iterations (step sizes adapt); one iteration is `sweeps_per_sample` sweeps |
-| `num_samples` | 1000 | Sampling iterations, each recorded |
-| `sweeps_per_sample` | 10 | MCMC sweeps per iteration (0: record the starting state) |
+| `num_samples` | 1000 | Sampling iterations, each recorded (0: record the state after warm-up once; with `num_warmup: 0`, the starting state) |
+| `sweeps_per_sample` | 10 | MCMC sweeps per iteration (>= 1) |
 | `seed` | random | RNG seed |
 | `initialPartition` | greedy modularity | Starting labels: length `num_nodes`, using every label 0..K-1 |
 | `initialScores` | win rates | Starting scores: length `num_nodes`, used as given; their RMS is the starting `individual_depth` |
@@ -109,7 +109,7 @@ The model, the C++ core and the defaults are the same; the wrapper is smaller:
 | independent model | `Config(interaction="independent")` | `independent_coupling: 1` |
 | hierarchy model | `Config(hierarchy_model=...)` | automatic: draws are modelled iff there are draw edges |
 | chains | `num_chains`, `num_tempering_chains`, `timeout` | one chain, no tempering, no timeout (use `cancel()`) |
-| not available | | `group_graph` (two-layer mode), `group_attribute` / `hierarchy_attribute`, fixed depths or draws parameter, `weighted_proposals`, `num_param_warmup`, `beta` |
+| not available | | `group_graph` (two-layer mode), `group_attribute` / `hierarchy_attribute`, fixed depths or draws parameter |
 | summaries | `Result` methods (HDIs, alignment, `node_properties_df`, ...) | the arrays above; summarise `samples` yourself |
 
 Given the same seed, options and explicit starting state, a single-chain

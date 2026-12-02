@@ -19,17 +19,27 @@ native <- function(fit) {
 # 0-based groups from the core -> 1-based groups in R.
 groups_r <- function(g) as.integer(g) + 1L
 
-#' Network-level posterior summaries
+#' Posterior summary of the network-level parameters
+#'
+#' Posterior summary of the network-level parameters, with highest-density
+#' intervals.
 #'
 #' @param fit A fit from [ch_fit()].
-#' @param prob Probability mass of the highest-density interval, in (0, 1).
-#' @return A data frame with columns `parameter`, `mean`, `std`, `hdi_lo` and
-#'   `hdi_hi`, one row for each of, in order, `num_groups`, `sigma_T` =
-#'   sqrt(sigma_G^2 + sigma_I^2), `alignment` = sigma_G^2 / sigma_T^2 (the share of the
-#'   variance in scores that the groups explain), `individual_depth` (sigma_I),
-#'   `group_depth` (sigma_G), `draws_parameter` (nu), `density_in`,
-#'   `density_out`, `variation_in`, `variation_out` and `degree_correction`.  The interval is the
-#'   shortest one holding `floor(prob * n_samples)` samples.
+#' @param prob Probability mass of the highest-density intervals, in (0, 1):
+#'   each is the smallest interval holding that fraction of the samples.
+#'   Default 0.90.
+#' @return A data frame with columns `parameter`, `mean`, `std` (sample standard
+#'   deviation), `hdi_lo` and `hdi_hi` (the highest-density interval).  One row
+#'   for each of, in order, `num_groups`, `total_depth` (sigma_T), `alignment`
+#'   (the fraction of score variance explained by the groups), `individual_depth`
+#'   (sigma_I), `group_depth` (sigma_G), `draws_parameter`, `density_in`,
+#'   `density_out`, `variation_in`, `variation_out` and `degree_correction`.
+#' @examples
+#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'                     type = c("dominant", "dominant", "dominant", "neutral"))
+#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#'               seed = 1, show_progress = FALSE)
+#' network_properties(fit)
 #' @export
 network_properties <- function(fit, prob = 0.90) {
   check_fit(fit)
@@ -37,26 +47,25 @@ network_properties <- function(fit, prob = 0.90) {
   as.data.frame(.ch_network_properties(native(fit), prob))
 }
 
-#' Node-level posterior summaries
+#' Inferred groups and scores of the nodes
 #'
 #' @inheritParams network_properties
-#' @param partition `"consensus"` (default) for the groups of
-#'   [consensus_partition()], or `"mdl"` for those of the sample with the
-#'   shortest description length.
-#' @param consensus_method Passed to [consensus_partition()].
-#' @param sort `TRUE` (default): rows sorted by `score_mean`, highest first.
-#'   `FALSE`: rows in the order of the vertices of `G`.
-#' @return A data frame with one row per node (see `sort`): `node`, `score_mean`, `score_std`, `group` (numbered from 1, the group
-#'   with the lowest mean score first) and `group_score_mean` (the mean of
-#'   `score_mean` over the node's group).
+#' @param sort `TRUE`: rows sorted by `score_mean`, highest first.  `FALSE`: rows
+#'   in the order of the vertices of `G`.  Default `TRUE`.
+#' @return A data frame with one row per node, with columns `node` (the name in
+#'   `G`), `score_mean`, `score_std` (posterior standard deviation), `group` (of
+#'   [consensus_partition()]) and `group_score_mean` (mean of `score_mean` over
+#'   the node's group).
+#' @examples
+#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'                     type = c("dominant", "dominant", "dominant", "neutral"))
+#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#'               seed = 1, show_progress = FALSE)
+#' head(node_properties(fit))  # the highest scores
 #' @export
-node_properties <- function(fit, partition = c("consensus", "mdl"),
-                            consensus_method = c("moc", "moc_modal_k", "binder"),
-                            sort = TRUE) {
+node_properties <- function(fit, sort = TRUE) {
   check_fit(fit)
-  partition <- match.arg(partition)
-  consensus_method <- match.arg(consensus_method)
-  d <- .ch_node_properties(native(fit), partition, consensus_method)
+  d <- .ch_node_properties(native(fit))
   out <- data.frame(node = fit$nodes, score_mean = d$score_mean, score_std = d$score_std,
                     group = groups_r(d$group), group_score_mean = d$group_score_mean)
   if (isTRUE(sort)) {
@@ -68,96 +77,65 @@ node_properties <- function(fit, partition = c("consensus", "mdl"),
 
 #' Point estimate of the partition
 #'
+#' The maximum-overlap consensus (Peixoto 2021), as graph-tool's
+#' `partition_overlap_center`: a greedy search for the partition that agrees
+#' with the most node labels across the samples, after optimally relabelling
+#' each sample.
+#'
 #' @inheritParams network_properties
-#' @param method
-#'   - `"moc"` (default): the maximum-overlap consensus (Peixoto 2021), the
-#'     partition, with any number of groups, that agrees with the most node labels
-#'     across the samples after each sample is optimally relabelled.
-#'   - `"moc_modal_k"`: the same, with the number of groups held at its posterior
-#'     mode.
-#'   - `"binder"`: the sample, among those with the modal number of groups, whose
-#'     co-membership is closest to the posterior co-membership matrix (Binder
-#'     loss), then refined node by node.  Its cost grows with the square of the
-#'     number of nodes.
-#' @param refine `"binder"` only: `FALSE` returns the best sample unrefined.
-#' @param min_samples The samples are thinned, evenly spaced, to the larger of
-#'   `min_samples` and the effective sample size of the description length
-#'   ([partition_ess()]); 0 turns thinning off.
-#' @return An integer vector of groups, named by node, numbered from 1 with the
-#'   group with the lowest mean score first.
+#' @param min_samples Minimum number of samples the consensus is based on.  The
+#'   samples are thinned for efficiency to max(min_samples, ESS), ESS being the
+#'   effective sample size of `H_A_b`, a proxy for partition mixing (the `H_A_b`
+#'   row of [diagnostics()]).  All samples are used when there are fewer than
+#'   `min_samples`; 0 disables thinning.  Default 1000.
+#' @return An integer vector of group labels, named by node, numbered from 1 in
+#'   order of ascending mean posterior score.
+#' @examples
+#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'                     type = c("dominant", "dominant", "dominant", "neutral"))
+#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#'               seed = 1, show_progress = FALSE)
+#' consensus_partition(fit)
 #' @export
-consensus_partition <- function(fit, method = c("moc", "moc_modal_k", "binder"),
-                                refine = TRUE, min_samples = 1000) {
+consensus_partition <- function(fit, min_samples = 1000) {
   check_fit(fit)
-  method <- match.arg(method)
-  if (!is_flag(refine)) stop("refine must be TRUE or FALSE.", call. = FALSE)
   if (!(is_number(min_samples) && min_samples >= 0)) {
     stop("min_samples must be a number >= 0.", call. = FALSE)
   }
-  p <- .ch_consensus_partition(native(fit), method, refine,
-                               as.integer(min_samples))
+  p <- .ch_consensus_partition(native(fit), as.integer(min_samples))
   stats::setNames(groups_r(p), as.character(fit$nodes))
 }
 
-#' The sample with the shortest description length
+#' Smallest description length
 #'
-#' The description length of a sample is `H_A_b + H_Adir_G_A_s_nu +
-#' H_s_G_b_depths` (see [samples()]): minus the log joint probability of the
-#' network, the partition and the scores, given the continuous parameters.  It is
-#' a by-product of sampling, not a posterior summary.
-#'
-#' @inheritParams network_properties
-#' @return A list with `value` (in nats) and `partition` (an integer vector named
-#'   by node, numbered as in [consensus_partition()]).
-#' @export
-mdl_partition <- function(fit) {
-  check_fit(fit)
-  d <- .ch_mdl(native(fit))
-  list(value = d$value, partition = stats::setNames(groups_r(d$partition), as.character(fit$nodes)))
-}
-
-#' Effective sample size of the partition
-#'
-#' The rank-normalised split-chain bulk effective sample size (Vehtari et al.
-#' 2021) of the description length `H_A_b`, pooled over chains.
+#' Smallest description length among the recorded samples, in nats.
 #'
 #' @inheritParams network_properties
 #' @return A number.
 #' @export
-partition_ess <- function(fit) {
+mdl <- function(fit) {
   check_fit(fit)
-  .ch_partition_ess(native(fit))
-}
-
-#' Co-membership matrix
-#'
-#' @inheritParams network_properties
-#' @return An n x n matrix, with rows and columns named by node: the fraction of
-#'   samples in which two nodes are in the same group.
-#' @export
-coincidence_matrix <- function(fit) {
-  check_fit(fit)
-  m <- .ch_coincidence_matrix(native(fit))
-  dimnames(m) <- list(as.character(fit$nodes), as.character(fit$nodes))
-  m
+  .ch_mdl_value(native(fit))
 }
 
 #' Predicted outcome of an interaction
 #'
-#' The posterior predictive probabilities of the outcome of a new interaction
-#' between two nodes, averaged over the samples.
+#' Posterior-predictive probabilities of the outcomes of an interaction between
+#' `a` and `b`.
 #'
 #' @inheritParams network_properties
-#' @param a,b Two nodes, as named in `G`.
-#' @param draws_allowed `TRUE` (default): include a draw, with the sampled
-#'   `draws_parameter`.  `FALSE`: plain Bradley-Terry, given that the interaction
-#'   is decided.
-#' @return A vector named by outcome: `a`, the probability that `a` beats `b`;
-#'   `draw`, a draw (only with `draws_allowed = TRUE`); `b`, that `b` beats `a`.
-#'   For example `c(Spain = 0.62, draw = 0.24, Morocco = 0.14)`.  The values sum
-#'   to 1.  "Beats" is the win of the model, so with `source_high_rank = FALSE`
-#'   (for example citations) the `a` entry is the probability of an edge from
-#'   `b` to `a`.
+#' @param a,b Node names as given in the graph.
+#' @param draws_allowed `TRUE`: include draws as an outcome.  `FALSE`: exclude
+#'   them.  Default `TRUE`.
+#' @return A vector of probabilities named by outcome: the winner, `a` or `b`,
+#'   or `"draw"`.  For example `c(Spain = 0.62, draw = 0.24, Morocco = 0.14)`.
+#' @examples
+#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'                     type = c("dominant", "dominant", "dominant", "neutral"))
+#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#'               seed = 1, show_progress = FALSE)
+#' direction_probabilities(fit, "a", "b")
+#' direction_probabilities(fit, "a", "b", draws_allowed = FALSE)
 #' @export
 direction_probabilities <- function(fit, a, b, draws_allowed = TRUE) {
   check_fit(fit)
@@ -175,68 +153,105 @@ direction_probabilities <- function(fit, a, b, draws_allowed = TRUE) {
   stats::setNames(p, if (draws_allowed) c(names_ab[1], "draw", names_ab[2]) else names_ab)
 }
 
-#' Leave-one-out cross-validation of the edge directions
+#' Leave-one-out cross-validation of the interaction outcomes
 #'
-#' Each edge of `G` in turn has its outcome left out (who won, or that it was a
-#' draw); the edge itself stays in the network.  The scores and the draw parameter
-#' make the outcomes independent, so the leave-one-out posterior is the posterior
-#' reweighted by 1 / p(outcome), with the weights Pareto-smoothed (PSIS-LOO,
-#' Vehtari, Gelman and Gabry 2017) as in the `loo` package and ArviZ.  The
-#' computation is the C++ core's, shared with the Python package.
-#'
-#' An edge of weight w counts w times and is left out whole: give one edge per
-#' interaction (a multigraph) for leave-one-interaction-out.
+#' Leave-one-out cross-validation of the interaction outcomes by Pareto-smoothed
+#' importance sampling (PSIS-LOO; Vehtari, Gelman and Gabry 2017), as ArviZ's
+#' `loo` and the `loo` package.
 #'
 #' @inheritParams network_properties
-#' @param r_eff Relative efficiency of the samples, which sets the length of the
-#'   smoothed tail.  1 (default) treats the samples as independent.
-#' @return A data frame with one row per edge of `G`, in edge order:
-#'   - `winner`, `loser`: the edge's ends, the winner first (for a draw, as in `G`);
-#'   - `draw`, `weight`;
-#'   - `elpd`: the leave-one-out log predictive density of the outcome
-#'     (`sum(elpd)` is the model's total);
-#'   - `pareto_k`: above 0.7 that edge's estimate is unreliable;
-#'   - `p_win`: decided edges, the leave-one-out probability that the winner beats
-#'     the loser given that the interaction is decided (plain Bradley-Terry); `NA`
-#'     for draws.
-#'
-#'   Two models fitted to the same graph compare edge by edge: the difference of
-#'   the `elpd` sums, with standard error `sqrt(n) * sd(elpd1 - elpd2)`.
+#' @param predict_neutral `TRUE`: predict every outcome, win, loss or draw, with
+#'   the Davidson model.  `FALSE`: predict only who wins the decisive
+#'   interactions, with Bradley-Terry (the Davidson probabilities given that the
+#'   interaction is a win or loss).  Default `TRUE`.
+#' @return A list with `accuracy`: the share of decisive interactions whose winner
+#'   had leave-one-out probability above 1/2 of beating the loser; and
+#'   `log_likelihood`: the mean leave-one-out log probability of the outcome (the
+#'   elpd per interaction).  Both with standard errors (`accuracy_se`,
+#'   `log_likelihood_se`) and the numbers of interactions considered
+#'   (`accuracy_num`, `log_likelihood_num`).
+#' @examples
+#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'                     type = c("dominant", "dominant", "dominant", "neutral"))
+#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#'               seed = 1, show_progress = FALSE)
+#' suppressWarnings(direction_loo(fit))  # few samples: some Pareto k > 0.7
 #' @export
-direction_loo <- function(fit, r_eff = 1) {
+direction_loo <- function(fit, predict_neutral = TRUE) {
+  if (!is_flag(predict_neutral)) {
+    stop("predict_neutral must be TRUE or FALSE.", call. = FALSE)
+  }
+  d <- direction_loo_edges(fit)
+  w <- d$weight
+  dec <- !d$draw
+  if (predict_neutral) {
+    ll <- d$elpd / w; lw <- w; k <- d$pareto_k
+  } else {
+    ll <- log(d$p_win[dec]); lw <- w[dec]; k <- d$pareto_k[dec]
+  }
+  if (any(k > 0.7)) {
+    warning(sprintf(paste0("%d edges have Pareto k > 0.7: their leave-one-out ",
+                           "estimates are unreliable."), sum(k > 0.7)), call. = FALSE)
+  }
+  mean_se <- function(x, wt) {
+    n <- sum(wt)
+    if (n == 0) return(c(NaN, NaN, 0))
+    m <- sum(wt * x) / n
+    v <- if (n > 1) sum(wt * (x - m)^2) / (n - 1) else NaN
+    c(m, sqrt(v / n), n)
+  }
+  acc <- mean_se(as.numeric(d$p_win[dec] > 0.5), w[dec])
+  l <- mean_se(ll, lw)
+  list(accuracy = acc[1],
+       accuracy_se = if (acc[3] > 0) sqrt(acc[1] * (1 - acc[1]) / acc[3]) else NaN,
+       accuracy_num = as.integer(round(acc[3])),
+       log_likelihood = l[1], log_likelihood_se = l[2],
+       log_likelihood_num = as.integer(round(l[3])))
+}
+
+# Per-edge leave-one-out: one row per edge, in edge order, with winner, loser (for
+# a draw, as in G), draw, weight, elpd (weight times the log predictive density of
+# the outcome), pareto_k and p_win (decided edges: the leave-one-out probability
+# that the winner beats the loser given a decision; NA for draws).
+direction_loo_edges <- function(fit) {
   check_fit(fit)
   if (is.null(fit$interactions)) {
     stop("This fit has no edges recorded (made by an older version); refit to cross-validate.",
          call. = FALSE)
   }
-  if (!(is_number(r_eff) && r_eff > 0)) stop("r_eff must be a positive number.", call. = FALSE)
   e <- fit$interactions
   r <- .ch_direction_loo(native(fit), as.integer(e$a - 1L), as.integer(e$b - 1L), e$draw,
-                         as.numeric(e$weight), r_eff)
+                         as.numeric(e$weight), 1)
   p_win <- r$p_win
   p_win[e$draw] <- NA_real_
   data.frame(winner = fit$nodes[e$a], loser = fit$nodes[e$b], draw = e$draw, weight = e$weight,
              elpd = r$elpd, pareto_k = r$pareto_k, p_win = p_win)
 }
 
-#' The recorded samples
+#' All recorded samples
 #'
 #' @inheritParams network_properties
-#' @param what `"parameters"` (default): a data frame with one row per sample and
-#'   the columns
-#'   - `chain_id` (from 1) and `beta`, the inverse temperature of the replica;
-#'   - the parameters `num_groups`, the derived `sigma_T` and `alignment`,
+#' @param what `"parameters"`: a data frame with one row per sample.  In order,
+#'   the columns are
+#'   - `chain_id` (from 1) and `beta` (inverse temperature of the recorded
+#'     replica);
+#'   - the network parameters `num_groups`, `total_depth`, `alignment`,
 #'     `individual_depth`, `group_depth`, `draws_parameter`, `density_in`,
 #'     `density_out`, `variation_in`, `variation_out` and `degree_correction`;
-#'   - the description-length terms in nats: `H_b` (partition prior), `H_M`,
-#'     `H_k`, `H_A_G_k_M_b`, `H_W` (`weighted_SBM` only, else 0), `H_A_G_b`
-#'     (undirected network given the partition), `H_A_b` = `H_A_G_b + H_b`,
-#'     `H_Adir_G_A_s_nu` (edge directions given the scores) and `H_s_G_b_depths`
-#'     (scores given the partition).
+#'   - the description-length terms in nats: `H_A_b` (full SBM description
+#'     length), of which `H_b` is the partition prior; `H_Adir_G_A_s_nu` (edge
+#'     directions); `H_s_G_b_depths` (scores given the partition).
 #'
 #'   `"scores"` or `"groups"`: a samples x nodes matrix of scores or of group
-#'   labels (the sampler's own labels, from 1, not aligned across samples).
+#'   labels (the sampler's own, from 1: a permutation of them is meaningless).
+#'   Default `"parameters"`.
 #' @return A data frame or a matrix.
+#' @examples
+#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'                     type = c("dominant", "dominant", "dominant", "neutral"))
+#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#'               seed = 1, show_progress = FALSE)
+#' head(samples(fit))
 #' @export
 samples <- function(fit, what = c("parameters", "scores", "groups")) {
   if (!inherits(fit, "ch_fit")) stop("fit must come from ch_fit().", call. = FALSE)
@@ -250,42 +265,41 @@ samples <- function(fit, what = c("parameters", "scores", "groups")) {
 
 #' MCMC convergence diagnostics
 #'
-#' The rank-normalised effective sample sizes and R-hat of Vehtari et al. (2021),
-#' as ArviZ's `ess(method = "bulk")`, `ess(method = "tail")` and `rhat()` and the
-#' `posterior` package's `ess_bulk()`, `ess_tail()` and `rhat()`, computed in the
-#' C++ core and shared with the Python package.
+#' MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's
+#' `ess(method = "bulk")`, `ess(method = "tail")` and `rhat()` (and the
+#' `posterior` package's `ess_bulk()`, `ess_tail()` and `rhat()`).
 #'
 #' @inheritParams network_properties
-#' @param scores `FALSE` (default): the network-level parameters.  `"absolute"`
-#'   or `"relative"`: each node's score, or each score minus the mean score of its
-#'   sample.  The overall level of the scores is pinned only by their prior and
-#'   wanders slowly; the differences, which every prediction uses, mix faster.
-#' @return A data frame with columns `ess_bulk`, `ess_tail` and `rhat`, and
-#'   `quantity` (the rows of [network_properties()], then `H_A_b`, the description
-#'   length of the partition, as in [partition_ess()]) or `node`.  Chains are
-#'   truncated to the shortest; R-hat needs two chains (`NaN` otherwise), and a
-#'   fixed parameter has `NaN` R-hat.
+#' @return A data frame with columns `quantity`, `num_samples`, `ess_bulk`,
+#'   `ess_tail` and `rhat`.  The first row is the median over the individual
+#'   scores (each relative to the mean score of its sample), the second the SBM
+#'   description length `H_A_b`, and the rest the network-level parameters of
+#'   [network_properties()].  R-hat is `NaN` if only one chain is used or if the
+#'   parameter is fixed.
+#' @examples
+#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'                     type = c("dominant", "dominant", "dominant", "neutral"))
+#' fit <- ch_fit(games, num_chains = 2, num_samples = 50, num_warmup = 20,
+#'               seed = 1, show_progress = FALSE)
+#' diagnostics(fit)
 #' @export
-diagnostics <- function(fit, scores = FALSE) {
+diagnostics <- function(fit) {
   check_fit(fit)
-  if (isFALSE(scores)) return(as.data.frame(.ch_diagnostics(native(fit))))
-  scores <- match.arg(scores, c("absolute", "relative"))
-  d <- as.data.frame(.ch_score_diagnostics(native(fit), scores == "relative"))
-  data.frame(node = fit$nodes, d)
+  as.data.frame(.ch_diagnostics(native(fit)))
 }
 
 #' @export
 print.ch_fit <- function(x, ...) {
   # One line: the number of samples, and the posterior mean and 90% HDI of
-  # num_groups, sigma_T and alignment (left out when the model fixes it).
+  # num_groups, total_depth and alignment (left out when the model fixes it).
   n_samples <- nrow(x$partitions)
   line <- sprintf("<ch_fit>, %d samples", n_samples)
   if (n_samples > 0) {
     np <- network_properties(x)
     row <- function(name) as.list(np[np$parameter == name, ])
-    g <- row("num_groups"); t <- row("sigma_T"); a <- row("alignment")
+    g <- row("num_groups"); t <- row("total_depth"); a <- row("alignment")
     parts <- c(sprintf("num_groups %.1f [%.0f, %.0f]", g$mean, g$hdi_lo, g$hdi_hi),
-               sprintf("sigma_T %.2f [%.2f, %.2f]", t$mean, t$hdi_lo, t$hdi_hi))
+               sprintf("total_depth %.2f [%.2f, %.2f]", t$mean, t$hdi_lo, t$hdi_hi))
     if (a$std > 0) {
       parts <- c(parts, sprintf("alignment %.2f [%.2f, %.2f]", a$mean, a$hdi_lo, a$hdi_hi))
     }

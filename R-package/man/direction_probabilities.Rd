@@ -9,21 +9,24 @@ direction_probabilities(fit, a, b, draws_allowed = TRUE)
 \arguments{
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
 
-\item{a, b}{Two nodes, as named in \code{G}.}
+\item{a, b}{Node names as given in the graph.}
 
-\item{draws_allowed}{\code{TRUE} (default): include a draw, with the sampled
-\code{draws_parameter}.  \code{FALSE}: plain Bradley-Terry, given that the interaction
-is decided.}
+\item{draws_allowed}{\code{TRUE}: include draws as an outcome.  \code{FALSE}: exclude
+them.  Default \code{TRUE}.}
 }
 \value{
-A vector named by outcome: \code{a}, the probability that \code{a} beats \code{b};
-\code{draw}, a draw (only with \code{draws_allowed = TRUE}); \code{b}, that \code{b} beats \code{a}.
-For example \code{c(Spain = 0.62, draw = 0.24, Morocco = 0.14)}.  The values sum
-to 1.  "Beats" is the win of the model, so with \code{source_high_rank = FALSE}
-(for example citations) the \code{a} entry is the probability of an edge from
-\code{b} to \code{a}.
+A vector of probabilities named by outcome: the winner, \code{a} or \code{b},
+or \code{"draw"}.  For example \code{c(Spain = 0.62, draw = 0.24, Morocco = 0.14)}.
 }
 \description{
-The posterior predictive probabilities of the outcome of a new interaction
-between two nodes, averaged over the samples.
+Posterior-predictive probabilities of the outcomes of an interaction between
+\code{a} and \code{b}.
+}
+\examples{
+games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+                    type = c("dominant", "dominant", "dominant", "neutral"))
+fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+              seed = 1, show_progress = FALSE)
+direction_probabilities(fit, "a", "b")
+direction_probabilities(fit, "a", "b", draws_allowed = FALSE)
 }

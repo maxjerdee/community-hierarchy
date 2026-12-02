@@ -17,7 +17,7 @@ Two tests, both on matches the model scores from the fitted posterior:
        P(a beats b) = e^{s_a} / Z,   P(draw) = nu e^{(s_a + s_b)/2} / Z,
        Z = e^{s_a} + e^{s_b} + nu e^{(s_a + s_b)/2};
    Pareto-smoothed importance sampling (Vehtari, Gelman & Gabry 2017; the package's
-   Result.direction_loo_df, which reproduces arviz.loo) turns these into each match's
+   Result._direction_loo_edges, which reproduces arviz.loo) turns these into each match's
    leave-one-out log predictive density without refitting (only the result is left
    out; the match stays in the network).  The same weights give each decisive match's
    leave-one-out probability that the winner beats the loser given that the match is
@@ -25,7 +25,7 @@ Two tests, both on matches the model scores from the fitted posterior:
    matches, and the elpd and its coupled - independent difference (with its
    standard error) over all matches.
 
-fit.py calls knockout_probabilities() and result.direction_loo_df() on each fit (they
+fit.py calls knockout_probabilities() and result._direction_loo_edges() on each fit (they
 need the samples) and writes results/knockouts_<model>.csv and results/loo_<model>.csv;
     python predict.py
 prints the comparison.

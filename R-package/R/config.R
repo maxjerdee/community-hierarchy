@@ -1,65 +1,63 @@
-#' Model configuration
+#' Configuration of the community-hierarchy model
 #'
-#' Every argument has a default, so `ch_config()` is the full coupled model with
-#' everything inferred.  Arguments left out take the value of the
-#' `hierarchy_model` and `interaction` presets.  For the optional numeric
-#' parameters, leaving the argument out means "as the preset says", and `NULL`
-#' means "infer it".
+#' Every argument has a default: `ch_config()` alone couples the
+#' degree-corrected SBM to the Bradley-Terry model of ranks.  For the optional
+#' arguments, leaving one out means "as the `hierarchy_model` and `interaction`
+#' presets say", and `NULL` means "infer it".
 #'
-#' @param groups_model Community-structure model.  `"traditional_SBM"`
-#'   (default): the stochastic block model, in which each pair of groups has its
-#'   own rate of connection.  `"planted_partition"`: one rate for edges within
-#'   groups and one for edges between groups (`density_in`, `density_out`).  Both
-#'   are degree-corrected unless `degree_correction = FALSE`.
-#' @param hierarchy_model `"bradley_terry"` (no draws: `draws_parameter` is fixed
-#'   at 0, and a graph with neutral edges is an error) or `"bradley_terry_draws"`
-#'   (draws as in Davidson 1970).  Left out: `"bradley_terry_draws"` if the graph
-#'   has a neutral edge, else `"bradley_terry"`.
-#' @param interaction `"coupled"` (default): a score is its group's score plus an
-#'   individual deviation, and `group_depth` is inferred.  `"independent"`:
-#'   `group_depth` is fixed at 0, so the scores do not depend on the groups.
+#' @param groups_model Community structure model.  `"traditional_SBM"`:
+#'   stochastic block model where the connection rate between each pair of groups
+#'   is independently inferred (exponential prior).  `"planted_partition"`: SBM
+#'   where all nodes in the same group connect at rate `density_in` and all nodes
+#'   in different groups connect at rate `density_out`.  Both are degree-corrected
+#'   unless `degree_correction = FALSE`.  Default `"traditional_SBM"`.
+#' @param hierarchy_model Model of the interaction outcomes:
+#'   `"bradley_terry_draws"`, the Davidson model, or the standard Bradley-Terry
+#'   `"bradley_terry"` (`draws_parameter` fixed at 0; a graph with neutral edges
+#'   is then an error).  Default: `"bradley_terry_draws"` if neutral interactions
+#'   are present, else `"bradley_terry"`.
+#' @param interaction `"coupled"`: scores modeled as group score plus an
+#'   individual residual, with `group_depth` inferred.  `"independent"`:
+#'   `group_depth` is fixed at 0, so scores and groups are inferred independently
+#'   (unaligned).  Default `"coupled"`.
 #' @param assortative,mixing_variation,variation_in,variation_out Experimental;
 #'   leave out.
-#' @param degree_correction `TRUE` (default): degree correction, with a uniform
-#'   prior over each group's degree sequence.  `FALSE`: none.
-#' @param individual_depth Fixed spread of the individual scores about their
-#'   group's score (sigma_I, > 0); `NULL` or left out infers it.
-#' @param group_depth Fixed spread of the group scores (sigma_G, >= 0); `NULL` or
-#'   left out infers it (it is fixed at 0 by `interaction = "independent"`).
-#' @param draws_parameter Fixed draw propensity nu (>= 0); `NULL` or left out
-#'   infers it (it is fixed at 0 by `hierarchy_model = "bradley_terry"`).
-#' @param num_groups Fixed number of groups; `NULL` or left out infers it.
-#' @param group_attribute Name of a node attribute holding known groups.  The
-#'   partition is then fixed and only the hierarchy is inferred.
-#' @param hierarchy_attribute Name of a numeric node attribute holding known
-#'   scores, which are then fixed.
-#' @param weighted_SBM `TRUE`: edge weights are real-valued strengths rather than
-#'   counts.  The binary network follows the SBM, the weights between two groups
-#'   are uniform on the simplex of their total (Peixoto 2018), and the totals of
-#'   the group pairs joined by an edge are uniform on the simplex of the overall
-#'   weight.  Left out: `TRUE` if an edge of the network that drives the
-#'   communities (`group_graph` if given, else `G`) has a weight other than 1.
-#' @param weighted_proposals `weighted_SBM` only: `TRUE` makes the block-informed
-#'   partition proposals follow the weights rather than the binary edge counts
-#'   (experimental).  The posterior is the same either way.
+#' @param degree_correction Whether to degree-correct the stochastic block model
+#'   that identifies groups.  Default `TRUE`.
+#' @param individual_depth Typical variation of individual scores, sigma_I (> 0).
+#'   Default: inferred.
+#' @param group_depth Typical variation of group scores, sigma_G (>= 0).
+#'   Default: inferred.
+#' @param draws_parameter Draw propensity nu (>= 0): a draw between i and j has
+#'   weight `nu * exp((s_i + s_j) / 2)` against `exp(s_i)` and `exp(s_j)` for the
+#'   two wins.  Default: inferred.
+#' @param num_groups Number of communities to identify.  Default: inferred.
+#' @param group_attribute Name of a node attribute to treat as fixed community
+#'   labels (any values).  The partition is then not sampled.  Default `NULL`.
+#' @param hierarchy_attribute Name of a numeric node attribute to treat as fixed
+#'   scores.  The scores are then not sampled.  Default `NULL`.
+#' @param weighted_SBM Model edge weights as real-valued strengths instead of as
+#'   numbers of interactions.  The binary mask of edge existence is modeled by the
+#'   choice of `groups_model`, and the weight layer by the non-nested,
+#'   microcanonical model of Peixoto (2018).  Default: `TRUE` if any edge of the
+#'   network that drives the communities (`group_graph` if given, else `G`) has a
+#'   weight not equal to 1.
 #'
 #' @return An object of class `ch_config`.
 #' @seealso [ch_fit()]
 #' @examples
 #' ch_config()
 #' ch_config(interaction = "independent")
-#' ch_config(degree_correction = FALSE)
+#' ch_config(num_groups = 4)
 #' @export
 ch_config <- function(groups_model = "traditional_SBM", hierarchy_model, interaction = "coupled",
                       assortative, mixing_variation, variation_in, variation_out,
                       degree_correction = TRUE, individual_depth, group_depth,
                       draws_parameter, num_groups, group_attribute = NULL,
-                      hierarchy_attribute = NULL, weighted_SBM,
-                      weighted_proposals = FALSE) {
+                      hierarchy_attribute = NULL, weighted_SBM) {
   cfg <- list(groups_model = groups_model, interaction = interaction,
               degree_correction = degree_correction, group_attribute = group_attribute,
-              hierarchy_attribute = hierarchy_attribute,
-              weighted_proposals = weighted_proposals)
+              hierarchy_attribute = hierarchy_attribute)
   # Optional arguments are stored only when given; list(x = NULL) keeps an explicit NULL.
   if (!missing(hierarchy_model)) cfg["hierarchy_model"] <- list(hierarchy_model)
   if (!missing(weighted_SBM)) cfg["weighted_SBM"] <- list(weighted_SBM)
@@ -116,7 +114,7 @@ validate_config <- function(cfg) {
   for (name in c("hierarchy_model", "mixing_variation")) {
     if (given(cfg, name) && !is_string(cfg[[name]])) stop(name, " must be a string.", call. = FALSE)
   }
-  for (name in c("degree_correction", "weighted_SBM", "weighted_proposals")) {
+  for (name in c("degree_correction", "weighted_SBM")) {
     if (name == "weighted_SBM" && !given(cfg, name)) next
     if (!is_flag(cfg[[name]])) stop(name, " must be TRUE or FALSE.", call. = FALSE)
   }

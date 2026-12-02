@@ -60,7 +60,7 @@ result = ch.fit(ch.Config(), G, seed=1)
 print(result.network_properties_df())
 #             parameter    mean    std  hdi_lo  hdi_hi
 # 0          num_groups  12.044  0.573  11.000  13.000
-# 1             sigma_T   4.325  0.758   3.254   5.464
+# 1         total_depth   4.325  0.758   3.254   5.464
 # 2           alignment   0.635  0.109   0.464   0.821
 # 3    individual_depth   2.523  0.197   2.193   2.841
 # 4         group_depth   3.475  0.894   2.079   4.749
@@ -77,7 +77,7 @@ summarizes the posterior of the network-level parameters
 | `parameter` | Symbol | Meaning |
 |---|---|---|
 | `num_groups` | $q$ | number of groups |
-| `sigma_T` | $\sigma_T = \sqrt{\sigma_I^2 + \sigma_G^2}$ | total depth of the hierarchy |
+| `total_depth` | $\sigma_T = \sqrt{\sigma_I^2 + \sigma_G^2}$ | total depth of the hierarchy |
 | `alignment` | $\alpha = \sigma_G^2 / \sigma_T^2$ | fraction of the variance in scores attributable to the groups |
 | `individual_depth` | $\sigma_I$ | spread of scores within a group |
 | `group_depth` | $\sigma_G$ | spread of the group scores |

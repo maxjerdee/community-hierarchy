@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import networkx as nx
 
@@ -51,35 +51,25 @@ def write_gml_with_inferences(
     output_filename: str,
     result: "Result",
     *,
-    partition: Optional[Any] = None,
     prob: float = 0.90,
 ) -> None:
-    """Write the graph to GML with inferred node and network attributes attached.
+    """Write the graph to GML with the inferred node and network attributes attached.
 
     Parameters
     ----------
-    G : nx.Graph
-        Input network (a copy is written; ``G`` is not modified).  Nodes of
-        ``G`` that were not in the fitted graph get no inferred attributes.
+    G : networkx.Graph
+        Input network to write a copy of with added inferences.
     output_filename : str
-        Filename to save the GML.
+        Path of the GML file.
     result : Result
-        Inference result from :func:`community_hierarchy.fit`.
-    partition : array-like, optional
-        Community labels in the fitted graph's node order, for the
-        ``inferred_group`` node attribute.  Defaults to
-        ``result.mdl_partition``. Pass ``result.consensus_partition()`` to
-        use the consensus partition.
+        Results :func:`fit` to be written.
     prob : float
-        Probability mass of the HDIs written to the graph.  Default 0.90.
+        Probability mass of the highest-density intervals written to the graph.  Default 0.90.
 
-    Notes
-    -----
-    Node attributes: ``inferred_group``, ``inferred_score`` (posterior mean)
-    and ``inferred_score_std``.  Graph attributes, for each row of
-    :meth:`Result.network_properties_df` (including ``alignment`` and
-    ``sigma_T``): ``inferred_<parameter>_mean``, ``_std``, ``_hdi_lo`` and
-    ``_hdi_hi``.
+
+    Examples
+    --------
+    >>> ch.write_gml_with_inferences(G, "football_inferred.gml", result)
     """
 
     if not isinstance(G, nx.Graph):
@@ -89,19 +79,15 @@ def write_gml_with_inferences(
     if not isinstance(result, Result):
         raise TypeError("result must be a community_hierarchy.Result instance.")
 
-    if partition is None:
-        partition = result.mdl_partition
-    scores = result.score_means
-    score_stds = result.score_stds
+    nodes = result.node_properties_df(sort=False)
     network_properties_df = result.network_properties_df(prob=prob)
 
     G_copy = G.copy()
-    node_order = list(result._node_order)
-    for idx, node in enumerate(node_order):
-        if node in G_copy.nodes:
-            G_copy.nodes[node]["inferred_group"] = int(partition[idx])
-            G_copy.nodes[node]["inferred_score"] = float(scores[idx])
-            G_copy.nodes[node]["inferred_score_std"] = float(score_stds[idx])
+    for row in nodes.itertuples(index=False):
+        if row.node in G_copy.nodes:
+            G_copy.nodes[row.node]["inferred_group"] = int(row.group)
+            G_copy.nodes[row.node]["inferred_score"] = float(row.score_mean)
+            G_copy.nodes[row.node]["inferred_score_std"] = float(row.score_std)
 
     for _, row in network_properties_df.iterrows():
         for col in ("mean", "std", "hdi_lo", "hdi_hi"):

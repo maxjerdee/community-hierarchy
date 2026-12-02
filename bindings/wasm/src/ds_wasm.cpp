@@ -277,7 +277,7 @@ DS_EXPORT int ds_session_create(int num_nodes, const int* wins_from, const int* 
         sess.burn_total = burn_sweeps;
         sess.samples_done = 0;
         sess.samples_total = samples;
-        sess.sweeps_per_sample = sweeps_per_sample >= 0 ? sweeps_per_sample : 1;
+        sess.sweeps_per_sample = sweeps_per_sample >= 1 ? sweeps_per_sample : 1;
         sess.merge_split_enabled = merge_split_enabled != 0;
         return handle;
     } catch (const std::exception& e) {
@@ -311,10 +311,13 @@ DS_EXPORT int ds_session_step(int handle, int max_sweeps) {
                     sess->phase = Phase::SAMPLE;
                 }
             } else if (sess->phase == Phase::SAMPLE) {
-                sess->mcmc->MCMC_sweep(1.0, sess->sweeps_per_sample, sess->merge_split_enabled);
+                // num_samples = 0: the state after warm-up, recorded once without
+                // moving it, as fit() does
+                if (sess->samples_total > 0)
+                    sess->mcmc->MCMC_sweep(1.0, sess->sweeps_per_sample, sess->merge_split_enabled);
                 sess->samples_collected.push_back(sess->mcmc->snapshot(0));
                 sess->samples_done++;
-                if (sess->samples_done >= sess->samples_total) {
+                if (sess->samples_done >= std::max(sess->samples_total, 1)) {
                     sess->phase = Phase::DONE;
                     return 1;
                 }

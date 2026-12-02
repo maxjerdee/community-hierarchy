@@ -32,12 +32,12 @@ igraph::V(G)$name <- igraph::V(G)$label   # GML keeps the team names in "label"
 
 fit <- ch_fit(G, seed = 1)   # seed set for reproducibility; about a minute
 fit
-#> <ch_fit>, 4000 samples: num_groups 12.0 [11, 13], sigma_T 4.33 [3.25, 5.46], alignment 0.63 [0.46, 0.82]
+#> <ch_fit>, 4000 samples: num_groups 12.0 [11, 13], total_depth 4.33 [3.25, 5.46], alignment 0.63 [0.46, 0.82]
 
 network_properties(fit)          # posterior mean, sd and 90% interval of each parameter
 #>    parameter    mean    std  hdi_lo  hdi_hi
 #> 1 num_groups 12.0445 0.5732 11.0000 13.0000
-#> 2    sigma_T  4.3251 0.7577  3.2541  5.4638
+#> 2total_depth  4.3251 0.7577  3.2541  5.4638
 #> 3  alignment  0.6345 0.1094  0.4641  0.8213
 #> ...
 
