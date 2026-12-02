@@ -31,10 +31,10 @@ Each node $i$ belongs to a discrete group $b_i$ and has a hierarchical score $s_
     $$s_i = g_{b_i} + \epsilon_i, \qquad g_r \sim N(0, \sigma_G^2/2), \quad \epsilon_i \sim N(0, \sigma_I^2/2),$$
     respectively distributed with group depth $\sigma_G$ and individual depth $\sigma_I$ parameters that control the sizes of typical differences in these score components. 
   - These depth parameters are inferred by the model unless their values {attr}`individual_depth <community_hierarchy.Config.individual_depth>` or {attr}`group_depth <community_hierarchy.Config.group_depth>` are set.
-  - These depth parameters are combined as the intraclass correlation coefficient
+  - These depth parameters are combined as the alignment
 
-    $$ \text{ICC} = \frac{\sigma_G^2}{\sigma_G^2 + \sigma_I^2} $$
-    which quantifies the fraction of variance in scores that is attributable to group membership.
+    $$ \alpha = \frac{\sigma_G^2}{\sigma_G^2 + \sigma_I^2}, $$
+    which quantifies the fraction of variance in scores that is attributable to group membership (statistically, the intraclass correlation coefficient of the scores within groups).
   - We can decouple these two facets of the model by setting {attr}`interaction="independent" <community_hierarchy.Config.interaction>`. This sets $\sigma_G = 0$, meaning that there are no group effects so the model infers the communities and hierarchy independently. 
 
 ## Sampling
@@ -61,7 +61,7 @@ print(result.network_properties_df())
 #             parameter    mean    std  hdi_lo  hdi_hi
 # 0          num_groups  12.044  0.573  11.000  13.000
 # 1             sigma_T   4.325  0.758   3.254   5.464
-# 2                 ICC   0.635  0.109   0.464   0.821
+# 2           alignment   0.635  0.109   0.464   0.821
 # 3    individual_depth   2.523  0.197   2.193   2.841
 # 4         group_depth   3.475  0.894   2.079   4.749
 # 5     draws_parameter   0.932  0.055   0.844   1.023
@@ -78,7 +78,7 @@ summarizes the posterior of the network-level parameters
 |---|---|---|
 | `num_groups` | $q$ | number of groups |
 | `sigma_T` | $\sigma_T = \sqrt{\sigma_I^2 + \sigma_G^2}$ | total depth of the hierarchy |
-| `ICC` | $\sigma_G^2 / \sigma_T^2$ | fraction of the variance in scores attributable to the groups |
+| `alignment` | $\alpha = \sigma_G^2 / \sigma_T^2$ | fraction of the variance in scores attributable to the groups |
 | `individual_depth` | $\sigma_I$ | spread of scores within a group |
 | `group_depth` | $\sigma_G$ | spread of the group scores |
 | `draws_parameter` | $\nu$ | propensity for draws; 0 under `hierarchy_model="bradley_terry"` |

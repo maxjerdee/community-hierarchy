@@ -142,7 +142,7 @@ class Result:
         pandas.DataFrame
             Columns ``parameter``, ``mean``, ``std``, ``hdi_lo``, ``hdi_hi``;
             one row for each of, in order, ``num_groups``, ``sigma_T`` =
-            sqrt(sigma_G^2 + sigma_I^2), ``ICC`` = sigma_G^2 / sigma_T^2 (the
+            sqrt(sigma_G^2 + sigma_I^2), ``alignment`` = sigma_G^2 / sigma_T^2 (the
             share of score variance explained by the groups),
             ``individual_depth`` (sigma_I), ``group_depth`` (sigma_G),
             ``draws_parameter``, ``density_in``, ``density_out``,
@@ -164,8 +164,8 @@ class Result:
         Examples
         --------
         >>> npdf = result.network_properties_df()
-        >>> icc_row = npdf[npdf["parameter"] == "ICC"].iloc[0]
-        >>> print(f"ICC = {icc_row['mean']:.3f}  [{icc_row['hdi_lo']:.3f}, {icc_row['hdi_hi']:.3f}]")
+        >>> row = npdf[npdf["parameter"] == "alignment"].iloc[0]
+        >>> print(f"alignment = {row['mean']:.3f}  [{row['hdi_lo']:.3f}, {row['hdi_hi']:.3f}]")
         """
         if not isinstance(prob, (int, float, np.floating)) or not 0.0 < float(prob) < 1.0:
             raise ValueError(f"prob must be in (0, 1), got {prob!r}")
@@ -279,7 +279,7 @@ class Result:
 
             - ``{node}_group``, ``{node}_score`` for each node label of ``G``
               (group labels are raw sampler labels, not relabelled);
-            - parameters ``num_groups``, ``sigma_T``, ``ICC`` (derived; see
+            - parameters ``num_groups``, ``sigma_T``, ``alignment`` (derived; see
               :meth:`network_properties_df`), ``individual_depth``,
               ``group_depth``, ``draws_parameter``, ``density_in``,
               ``density_out``, ``variation_in``, ``variation_out``,
@@ -493,17 +493,17 @@ class Result:
 
     def __repr__(self) -> str:
         """One line: the number of samples, and the posterior mean and 90% HDI of
-        num_groups, sigma_T and ICC (ICC left out when the model fixes it)."""
+        num_groups, sigma_T and alignment (left out when the model fixes it)."""
         num_samples = self._native.num_samples
         head = f"Result, {num_samples} samples"
         if num_samples == 0:
             return head
         p = self.network_properties_df().set_index("parameter")
-        g, t, icc = p.loc["num_groups"], p.loc["sigma_T"], p.loc["ICC"]
+        g, t, a = p.loc["num_groups"], p.loc["sigma_T"], p.loc["alignment"]
         parts = [
             f"num_groups {g['mean']:.1f} [{g['hdi_lo']:.0f}, {g['hdi_hi']:.0f}]",
             f"sigma_T {t['mean']:.2f} [{t['hdi_lo']:.2f}, {t['hdi_hi']:.2f}]",
         ]
-        if icc["std"] > 0:
-            parts.append(f"ICC {icc['mean']:.2f} [{icc['hdi_lo']:.2f}, {icc['hdi_hi']:.2f}]")
+        if a["std"] > 0:
+            parts.append(f"alignment {a['mean']:.2f} [{a['hdi_lo']:.2f}, {a['hdi_hi']:.2f}]")
         return f"{head}: " + ", ".join(parts)

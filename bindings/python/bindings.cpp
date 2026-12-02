@@ -51,7 +51,7 @@ public:
     FitResultNative(FitResult r) : FitResult(std::move(r)) {}
 
     // One row per sample: {i}_group and {i}_score for every node i, the fields of
-    // sample_fields(), then sigma_T and ICC.
+    // sample_fields(), then sigma_T and alignment.
     py::object samples_df() const {
         py::module_ pd = py::module_::import("pandas");
         const std::size_t ns = samples_.size();
@@ -68,7 +68,7 @@ public:
         }
         for (const SampleField& f : sample_fields()) data[f.name] = column(f);
         for (const auto& p : network_parameters()) {
-            if (data.contains(p.name)) continue;  // sigma_T and ICC
+            if (data.contains(p.name)) continue;  // sigma_T and alignment
             std::vector<double> col(ns);
             for (std::size_t s = 0; s < ns; ++s) col[s] = p.get(samples_[s]);
             data[p.name] = py::cast(col);

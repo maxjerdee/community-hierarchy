@@ -25,7 +25,7 @@ groups_r <- function(g) as.integer(g) + 1L
 #' @param prob Probability mass of the highest-density interval, in (0, 1).
 #' @return A data frame with columns `parameter`, `mean`, `std`, `hdi_lo` and
 #'   `hdi_hi`, one row for each of, in order, `num_groups`, `sigma_T` =
-#'   sqrt(sigma_G^2 + sigma_I^2), `ICC` = sigma_G^2 / sigma_T^2 (the share of the
+#'   sqrt(sigma_G^2 + sigma_I^2), `alignment` = sigma_G^2 / sigma_T^2 (the share of the
 #'   variance in scores that the groups explain), `individual_depth` (sigma_I),
 #'   `group_depth` (sigma_G), `draws_parameter` (nu), `density_in`,
 #'   `density_out`, `variation_in`, `variation_out` and `degree_correction`.  The interval is the
@@ -225,7 +225,7 @@ direction_loo <- function(fit, r_eff = 1) {
 #' @param what `"parameters"` (default): a data frame with one row per sample and
 #'   the columns
 #'   - `chain_id` (from 1) and `beta`, the inverse temperature of the replica;
-#'   - the parameters `num_groups`, the derived `sigma_T` and `ICC`,
+#'   - the parameters `num_groups`, the derived `sigma_T` and `alignment`,
 #'     `individual_depth`, `group_depth`, `draws_parameter`, `density_in`,
 #'     `density_out`, `variation_in`, `variation_out` and `degree_correction`;
 #'   - the description-length terms in nats: `H_b` (partition prior), `H_M`,
@@ -277,17 +277,17 @@ diagnostics <- function(fit, scores = FALSE) {
 #' @export
 print.ch_fit <- function(x, ...) {
   # One line: the number of samples, and the posterior mean and 90% HDI of
-  # num_groups, sigma_T and ICC (ICC left out when the model fixes it).
+  # num_groups, sigma_T and alignment (left out when the model fixes it).
   n_samples <- nrow(x$partitions)
   line <- sprintf("<ch_fit>, %d samples", n_samples)
   if (n_samples > 0) {
     np <- network_properties(x)
     row <- function(name) as.list(np[np$parameter == name, ])
-    g <- row("num_groups"); t <- row("sigma_T"); icc <- row("ICC")
+    g <- row("num_groups"); t <- row("sigma_T"); a <- row("alignment")
     parts <- c(sprintf("num_groups %.1f [%.0f, %.0f]", g$mean, g$hdi_lo, g$hdi_hi),
                sprintf("sigma_T %.2f [%.2f, %.2f]", t$mean, t$hdi_lo, t$hdi_hi))
-    if (icc$std > 0) {
-      parts <- c(parts, sprintf("ICC %.2f [%.2f, %.2f]", icc$mean, icc$hdi_lo, icc$hdi_hi))
+    if (a$std > 0) {
+      parts <- c(parts, sprintf("alignment %.2f [%.2f, %.2f]", a$mean, a$hdi_lo, a$hdi_hi))
     }
     line <- paste0(line, ": ", paste(parts, collapse = ", "))
   }

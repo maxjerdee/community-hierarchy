@@ -1,11 +1,11 @@
 """International football: the paper figures, from the output of fit.py.
 
-Reads:    results/scores_coupled.csv  [+ results/scores_independent.csv for --diffs]
+Reads:    results/scores_coupled.csv, results/scores_independent.csv
           data/football.gml
 Outputs:  figures/football_scores.{png,pdf}  scores by group
-          figures/football_diffs.{png,pdf}   coupled vs independent scores  (--diffs)
+          figures/football_diffs.{png,pdf}   coupled vs independent scores
 Run with:
-    python plot.py [--diffs]
+    python plot.py
 
 Each group is coloured by its region, as in the paper; the strongest nation of
 each is named.
@@ -291,7 +291,7 @@ def _assign_group_colors_labels(df: "pd.DataFrame") -> "tuple[dict, dict]":
             base_labels[g] = short      # abbreviated plurality
 
     # Pass 2: where a base label appears on ≥2 groups, add Roman numerals
-    # I = lowest score, II = next, … (ascending by mean score)
+    # I = highest score, II = next, … (descending by mean score)
     _ROMAN = ["I", "II", "III", "IV", "V"]
     from collections import defaultdict
     label_groups: dict[str, list] = defaultdict(list)
@@ -308,8 +308,8 @@ def _assign_group_colors_labels(df: "pd.DataFrame") -> "tuple[dict, dict]":
         if len(peers) == 1:
             labels[g] = lbl
         else:
-            # sort peers by mean score ascending → I is lowest
-            peers_sorted = sorted(peers, key=lambda x: group_means[x])
+            # sort peers by mean score descending → I is highest
+            peers_sorted = sorted(peers, key=lambda x: -group_means[x])
             rank = peers_sorted.index(g)
             labels[g] = f"{lbl} {_ROMAN[rank]}"
 
@@ -394,143 +394,142 @@ plt.close(fig)
 
 # ── Diffs: coupled vs independent scatter ────────────────────────────────────
 
-if "--diffs" in sys.argv:
-    na = df.copy().rename(columns={"mean": "score_na", "std": "std_na"})
-    ind = load_scores(RESULTS / f"scores_independent.csv")
-    ind = ind.rename(columns={"mean": "score_ind", "std": "std_ind"})
+na = df.copy().rename(columns={"mean": "score_na", "std": "std_na"})
+ind = load_scores(RESULTS / f"scores_independent.csv")
+ind = ind.rename(columns={"mean": "score_ind", "std": "std_ind"})
 
-    merged = na.merge(ind[["nation", "score_ind", "std_ind"]], on="nation")
-    merged["score_diff"] = merged["score_na"] - merged["score_ind"]
-    merged = merged.sort_values("score_na").reset_index(drop=True)
+merged = na.merge(ind[["nation", "score_ind", "std_ind"]], on="nation")
+merged["score_diff"] = merged["score_na"] - merged["score_ind"]
+merged = merged.sort_values("score_na").reset_index(drop=True)
 
-    colors = [group_colors.get(int(g), "#aaaaaa") for g in merged["group"]]
-    is_wc = merged["in_wc2026"].values == 1
+colors = [group_colors.get(int(g), "#aaaaaa") for g in merged["group"]]
+is_wc = merged["in_wc2026"].values == 1
 
-    fig2, ax2 = plt.subplots(figsize=(3.375, 3.375))
+fig2, ax2 = plt.subplots(figsize=(3.375, 3.375))
 
-    ax2.scatter(
-        merged.loc[~is_wc, "score_ind"],
-        merged.loc[~is_wc, "score_na"],
-        facecolors="none",
-        edgecolors=[c for c, m in zip(colors, ~is_wc) if m],
-        s=10,
-        alpha=0.35,
-        linewidths=0.9,
-        zorder=2,
-    )
-    ax2.scatter(
-        merged.loc[is_wc, "score_ind"],
-        merged.loc[is_wc, "score_na"],
-        c=[c for c, m in zip(colors, is_wc) if m],
-        s=16,
-        alpha=0.65,
-        linewidths=0,
-        zorder=3,
-    )
+ax2.scatter(
+    merged.loc[~is_wc, "score_ind"],
+    merged.loc[~is_wc, "score_na"],
+    facecolors="none",
+    edgecolors=[c for c, m in zip(colors, ~is_wc) if m],
+    s=10,
+    alpha=0.35,
+    linewidths=0.9,
+    zorder=2,
+)
+ax2.scatter(
+    merged.loc[is_wc, "score_ind"],
+    merged.loc[is_wc, "score_na"],
+    c=[c for c, m in zip(colors, is_wc) if m],
+    s=16,
+    alpha=0.65,
+    linewidths=0,
+    zorder=3,
+)
 
-    lo = merged[["score_ind", "score_na"]].min().min() - 0.3
-    hi = merged[["score_ind", "score_na"]].max().max() + 0.3
+lo = merged[["score_ind", "score_na"]].min().min() - 0.3
+hi = merged[["score_ind", "score_na"]].max().max() + 0.3
+ax2.plot(
+    [lo, hi], [lo, hi], color="#999999", linewidth=0.8, linestyle="--", alpha=0.6, zorder=1
+)
+mid = (lo + hi) / 2
+span = hi - lo
+ax2.text(
+    mid - span * 0.22,
+    mid + span * 0.22,
+    "coupled > independent\n(group raises score)",
+    fontsize=7,
+    color="#777777",
+    ha="center",
+    va="center",
+    rotation=45,
+    style="italic",
+)
+ax2.text(
+    mid + span * 0.22,
+    mid - span * 0.22,
+    "coupled < independent\n(group lowers score)",
+    fontsize=7,
+    color="#777777",
+    ha="center",
+    va="center",
+    rotation=45,
+    style="italic",
+)
+
+d = 0.5
+D = (d, -d, "left", "top")
+U = (-d, d, "right", "bottom")
+LABEL_CONFIGS = {
+    "Spain": D,
+    "Argentina": U,
+    "Morocco": D,
+    "Iran": D,
+    "New Zealand": D,
+    "New Caledonia": U,
+    "Czech Republic": U,
+}
+LABEL_DISPLAY = {"Czech Republic": "Czechia"}
+for nation, (dx, dy, ha, va) in LABEL_CONFIGS.items():
+    row = merged[merged["nation"] == nation]
+    if row.empty:
+        continue
+    row = row.iloc[0]
+    tx, ty = row["score_ind"] + dx, row["score_na"] + dy
     ax2.plot(
-        [lo, hi], [lo, hi], color="#999999", linewidth=0.8, linestyle="--", alpha=0.6, zorder=1
-    )
-    mid = (lo + hi) / 2
-    span = hi - lo
-    ax2.text(
-        mid - span * 0.22,
-        mid + span * 0.22,
-        "coupled > independent\n(group raises score)",
-        fontsize=7,
-        color="#777777",
-        ha="center",
-        va="center",
-        rotation=45,
-        style="italic",
+        [row["score_ind"], tx], [row["score_na"], ty], "-", color="#555555", lw=0.5, zorder=4
     )
     ax2.text(
-        mid + span * 0.22,
-        mid - span * 0.22,
-        "coupled < independent\n(group lowers score)",
+        tx,
+        ty,
+        LABEL_DISPLAY.get(nation, nation),
         fontsize=7,
-        color="#777777",
-        ha="center",
-        va="center",
-        rotation=45,
-        style="italic",
+        ha=ha,
+        va=va,
+        path_effects=[pe.withStroke(linewidth=1.5, foreground="white")],
+        zorder=5,
     )
 
-    d = 0.5
-    D = (d, -d, "left", "top")
-    U = (-d, d, "right", "bottom")
-    LABEL_CONFIGS = {
-        "Spain": D,
-        "Argentina": U,
-        "Morocco": D,
-        "Iran": D,
-        "New Zealand": D,
-        "New Caledonia": U,
-        "Czech Republic": U,
-    }
-    LABEL_DISPLAY = {"Czech Republic": "Czechia"}
-    for nation, (dx, dy, ha, va) in LABEL_CONFIGS.items():
-        row = merged[merged["nation"] == nation]
-        if row.empty:
-            continue
-        row = row.iloc[0]
-        tx, ty = row["score_ind"] + dx, row["score_na"] + dy
-        ax2.plot(
-            [row["score_ind"], tx], [row["score_na"], ty], "-", color="#555555", lw=0.5, zorder=4
-        )
-        ax2.text(
-            tx,
-            ty,
-            LABEL_DISPLAY.get(nation, nation),
-            fontsize=7,
-            ha=ha,
-            va=va,
-            path_effects=[pe.withStroke(linewidth=1.5, foreground="white")],
-            zorder=5,
-        )
+ax2.set_xlabel("Independent model score", fontsize=FS)
+ax2.set_ylabel("Coupled model score", fontsize=FS)
+ax2.tick_params(labelsize=FS - 1)
+ax2.set_xlim(lo, hi)
+ax2.set_ylim(lo, hi)
+ax2.set_aspect("equal")
+ax2.spines["top"].set_visible(False)
+ax2.spines["right"].set_visible(False)
+ax2.legend(
+    handles=[
+        plt.Line2D(
+            [0],
+            [0],
+            marker="o",
+            color="#555",
+            markerfacecolor="#555",
+            markersize=2.5,
+            linewidth=0,
+            label="WC 2026 qualifier",
+        ),
+        plt.Line2D(
+            [0],
+            [0],
+            marker="o",
+            color="#555",
+            markerfacecolor="none",
+            markeredgewidth=0.6,
+            markersize=2.5,
+            linewidth=0,
+            label="Non-qualifier",
+        ),
+    ],
+    fontsize=7,
+    loc="upper left",
+    frameon=False,
+)
+fig2.subplots_adjust(left=0.16, right=0.97, bottom=0.13, top=0.96)
 
-    ax2.set_xlabel("Independent model score", fontsize=FS)
-    ax2.set_ylabel("Coupled model score", fontsize=FS)
-    ax2.tick_params(labelsize=FS - 1)
-    ax2.set_xlim(lo, hi)
-    ax2.set_ylim(lo, hi)
-    ax2.set_aspect("equal")
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-    ax2.legend(
-        handles=[
-            plt.Line2D(
-                [0],
-                [0],
-                marker="o",
-                color="#555",
-                markerfacecolor="#555",
-                markersize=2.5,
-                linewidth=0,
-                label="WC 2026 qualifier",
-            ),
-            plt.Line2D(
-                [0],
-                [0],
-                marker="o",
-                color="#555",
-                markerfacecolor="none",
-                markeredgewidth=0.6,
-                markersize=2.5,
-                linewidth=0,
-                label="Non-qualifier",
-            ),
-        ],
-        fontsize=7,
-        loc="upper left",
-        frameon=False,
-    )
-    fig2.subplots_adjust(left=0.16, right=0.97, bottom=0.13, top=0.96)
-
-    for _ext in ("png", "pdf"):
-        out2 = FIGURES / f"football_diffs.{_ext}"
-        fig2.savefig(out2, dpi=300, bbox_inches="tight", pad_inches=0.02)
-        print(f"Saved {out2}")
-    plt.close(fig2)
+for _ext in ("png", "pdf"):
+    out2 = FIGURES / f"football_diffs.{_ext}"
+    fig2.savefig(out2, dpi=300, bbox_inches="tight", pad_inches=0.02)
+    print(f"Saved {out2}")
+plt.close(fig2)

@@ -77,7 +77,7 @@ def write_gml_with_inferences(
     -----
     Node attributes: ``inferred_group``, ``inferred_score`` (posterior mean)
     and ``inferred_score_std``.  Graph attributes, for each row of
-    :meth:`Result.network_properties_df` (including ``ICC`` and
+    :meth:`Result.network_properties_df` (including ``alignment`` and
     ``sigma_T``): ``inferred_<parameter>_mean``, ``_std``, ``_hdi_lo`` and
     ``_hdi_hi``.
     """

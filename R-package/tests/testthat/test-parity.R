@@ -1,4 +1,8 @@
 test_that("a seeded fit gives the same samples as the Python package", {
+  # Exact agreement with samples the Python package recorded: holds only when R and
+  # Python are built by the same compiler, since other compilers round differently
+  # and seeded chains drift apart.  Run locally with NOT_CRAN=true.
+  skip_on_cran()
   # Fixture: tools/make_r_parity_fixture.py (the same with community-hierarchy 0.5.0).
   e <- read.csv(test_path("fixtures", "parity_edges.csv"),
                 colClasses = c("character", "character", "character", "numeric"))
@@ -17,6 +21,10 @@ test_that("a seeded fit gives the same samples as the Python package", {
 })
 
 test_that("direction_loo() gives the Python package's leave-one-out", {
+  # Exact agreement with samples the Python package recorded: holds only when R and
+  # Python are built by the same compiler, since other compilers round differently
+  # and seeded chains drift apart.  Run locally with NOT_CRAN=true.
+  skip_on_cran()
   # Fixture: tools/make_r_parity_fixture.py, the default-start fit (seed 13).
   e <- read.csv(test_path("fixtures", "parity_edges.csv"),
                 colClasses = c("character", "character", "character", "numeric"))

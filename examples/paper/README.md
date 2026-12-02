@@ -17,8 +17,8 @@ Each folder has the same layout:
 ```bash
 pip install community-hierarchy
 cd international_football
-python fit.py            # about 10 minutes: results/
-python plot.py --diffs   # figures/football_scores.png, football_diffs.png
+python fit.py            # results/
+python plot.py           # figures/football_scores.png, football_diffs.png
 python predict.py        # predictions: 2026 knockouts vs the market, and cross-validation
 cd ../journal_citations
 python fit.py            # about 35 minutes: results/
@@ -28,10 +28,12 @@ python plot.py           # figures/journal_scores.png
 Each `fit.py` holds the settings behind the committed results and the paper's
 figures:
 
-- football: 4 chains, 1,000 warm-up and 5,000 recorded samples, 10 sweeps per
-  sample, seed 1 (about 5 minutes per model);
-- journals: the same, with each chain run at 8 temperatures (parallel
-  tempering), seed 1 (about 35 minutes). The weighted network mixes slowly
+- football: 4 chains, 500 warm-up and 2,500 recorded samples, 10 sweeps per
+  sample, seed 1 (about 2 minutes per model); `fit.py` also writes the coupled
+  model's convergence diagnostics (bulk and tail ESS, R-hat) to
+  `results/ess_coupled.csv`;
+- journals: 4 chains, 1,000 warm-up and 5,000 recorded samples, each chain run at
+  8 temperatures (parallel tempering), seed 1 (about 35 minutes). The weighted network mixes slowly
   between competing partitions without tempering.
 
 Times are for a 16-core desktop, with the four chains running in parallel. For a
@@ -50,7 +52,7 @@ models, the journals only the coupled one):
   and the group's mean score.
 - `parameters_<model>.csv` from `Result.network_properties_df()`: posterior
   means and 90% highest-density intervals of the network-level parameters
-  (σ_G, σ_I, ICC, the draws parameter, densities, number of groups).
+  (σ_G, σ_I, the alignment α, the draws parameter, densities, number of groups).
 
 `<model>` is `coupled` (group mean scores and individual scores fitted jointly,
 the model of the paper) or `independent` (the community and hierarchy models

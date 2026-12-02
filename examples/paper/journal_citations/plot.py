@@ -151,33 +151,33 @@ df = pd.read_csv(scores_csv)
 # (group numbers change between fits), one hue per field, darker for the
 # higher-ranked group of a numbered pair.
 GROUP_NAMES = [
-    ("Multidisc. II", "Science"),
-    ("Multidisc. I", "Nature Communications"),
+    ("Multidisc. I", "Science"),
+    ("Multidisc. II", "Nature Communications"),
     ("Astronomy", "The Astrophysical Journal"),
     ("Physics", "Physical Review Letters"),
     ("Chemistry", "Journal of the American Chemical Society"),
-    ("Materials I", "RSC Advances"),
-    ("Materials II", "ACS Catalysis"),
+    ("Materials II", "RSC Advances"),
+    ("Materials I", "ACS Catalysis"),
     ("Chem. eng.", "Chemical Engineering Journal"),
     ("Molecular", "Molecules"),
-    ("Life sciences II", "Cell"),
-    ("Life sciences I", "PLoS ONE"),
-    ("Environment II", "Water Research"),
-    ("Environment I", "Journal of Hazardous Materials"),
-    ("Energy II", "Applied Energy"),
-    ("Energy I", "Fuel"),
+    ("Life sciences I", "Cell"),
+    ("Life sciences II", "PLoS ONE"),
+    ("Environment I", "Water Research"),
+    ("Environment II", "Journal of Hazardous Materials"),
+    ("Energy I", "Applied Energy"),
+    ("Energy II", "Fuel"),
     ("Engineering", "IEEE Access"),
     ("Food", "Food Chemistry"),
 ]
 FIELD_COLOURS = {
-    "Multidisc. II": "#d7191c", "Multidisc. I": "#fb8072",  # reds
+    "Multidisc. I": "#d7191c", "Multidisc. II": "#fb8072",  # reds
     "Astronomy": "#3a3a3a", "Physics": "#9a9a9a",  # greys
     "Chemistry": "#54278f", "Chem. eng.": "#9e9ac8",  # purples
-    "Materials II": "#8c510a", "Materials I": "#bc8f6f",  # browns
-    "Life sciences II": "#08519c", "Life sciences I": "#4292c6",  # blues
+    "Materials I": "#8c510a", "Materials II": "#bc8f6f",  # browns
+    "Life sciences I": "#08519c", "Life sciences II": "#4292c6",  # blues
     "Molecular": "#9ecae1",
-    "Environment II": "#238b45", "Environment I": "#a1d99b",  # greens
-    "Energy II": "#d4a300", "Energy I": "#f3dc72",  # yellows
+    "Environment I": "#238b45", "Environment II": "#a1d99b",  # greens
+    "Energy I": "#d4a300", "Energy II": "#f3dc72",  # yellows
     "Engineering": "#f16913", "Food": "#01665e",
 }
 _order = df.groupby("group")["score_mean"].mean().sort_values().index

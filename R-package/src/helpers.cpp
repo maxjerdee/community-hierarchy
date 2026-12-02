@@ -18,11 +18,38 @@ double log_binom(double a, double b) {
     return std::lgamma(a + 1) - std::lgamma(b + 1) - std::lgamma(a - b + 1);
 }
 
-// log n!.  Tabulated per thread (chains are threads): the same values std::lgamma
-// gives, computed once.  lgamma dominated the single-node and merge-split moves.
-static thread_local std::vector<double> LOG_FACTORIAL_TABLE;
+// Per-thread tables of lgamma values (chains are threads).  They are reached
+// through a thread_local POINTER, which has no destructor: with the MinGW
+// toolchain that builds R packages on Windows, a thread_local object with a
+// destructor (a std::vector) crashes the process when the thread exits.  Each
+// chain frees its tables before its thread ends (release_thread_caches, fit.cpp).
+namespace {
+struct NegBinomCache {
+    double c = -1.0, lgc = 0.0, clogc = 0.0;
+    std::vector<double> lgxc;  // lgxc[x] = lgamma(x + c)
+};
+struct ThreadCaches {
+    std::vector<double> log_factorial;  // log_factorial[n] = log n!
+    NegBinomCache neg_binom[2];
+    int neg_binom_last = 1;
+};
+thread_local ThreadCaches* thread_caches = nullptr;
+ThreadCaches& caches() {
+    if (thread_caches == nullptr) thread_caches = new ThreadCaches();
+    return *thread_caches;
+}
+}  // namespace
+
+void release_thread_caches() {
+    delete thread_caches;
+    thread_caches = nullptr;
+}
+
+// log n!.  Tabulated per thread: the same values std::lgamma gives, computed once.
+// lgamma dominated the single-node and merge-split moves.
 double log_factorial(int n) {
     if (n < 0) return std::lgamma(n + 1);
+    std::vector<double>& LOG_FACTORIAL_TABLE = caches().log_factorial;
     if (n >= static_cast<int>(LOG_FACTORIAL_TABLE.size())) {
         const std::size_t old = LOG_FACTORIAL_TABLE.size();
         const std::size_t want =
@@ -63,12 +90,6 @@ double log_factorial2(int n) {
 // concentration_in and concentration_out on every block pair, and a single slot
 // was rebuilt on every alternation (flips ~7x slower whenever
 // variation_in != variation_out).
-namespace {
-struct NegBinomCache {
-    double c = -1.0, lgc = 0.0, clogc = 0.0;
-    std::vector<double> lgxc;  // lgxc[x] = lgamma(x + c)
-};
-}  // namespace
 
 double log_neg_binom(int x, double mean, double concentration) {
     if (x < 0) {
@@ -87,8 +108,9 @@ double log_neg_binom(int x, double mean, double concentration) {
         return -mean + x * std::log(mean) - log_factorial(x);
     }
     // log_binom(x + c - 1, x) = lgamma(x + c) - lgamma(x + 1) - lgamma(c).
-    static thread_local NegBinomCache slots[2];
-    static thread_local int last_filled = 1;
+    ThreadCaches& tc = caches();
+    NegBinomCache* slots = tc.neg_binom;
+    int& last_filled = tc.neg_binom_last;
     NegBinomCache* t;
     if (slots[0].c == concentration_used) {
         t = &slots[0];

@@ -12,6 +12,10 @@ double log_binom(double a, double b);
 
 // Logarithm of the factorial
 double log_factorial(int n);
+
+// Free the calling thread's lgamma tables (helpers.cpp).  Call before a worker
+// thread ends; the next call on that thread rebuilds them.
+void release_thread_caches();
 // log Gamma(x + 1): log x! for integer x, its continuous extension for real x
 double log_factorial_real(double x);
 

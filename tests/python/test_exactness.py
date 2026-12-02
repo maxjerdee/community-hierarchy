@@ -217,7 +217,7 @@ def test_weighted_partition_kernels_match_exact_posterior(weighted_proposals):
 @pytest.mark.statistical
 def test_full_sweep_recovers_depth_prior_on_edgeless_network():
     """No edges: the posterior of (sigma_I, sigma_G) is their half-Cauchy(4)
-    prior, for which E[log sigma] = log 4 and, by symmetry, E[ICC] = 1/2.  This
+    prior, for which E[log sigma] = log 4 and, by symmetry, E[alignment] = 1/2.  This
     exercises the score moves, the group-score block, the sigma_G move that
     rescales the group means (its Jacobian lambda^q), and adaptation during
     burn-in followed by frozen steps."""
@@ -253,13 +253,13 @@ def test_full_sweep_recovers_depth_prior_on_edgeless_network():
         st.MCMC_sweep(1.0, 1)
     st.adapting = False
     steps = (st.step_score, st.step_group_depth, st.step_individual_depth, st.step_group_score)
-    lg, li, icc = [], [], []
+    lg, li, alignment = [], [], []
     for _ in range(60_000):
         st.MCMC_sweep(1.0, 1)
         g, i = st.group_depth, st.individual_depth
         lg.append(math.log(g))
         li.append(math.log(i))
-        icc.append(g * g / (g * g + i * i))
+        alignment.append(g * g / (g * g + i * i))
     assert steps == (
         st.step_score,
         st.step_group_depth,
@@ -269,7 +269,7 @@ def test_full_sweep_recovers_depth_prior_on_edgeless_network():
     for name, trace, exact in [
         ("E[log sigma_G]", lg, math.log(4.0)),
         ("E[log sigma_I]", li, math.log(4.0)),
-        ("E[ICC]", icc, 0.5),
+        ("E[alignment]", alignment, 0.5),
     ]:
         trace = np.asarray(trace)
         se = _batch_se(trace)

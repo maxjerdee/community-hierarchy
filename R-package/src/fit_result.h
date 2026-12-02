@@ -64,13 +64,13 @@ struct NodePropertiesResult {
 };
 
 // sigma_T = sqrt(sigma_G^2 + sigma_I^2), the spread of the scores, and
-// ICC = sigma_G^2 / sigma_T^2, the share of it that the groups explain (0 if
+// alignment = sigma_G^2 / sigma_T^2, the share of it that the groups explain (0 if
 // sigma_T = 0).
 double sigma_T(const SampleState& s);
-double icc(const SampleState& s);
+double alignment(const SampleState& s);
 
 // The network-level parameters of a sample, in display order: num_groups, the
-// hierarchy summaries sigma_T and ICC, the hierarchy parameters, the SBM
+// hierarchy summaries sigma_T and alignment, the hierarchy parameters, the SBM
 // densities, then the fixed model settings.  The rows of network_properties() and
 // network_diagnostics() (diagnostics.h), and the columns the bindings add to
 // their sample tables.

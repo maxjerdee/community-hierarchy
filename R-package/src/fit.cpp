@@ -1,5 +1,6 @@
 #include "fit.h"
 #include "globals.h"
+#include "helpers.h"
 #include "initial_state.h"
 #include "rng.h"
 
@@ -172,7 +173,11 @@ FitResult fit(FitParams p) {
     std::vector<std::future<std::vector<SampleState>>> futures;
     for (int c = 0; c < p.num_chains; ++c)
         futures.emplace_back(std::async(
-            std::launch::async, [&p, &progress, c] { return ChainRun(p, c, progress).run(); }));
+            std::launch::async, [&p, &progress, c] {
+                auto draws = ChainRun(p, c, progress).run();
+                release_thread_caches();  // before the thread exits (helpers.cpp)
+                return draws;
+            }));
 
     std::vector<SampleState> samples;
     for (auto& f : futures) {

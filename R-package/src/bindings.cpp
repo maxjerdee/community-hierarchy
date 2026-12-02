@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "diagnostics.h"
+#include "helpers.h"
 #include "fit.h"
 #include "fit_result.h"
 #include "interactions.h"
@@ -57,7 +58,7 @@ void progress_line(const char* label, int cur, int total) {
 }
 
 // The samples of a fit as R objects: params (a list of columns, the fields of
-// sample_fields() then sigma_T and ICC), and the partitions and scores as
+// sample_fields() then sigma_T and alignment), and the partitions and scores as
 // samples x nodes matrices.
 List samples_to_r(const FitResult& res) {
     const auto& ss = res.samples();
@@ -81,7 +82,7 @@ List samples_to_r(const FitResult& res) {
             params[f.name] = col;
     }
     for (const auto& p : network_parameters()) {
-        if (params.containsElementNamed(p.name)) continue;  // sigma_T and ICC
+        if (params.containsElementNamed(p.name)) continue;  // sigma_T and alignment
         NumericVector col(m);
         for (int k = 0; k < m; ++k) col[k] = p.get(ss[k]);
         params[p.name] = col;
@@ -175,7 +176,11 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
     const int sample_total = p.num_chains * p.num_samples;
 
     std::future<FitResult> job = std::async(
-        std::launch::async, [params = std::move(p)]() mutable { return fit(std::move(params)); });
+        std::launch::async, [params = std::move(p)]() mutable {
+            FitResult r = fit(std::move(params));
+            release_thread_caches();  // before the thread exits (helpers.cpp)
+            return r;
+        });
     bool interrupted = false;
     int shown_warm = -1, shown_sample = -1;
     bool warm_line_open = false;

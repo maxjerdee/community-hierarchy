@@ -86,11 +86,11 @@ def test_result_network_properties_df_columns(small_result):
     npdf = result.network_properties_df()
     assert list(npdf.columns) == ["parameter", "mean", "std", "hdi_lo", "hdi_hi"]
     params = set(npdf["parameter"])
-    assert "ICC" in params
+    assert "alignment" in params
     assert "sigma_T" in params
     assert "group_depth" in params
     assert "num_groups" in params
-    assert len(npdf) == 11  # 9 base + sigma_T + ICC
+    assert len(npdf) == 11  # 9 base + sigma_T + alignment
 
 
 def test_result_network_properties_df_prob():
@@ -99,8 +99,8 @@ def test_result_network_properties_df_prob():
     npdf90 = result.network_properties_df(prob=0.90)
     npdf50 = result.network_properties_df(prob=0.50)
     # Narrower interval for prob=0.50
-    icc90 = npdf90[npdf90["parameter"] == "ICC"].iloc[0]
-    icc50 = npdf50[npdf50["parameter"] == "ICC"].iloc[0]
+    icc90 = npdf90[npdf90["parameter"] == "alignment"].iloc[0]
+    icc50 = npdf50[npdf50["parameter"] == "alignment"].iloc[0]
     assert icc90["hdi_hi"] - icc90["hdi_lo"] >= icc50["hdi_hi"] - icc50["hdi_lo"]
 
 
@@ -120,7 +120,7 @@ def test_result_network_properties_df_agrees_with_draws():
         "group_depth",
         "draws_parameter",
         "sigma_T",
-        "ICC",
+        "alignment",
     ):
         np.testing.assert_allclose(npdf.loc[p, "mean"], result[p].mean(), rtol=1e-9)
 
@@ -475,7 +475,7 @@ def test_write_gml_uses_network_properties(tmp_path):
 
     ch.write_gml_with_inferences(_graph(), str(out), r)  # filterwarnings=error: no deprecation
     H = nx.read_gml(out)
-    for key in ("inferred_ICC_mean", "inferred_sigma_T_hdi_lo", "inferred_group_depth_hdi_hi"):
+    for key in ("inferred_alignment_mean", "inferred_sigma_T_hdi_lo", "inferred_group_depth_hdi_hi"):
         assert key in H.graph
 
 
@@ -496,7 +496,7 @@ def test_diagnostics_match_arviz():
     chains = sorted(s.chain_id.unique())
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        for q in ("individual_depth", "group_depth", "num_groups", "ICC", "H_A_b"):
+        for q in ("individual_depth", "group_depth", "num_groups", "alignment", "H_A_b"):
             x = np.stack([s[q][s.chain_id == c].to_numpy() for c in chains])
             for col, ref in (
                 ("ess_bulk", az.ess(x, method="bulk")),
@@ -511,12 +511,12 @@ def test_print_summarises_the_fit(ranked_result):
     text = repr(ranked_result)
     assert "\n" not in text
     assert text.startswith(f"Result, {ranked_result._native.num_samples} samples: num_groups ")
-    assert ", sigma_T " in text and ", ICC " in text
+    assert ", sigma_T " in text and ", alignment " in text
 
 
-def test_print_leaves_out_a_fixed_icc():
-    """The independent model fixes group_depth, so ICC, at 0."""
+def test_print_leaves_out_a_fixed_alignment():
+    """The independent model fixes group_depth, so the alignment, at 0."""
     r = fit(
         Config(interaction="independent"), _graph(), num_samples=20, seed=1, show_progress=False
     )
-    assert "sigma_T" in repr(r) and "ICC" not in repr(r)
+    assert "sigma_T" in repr(r) and "alignment" not in repr(r)

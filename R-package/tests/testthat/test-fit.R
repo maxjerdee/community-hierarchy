@@ -3,7 +3,7 @@ test_that("a fit returns summaries in node order", {
   expect_s3_class(fit, "ch_fit")
   np <- network_properties(fit)
   expect_named(np, c("parameter", "mean", "std", "hdi_lo", "hdi_hi"))
-  expect_true(all(c("ICC", "sigma_T", "num_groups") %in% np$parameter))
+  expect_true(all(c("alignment", "sigma_T", "num_groups") %in% np$parameter))
   nodes <- node_properties(fit, sort = FALSE)
   expect_equal(nodes$node, c("a", "b", "c", "d", "e", "f"))
   sorted <- node_properties(fit)
@@ -23,7 +23,7 @@ test_that("a fit returns summaries in node order", {
   expect_equal(dim(samples(fit, "scores")), c(30L, 6L))
   out <- capture.output(print(fit))
   expect_length(out, 1)
-  expect_match(out, "^<ch_fit>, 30 samples: num_groups .*, sigma_T .*, ICC ")
+  expect_match(out, "^<ch_fit>, 30 samples: num_groups .*, sigma_T .*, alignment ")
 })
 
 test_that("a seed makes a fit repeatable, and set.seed() does without one", {

@@ -1,4 +1,8 @@
 test_that("a seeded fit from the default start gives the Python package's samples", {
+  # Exact agreement with samples the Python package recorded: holds only when R and
+  # Python are built by the same compiler, since other compilers round differently
+  # and seeded chains drift apart.  Run locally with NOT_CRAN=true.
+  skip_on_cran()
   # Both start from the C++ core's default (src/modularity.cpp, src/initial_state.cpp) since 0.6.0.
   # Fixture: tools/make_r_parity_fixture.py.
   e <- read.csv(test_path("fixtures", "parity_edges.csv"),

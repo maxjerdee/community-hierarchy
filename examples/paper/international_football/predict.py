@@ -21,8 +21,9 @@ Two tests, both on matches the model scores from the fitted posterior:
    leave-one-out log predictive density without refitting (only the result is left
    out; the match stays in the network).  The same weights give each decisive match's
    leave-one-out probability that the winner beats the loser given that the match is
-   decided (p_win): accuracy and log-likelihood are reported over the decisive
-   matches, the elpd difference over all and decisive ones.
+   decided (p_win): accuracy and mean log p(winner) are reported over the decisive
+   matches, and the elpd and its coupled - independent difference (with its
+   standard error) over all matches.
 
 fit.py calls knockout_probabilities() and result.direction_loo_df() on each fit (they
 need the samples) and writes results/knockouts_<model>.csv and results/loo_<model>.csv;
@@ -109,18 +110,18 @@ if __name__ == "__main__":
             f"{model:12s} {int((p > 0.5).sum()):5d}/{len(p)} {np.log(p).sum():15.2f} {np.log(p).mean():15.3f}"
         )
 
-    print("\nLeave-one-match-out cross-validation of the group-stage results (PSIS-LOO)")
     loo = {m: pd.read_csv(RESULTS / f"loo_{m}.csv") for m in ("coupled", "independent")}
-    for m, d in loo.items():
-        dec = d[~d.draw]
-        print(
-            f"{m:12s} elpd {d.elpd.sum():9.1f}   decisive matches ({len(dec)}): called correctly "
-            f"{(dec.p_win > 0.5).mean():.1%}, mean log P(winner | decided) {np.log(dec.p_win).mean():.3f}"
-            f"   Pareto k > 0.7: {(d.pareto_k > 0.7).sum()}"
-        )
+    decided = ~loo["coupled"].draw
+    print(f"\nLeave-one-match-out cross-validation (PSIS-LOO) of {len(decided)} group-stage "
+          f"matches; correct and log p over the {int(decided.sum())} decisive ones")
+    rows = {m: {"elpd": d.elpd.sum(),
+                "correct": f"{(d.p_win[decided] > 0.5).mean():.1%}",
+                "mean log p(winner)": np.log(d.p_win[decided]).mean()}
+            for m, d in loo.items()}
     diff = loo["coupled"].elpd - loo["independent"].elpd
-    for label, d in (("all matches", diff), ("decisive only", diff[~loo["coupled"].draw])):
-        se = np.sqrt(len(d)) * d.std()
-        print(
-            f"coupled - independent, {label:13s}: {d.sum():+6.1f} (se {se:.1f}, z {d.sum() / se:+.2f}) over {len(d)} matches"
-        )
+    rows["difference"] = {"elpd": f"{diff.sum():+.1f} ± {np.sqrt(len(diff)) * diff.std():.1f}",
+                          "correct": "", "mean log p(winner)": ""}
+    print(pd.DataFrame(rows).T.to_string(float_format=lambda x: f"{x:.3f}" if abs(x) < 1 else f"{x:.1f}"))
+    bad = sum(int((d.pareto_k > 0.7).sum()) for d in loo.values())
+    if bad:
+        print(f"warning: {bad} matches with Pareto k > 0.7 (unreliable LOO estimates)")

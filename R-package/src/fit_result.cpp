@@ -605,7 +605,7 @@ const std::vector<NetworkParameter>& network_parameters() {
     static const std::vector<NetworkParameter> p = {
         {"num_groups", [](const SampleState& s) { return static_cast<double>(s.num_groups); }},
         {"sigma_T", [](const SampleState& s) { return sigma_T(s); }},
-        {"ICC", [](const SampleState& s) { return icc(s); }},
+        {"alignment", [](const SampleState& s) { return alignment(s); }},
         {"individual_depth", [](const SampleState& s) { return s.individual_depth; }},
         {"group_depth", [](const SampleState& s) { return s.group_depth; }},
         {"draws_parameter", [](const SampleState& s) { return s.draws_parameter; }},
@@ -622,7 +622,7 @@ double sigma_T(const SampleState& s) {
     return std::sqrt(s.group_depth * s.group_depth + s.individual_depth * s.individual_depth);
 }
 
-double icc(const SampleState& s) {
+double alignment(const SampleState& s) {
     const double t = sigma_T(s);
     return t > 0.0 ? s.group_depth * s.group_depth / (t * t) : 0.0;
 }

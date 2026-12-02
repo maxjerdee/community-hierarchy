@@ -110,7 +110,7 @@ The model, the C++ core and the defaults are the same; the wrapper is smaller:
 | hierarchy model | `Config(hierarchy_model=...)` | automatic: draws are modelled iff there are draw edges |
 | chains | `num_chains`, `num_tempering_chains`, `timeout` | one chain, no tempering, no timeout (use `cancel()`) |
 | not available | | `group_graph` (two-layer mode), `group_attribute` / `hierarchy_attribute`, fixed depths or draws parameter, `weighted_proposals`, `num_param_warmup`, `beta` |
-| summaries | `Result` methods (HDIs, ICC, `node_properties_df`, ...) | the arrays above; summarise `samples` yourself |
+| summaries | `Result` methods (HDIs, alignment, `node_properties_df`, ...) | the arrays above; summarise `samples` yourself |
 
 Given the same seed, options and explicit starting state, a single-chain
 Python fit and a wasm fit run the same chain (`tests/test_wasm_parity.py`).
