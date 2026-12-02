@@ -115,9 +115,7 @@ std::string result_json(const FitResult& r, bool cancelled) {
     auto smeans = r.score_means();
     s << "{\"num_nodes\":" << r.num_nodes() << ",\"cancelled\":" << (cancelled ? "true" : "false")
       << ",\"num_samples\":" << r.num_samples() << ",\"mdl_value\":" << num(r.mdl_value())
-      << ",\"mdl_partition\":";
-    int_array(s, FitResult::sort_groups_by_score(r.mdl_partition(), smeans));
-    s << ",\"consensus_partition\":";
+      << ",\"consensus_partition\":";
     int_array(s, FitResult::sort_groups_by_score(r.consensus_partition(), smeans));
     s << ",\"score_means\":";
     double_array(s, smeans);
@@ -270,7 +268,6 @@ DS_EXPORT int ds_session_create(int num_nodes, const int* wins_from, const int* 
         DsSession& sess = sessions()[handle];
         sess.mcmc = std::make_unique<MCMC>(new_chain(p, init_rng));
 
-        sess.mcmc->retune_collective_weight();  // from the initial partition
         sess.mcmc->adapting = burn_sweeps > 0;  // step sizes adapt in burn-in only, as in fit()
         sess.phase = Phase::BURN;
         sess.burn_done = 0;
@@ -300,11 +297,6 @@ DS_EXPORT int ds_session_step(int handle, int max_sweeps) {
                     // burn-in is burn_sweeps * sweeps_per_sample sweeps in both.
                     sess->mcmc->MCMC_sweep(1.0, sess->sweeps_per_sample, sess->merge_split_enabled);
                     sess->burn_done++;
-                    // Same equal-spend retuning fit() does, so this session and a
-                    // native fit stay identical for the same seed.  This binding
-                    // runs its own loop rather than calling fit(), so anything the
-                    // driver does during burn-in has to be mirrored here.
-                    sess->mcmc->retune_collective_weight();
                 }
                 if (sess->burn_done >= sess->burn_total) {
                     sess->mcmc->adapting = false;  // freeze the adapted steps, as fit() does
@@ -402,7 +394,6 @@ DS_EXPORT const char* ds_session_best(int handle) {
 }
 
 // Freezes the result and returns it as JSON.
-// Call ds_session_coincidence after this.
 DS_EXPORT const char* ds_session_finish(int handle, int cancelled) {
     DsSession* sess = get(handle);
     if (!sess) return nullptr;
@@ -418,31 +409,6 @@ DS_EXPORT const char* ds_session_finish(int handle, int cancelled) {
         last_error = "unknown C++ exception in ds_session_finish";
     }
     return nullptr;
-}
-
-// Writes the num_nodes x num_nodes coincidence matrix (row-major) into `out`.
-// Requires ds_session_finish first.  Returns 0 on success, -1 on error.
-DS_EXPORT int ds_session_coincidence(int handle, double* out) {
-    DsSession* sess = get(handle);
-    if (!sess) return -1;
-    if (!sess->result) {
-        last_error = "call ds_session_finish before ds_session_coincidence";
-        return -1;
-    }
-    if (!out) {
-        last_error = "ds_session_coincidence: null output buffer";
-        return -1;
-    }
-    try {
-        const std::vector<double> m = sess->result->coincidence_matrix();
-        std::copy(m.begin(), m.end(), out);
-        return 0;
-    } catch (const std::exception& e) {
-        last_error = e.what();
-    } catch (...) {
-        last_error = "unknown C++ exception in ds_session_coincidence";
-    }
-    return -1;
 }
 
 DS_EXPORT void ds_session_free(int handle) {

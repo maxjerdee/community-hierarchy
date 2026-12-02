@@ -158,10 +158,9 @@ export async function runFit(core, job, { onProgress, isCancelled } = {}) {
       if (isCancelled && isCancelled()) { cancelled = true; break; }
     }
 
-    // session_finish (consensus + MDL partition) and session_coincidence (an
-    // n x n matrix) are both synchronous native calls with no progress
-    // callback of their own -- for a large network they can take a
-    // noticeable moment, during which the UI would otherwise be stuck on the
+    // session_finish (the consensus partition) is a synchronous native call
+    // with no progress callback of its own -- for a large network it can take
+    // a noticeable moment, during which the UI would otherwise be stuck on the
     // last "Samples N / N" tick with no indication anything is still
     // happening. One extra progress tick (marked `summarizing`) plus a yield
     // lets the UI repaint to a "Summarizing..." state before that work starts.
@@ -171,22 +170,15 @@ export async function runFit(core, job, { onProgress, isCancelled } = {}) {
     }
 
     const result = readJSON(core, core._ds_session_finish(handle, cancelled ? 1 : 0));
-    const n = result.num_nodes;
-    const cPtr = core._malloc(n * n * 8);
-    alloc.push(cPtr);
-    if (core._ds_session_coincidence(handle, cPtr) !== 0) throw new Error(readError(core));
-    const coincidence = new Float64Array(core.HEAPF64.buffer, cPtr, n * n).slice();
 
     return {
-      numNodes: n,
+      numNodes: result.num_nodes,
       cancelled: result.cancelled,
       numSamples: result.num_samples,
       mdlValue: result.mdl_value,
-      mdlPartition: Int32Array.from(result.mdl_partition),
       consensusPartition: Int32Array.from(result.consensus_partition),
       scoreMeans: Float64Array.from(result.score_means),
       scoreStds: Float64Array.from(result.score_stds),
-      coincidence,
       samples: result.samples.map((s) => ({
         chain: s.chain,
         numGroups: s.num_groups,

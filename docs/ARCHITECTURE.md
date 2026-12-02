@@ -17,7 +17,7 @@ LLM generated overview of the architecture of this package. Core MCMC sampler is
 | model + moves | `src/MCMC_core.{h,cpp}`, `src/MCMC_proposals.cpp`, `src/MCMC_merge_split.cpp` | the state, every move, `change_parameter` |
 | energies | `src/MCMC_bookkeeping.cpp` | from-scratch computation of every term; `check_state_bookkeeping` |
 | helpers | `src/helpers.{h,cpp}`, `src/globals.{h,cpp}` | special functions, prior-CDF proposals, per-thread RNG, merge/split tuning |
-| results | `src/fit_result.{h,cpp}` | samples, consensus, coincidence matrix, summaries |
+| results | `src/fit_result.{h,cpp}` | samples, consensus, summaries |
 | diagnostics | `src/diagnostics.{h,cpp}` | bulk and tail ESS and R-hat (ports of ArviZ's) |
 | cross-validation | `src/loo.{h,cpp}` | PSIS (a port of ArviZ's) and leave-one-out of the interaction outcomes (`direction_loo()` in Python and R) |
 
@@ -113,7 +113,10 @@ on the log step towards acceptance 0.44) and are frozen for sampling.
 
 Priors on parameters: variations and degree correction Uniform(0,1); densities
 Exponential(1); `individual_depth`, `group_depth`, `draws_parameter`
-half-Cauchy(4).
+half-Cauchy(4), with the two depths truncated to `group_depth <= 1e6 *
+individual_depth` (`MAX_DEPTH_RATIO`, `src/globals.h`; prior probability excluded
+~1e-6).  Beyond that ratio a score's deviation from its group mean falls below the
+rounding of the mean, and the cached sums of the scores become rounding noise.
 
 ## The driver (`src/fit.cpp`)
 
@@ -134,7 +137,7 @@ half-Cauchy(4).
   gains; 0.5.0 and earlier used networkx, whose order among equal gains and
   equal-sized groups differs, so seeded fits from the default start differ.
 - `num_warmup` iterations, during
-  which the step sizes adapt and the collective-move weight is retuned, and
+  which the step sizes adapt, and
   `num_samples` iterations, each one recorded (`sweeps_per_sample` >= 1 sets their
   spacing, so there is no separate thinning).  `num_samples = 0` records the
   state after warm-up once without moving it; with `num_warmup = 0` that is the

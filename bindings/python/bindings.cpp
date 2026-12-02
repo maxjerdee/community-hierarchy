@@ -236,38 +236,6 @@ PYBIND11_MODULE(MCMC_core, m) {
         py::arg("groups_model"), py::arg("hierarchy_model"), py::arg("interaction"),
         py::arg("mixing_variation"), py::arg("assortative"), py::arg("degree_correction"),
         py::arg("given"), py::arg("has_neutral"));
-    m.def("win_fraction_scores", &win_fraction_scores, py::arg("wins"), py::arg("draws"),
-          "(wins - losses) / (wins + losses + draws + 1e-6) over distinct opponents.");
-
-    // Merge/split tuning dials.  Auxiliary variables: they change the proposal
-    // distribution and hence the acceptance rate, never the target (see
-    // src/MCMC_merge_split.cpp).  Exposed for experiments, not part of the API.
-    m.def(
-        "set_prestage_mode", [](int mode) { MERGE_SPLIT_PRESTAGE_MODE = mode; }, py::arg("mode"),
-        "0=all three (default), 1=random split, 2=sequential spreading, 3=sequential coalescence");
-    m.def("get_prestage_mode", []() { return MERGE_SPLIT_PRESTAGE_MODE; });
-    m.def(
-        "set_staging_sweeps", [](int M) { MERGE_SPLIT_GIBBS_SWEEPS = M; }, py::arg("M"),
-        "Gibbs sweeps used to refine a staged split (Peixoto's M)");
-    m.def("get_staging_sweeps", []() { return MERGE_SPLIT_GIBBS_SWEEPS; });
-    m.def(
-        "set_merge_split_weight", [](double w) { MERGE_SPLIT_WEIGHT = w; }, py::arg("w"),
-        "relative weight of each collective move; <0 = linear-time default");
-    m.def("get_merge_split_weight", []() { return MERGE_SPLIT_WEIGHT; });
-    m.def(
-        "set_individual_depth_centred_prob", [](double p) { INDIVIDUAL_DEPTH_CENTRED_PROB = p; },
-        py::arg("p"),
-        "probability that a sigma_I proposal is the centred move (scores held fixed)");
-    m.def("get_individual_depth_centred_prob", []() { return INDIVIDUAL_DEPTH_CENTRED_PROB; });
-    m.def(
-        "set_individual_depth_scale_move", [](int k) { INDIVIDUAL_DEPTH_SCALE_MOVE = k; },
-        py::arg("k"),
-        "0: non-centred sigma_I move (all scores scale); 1: residual rescale (group means fixed)");
-    m.def(
-        "set_equal_spend_c", [](double c) { MERGE_SPLIT_EQUAL_SPEND_C = c; }, py::arg("c"),
-        "divisor of fit()'s equal-spend rule w = q/(C*M); larger = fewer collective moves");
-    m.def("get_equal_spend_c", []() { return MERGE_SPLIT_EQUAL_SPEND_C; });
-
     // --- MCMC class (kept for testing / advanced use) ---
     // module_local(): asbm and community_hierarchy each define a bare (un-namespaced)
     // MCMC and FitResultNative, so both compile to the same RTTI name.  pybind11's
@@ -321,53 +289,25 @@ PYBIND11_MODULE(MCMC_core, m) {
         // Step sizes and counts of the continuous moves (MCMC::Kernel), for tests.
         .def_property_readonly("step_score", [](const MCMC& m) { return m.score_kernel.step; })
         .def_property_readonly("step_individual_depth",
-                               [](const MCMC& m) { return m.individual_depth_kernel.step; })
+                               [](const MCMC& m) { return m.individual_depth_residual_kernel.step; })
         .def_property_readonly("step_group_depth",
                                [](const MCMC& m) { return m.group_depth_kernel.step; })
-        .def_property_readonly("step_draws", [](const MCMC& m) { return m.draws_kernel.step; })
         .def_property_readonly("step_group_score",
                                [](const MCMC& m) { return m.group_score_kernel.step; })
-        .def_property_readonly("score_proposals",
-                               [](const MCMC& m) { return m.score_kernel.proposed; })
-        .def_property_readonly("accepted_score_proposals",
-                               [](const MCMC& m) { return m.score_kernel.accepted; })
-        .def_property_readonly("group_score_proposals",
-                               [](const MCMC& m) { return m.group_score_kernel.proposed; })
         .def_property_readonly("accepted_group_score_proposals",
                                [](const MCMC& m) { return m.group_score_kernel.accepted; })
-        .def_readonly("single_site_proposals", &MCMC::single_site_proposals)
-        .def_readonly("accepted_single_site_proposals", &MCMC::accepted_single_site_proposals)
-        .def_readonly("new_group_proposals", &MCMC::new_group_proposals)
-        .def_readonly("accepted_new_group_proposals", &MCMC::accepted_new_group_proposals)
-        .def_readonly("vacate_proposals", &MCMC::vacate_proposals)
-        .def_readonly("accepted_vacate_proposals", &MCMC::accepted_vacate_proposals)
         .def("MCMC_sweep", &MCMC::MCMC_sweep, py::arg("beta") = 1.0, py::arg("num_sweeps") = 1,
              py::arg("merge_split_enabled") = true)
-        .def_readonly("merge_proposals", &MCMC::merge_proposals)
-        .def_readonly("accepted_merge_proposals", &MCMC::accepted_merge_proposals)
-        .def_readonly("split_proposals", &MCMC::split_proposals)
-        .def_readonly("accepted_split_proposals", &MCMC::accepted_split_proposals)
-        .def_readonly("merge_split_proposals", &MCMC::merge_split_proposals)
-        .def_readonly("accepted_merge_split_proposals", &MCMC::accepted_merge_split_proposals)
-        .def("calculate_H_M", &MCMC::calculate_H_M)
         // single moves, for exactness tests of each kernel on its own
         .def("propose_single_site_move", &MCMC::propose_single_site_move)
         .def("propose_score_move", &MCMC::propose_score_move)
         .def("propose_group_score_move", &MCMC::propose_group_score_move, py::arg("r") = -1)
-        .def("propose_parameter_move", &MCMC::propose_parameter_move)
         .def("propose_merge_move", &MCMC::propose_merge_move)
         .def("propose_split_move", &MCMC::propose_split_move)
         .def("propose_merge_split_move", &MCMC::propose_merge_split_move)
         .def("set_beta", [](MCMC& self, double b) { self.beta = b; })
         .def("check_state_bookkeeping", &MCMC::check_state_bookkeeping,
-             py::arg("throw_error") = true)
-        .def("change_parameter", &MCMC::change_parameter, py::arg("param_name"),
-             py::arg("new_value"),
-             "One Metropolis-Hastings step of a continuous parameter towards new_value, "
-             "which must be drawn from a CDF-space proposal of that parameter's prior "
-             "(the prior is not in the acceptance). Not a setter: the value may be "
-             "rejected. individual_depth rescales the scores with it unless scores are "
-             "fixed.");
+             py::arg("throw_error") = true);
 
     // --- FitResultNative class ---
     py::class_<FitResultNative>(m, "FitResult", py::module_local())

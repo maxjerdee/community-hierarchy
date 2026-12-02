@@ -60,16 +60,13 @@ public:
     }
 
 private:
-    // Warm-up: the step sizes adapt (Robbins-Monro, globals.h) and the weight of the
-    // collective moves is retuned; both are frozen for sampling, so the sampling
-    // kernel is fixed and exact.
+    // Warm-up: the step sizes adapt (Robbins-Monro, globals.h); they are frozen for
+    // sampling, so the sampling kernel is fixed and exact.
     void warmup() {
-        retune();  // from the initial partition
         for (auto& c : replicas_) c.adapting = true;
         for (int it = 0; it < p_.num_warmup && running(); ++it) {
             sweep();
             swap();
-            retune();
             report(p_.on_burn_in, progress_.warmup, p_.num_chains * p_.num_warmup);
         }
         for (auto& c : replicas_) c.adapting = false;
@@ -114,19 +111,6 @@ private:
             if (next_uniform(swap_rng_) < std::exp(db * dH))
                 std::swap(replicas_[ci], replicas_[ci + 1]);
         }
-    }
-
-    // The weight of the collective moves, while the caller leaves
-    // MERGE_SPLIT_WEIGHT negative: the equal-spend rule w = q / (C M), never below
-    // the linear-time value n / (M (n + m)) (globals.h).  The linear-time value
-    // alone budgets a worst-case cost of M (n + m) per collective move, as if
-    // restaging touched the whole graph, though it restages only the two groups
-    // involved; on dense networks collective moves then stop firing (about 5 in a
-    // 1250-sweep run on the 456-node English football graph, which missed the
-    // leagues by ~1000 nats).  Retuned during warm-up only: q changes as the chain
-    // runs, and a state-dependent weight would bias the q-marginal.
-    void retune() {
-        for (auto& c : replicas_) c.retune_collective_weight();
     }
 
     bool running() const {

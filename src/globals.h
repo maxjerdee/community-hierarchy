@@ -56,23 +56,31 @@ const double PARAMETER_MOVE_WEIGHT = 10.0;
 const double GROUP_DEPTH_RESCALE_PROB = 0.5;
 // Probability that a sigma_I proposal is the CENTRED move: sigma_I changes with the
 // scores held fixed (no Jacobian), so the likelihood is untouched and only the
-// score prior decides -- the counterpart of the plain sigma_G move.  Otherwise a
-// move that rescales the scores with sigma_I (INDIVIDUAL_DEPTH_SCALE_MOVE).
-// Mixing the two is the strategy of Papaspiliopoulos, Roberts & Skold (2007,
-// Stat. Sci. 22:59) and Yu & Meng (2011, JCGS 20:531); the coin is state-
-// independent, so the mixture stays valid.  With scores_fixed only the centred
-// move is used (the other two change scores).  Mutable for benchmarking.
-extern double INDIVIDUAL_DEPTH_CENTRED_PROB;
-// Which move the other (1 - INDIVIDUAL_DEPTH_CENTRED_PROB) sigma_I proposals use:
-//   1 (default): residual rescale -- each score's deviation from its group mean
-//      scales by sigma_I' / sigma_I and the group means stay put, Jacobian
-//      lambda^(n-q): the exact counterpart of the sigma_G rescale move, which scales
-//      the group means and keeps the deviations;
-//   0: every score scales with sigma_I, Jacobian lambda^n.
-// The centred move (scores fixed) alone gets stuck at small sigma_I when the data
-// are weak; a scaling move alone is limited to tiny steps when the data pin the
-// scores (dense or weighted networks).  Mutable for benchmarking.
-extern int INDIVIDUAL_DEPTH_SCALE_MOVE;
+// score prior decides -- the counterpart of the plain sigma_G move.  Otherwise the
+// residual rescale move: each score's deviation from its group mean scales by
+// sigma_I' / sigma_I and the group means stay put, Jacobian lambda^(n-q) -- the
+// exact counterpart of the sigma_G rescale move, which scales the group means and
+// keeps the deviations.  Mixing the two is the strategy of Papaspiliopoulos,
+// Roberts & Skold (2007, Stat. Sci. 22:59) and Yu & Meng (2011, JCGS 20:531); the
+// coin is state-independent, so the mixture stays valid.  The centred move alone
+// gets stuck at small sigma_I when the data are weak; a scaling move alone is
+// limited to tiny steps when the data pin the scores (dense or weighted
+// networks).  With scores_fixed only the centred move is used.
+const double INDIVIDUAL_DEPTH_CENTRED_PROB = 0.5;
+
+// Largest sigma_G / sigma_I the sampler visits: a proposal of either depth beyond
+// it is rejected, which samples the half-Cauchy priors truncated to
+// sigma_G <= MAX_DEPTH_RATIO sigma_I (the proposals are symmetric in prior CDF
+// space, so the truncated target is sampled exactly).  The excluded region has
+// prior probability ~1e-6.  Beyond it a score's deviation from its group mean
+// (~sigma_I) falls below the rounding of the mean (~sigma_G), so the scores, and
+// every cached sum of them, are rounding noise: seen on Windows as a bookkeeping
+// mismatch at sigma_G / sigma_I ~ 1e30.  A free starting depth outside the
+// region is moved into it (initial_state.cpp).
+const double MAX_DEPTH_RATIO = 1e6;
+inline bool depths_in_range(double individual_depth, double group_depth) {
+    return group_depth <= MAX_DEPTH_RATIO * individual_depth;
+}
 
 // ---- single-node group move (Peixoto 2020, Phys. Rev. E 102, 012305, Eq. 15) ----
 // With probability BLOCK_NEW_GROUP_PROB the node moves to a new group; otherwise
@@ -102,18 +110,11 @@ inline constexpr UniformRandom uniform_random{};
 // auxiliary variable, so ANY value (including 0) gives a valid kernel; it trades
 // proposal quality against cost.  Peixoto reports M=10 across several networks;
 // on small easy networks M=0-1 is faster, but on celegansneural (N=297) M=0
-// FAILS to converge.  Default 3: with weight 1 per collective move (below) and
-// the block-informed single-node move, M=3 mixed the international-football and
+// FAILS to converge.  3: with weight 1 per collective move (below) and the
+// block-informed single-node move, M=3 mixed the international-football and
 // high-school networks as well as M=10 per unit time, with merge-split taking
 // about 60% of the run time on football.
-extern int MERGE_SPLIT_GIBBS_SWEEPS;
-
-// Which prestage strategy to draw from: 0 = all three uniformly (Peixoto),
-// 1 = random split, 2 = sequential spreading, 3 = sequential coalescence.
-// NOTE strategy 2 ALONE fails at M=0 -- it only ever produces plausible splits,
-// so bad merges become unreversible ("we need a variety of split proposals, that
-// are both good and bad").  Keep the default at 0.
-extern int MERGE_SPLIT_PRESTAGE_MODE;
+const int MERGE_SPLIT_GIBBS_SWEEPS = 3;
 
 // Which collective moves to include, as a bitmask: 1=merge, 2=split, 4=joint
 // merge-split.  Default 7 (all three).  This exists so tests can isolate a
@@ -125,34 +126,13 @@ extern int MERGE_SPLIT_PRESTAGE_MODE;
 // (joint alone, which preserves q) and 7 are valid samplers.
 extern int MERGE_SPLIT_MOVES;
 
-// Relative weight of EACH collective move (merge, split, joint merge-split).
-// Default 1.0: Peixoto's omega_single = N, omega_collective = 1 (arXiv:2003.07070,
-// Eq. 37 and the discussion after it).  With M = 3 Gibbs sweeps and the
-// block-informed single-node move this gave the best partition mixing per unit
-// time on the benchmark networks.
-//
-// A NEGATIVE value selects an automatic, state-independent weight:
-//   * MCMC_sweep on its own uses Peixoto's linear-time condition
-//         omega_collective = n / (M * (n + m)),
-//     which keeps a sweep O(n + m) by lowering the collective weight rather than
-//     raising omega_single (raising omega_single would also make the parameter
-//     moves rarer relative to the node moves);
-//   * fit() instead retunes it during burn-in with the equal-spend rule (see
-//     MERGE_SPLIT_EQUAL_SPEND_C and MCMC::retune_collective_weight), never below
-//     the linear-time value, and freezes it for sampling.
-// With omega_collective = 1 the expected number of collective attempts per sweep
-// is 3, independent of network size, while each costs O(M k) in the group size
-// k; on an N = 1000 synthetic network that put 0.29% of the moves in charge of
-// ~99% of the runtime.  A weight that depended on num_groups would make the
-// partition-move fraction depend on q and bias the q-marginal, which is why the
-// automatic weight is frozen once sampling starts.
-extern double MERGE_SPLIT_WEIGHT;
-
-// Divisor of the equal-spend rule fit() applies while MERGE_SPLIT_WEIGHT is
-// negative: w = q / (C * M).  C folds in the staging overhead (each staged node
-// is flipped and flipped back, and the split is scored both ways), measured at
-// 1-2 per staged node, giving C ~ 9 for "collective moves cost about as much per
-// sweep as the single-node moves".  See package-testing/asbm/merge_split_weight.
-extern double MERGE_SPLIT_EQUAL_SPEND_C;
+// Relative weight of EACH collective move (merge, split, joint merge-split):
+// Peixoto's omega_single = N, omega_collective = 1 (arXiv:2003.07070, Eq. 37 and
+// the discussion after it).  With M = 3 Gibbs sweeps and the block-informed
+// single-node move this gave the best partition mixing per unit time on the
+// benchmark networks.  The weight is constant, not a function of num_groups: a
+// state-dependent weight would make the partition-move fraction depend on q and
+// bias the q-marginal.
+const double MERGE_SPLIT_WEIGHT = 1.0;
 
 #endif  // GLOBALS_H

@@ -319,18 +319,15 @@ void test_scores_fixed() {
         MCMC m = build(W, T, G, part, sc, o, 3);
         m.adapting = true;
         for (int s = 0; s < 300; ++s) m.MCMC_sweep(1.0, 1, true);
-        for (int s = 0; s < 20; ++s) {  // change_parameter called directly, too
-            m.change_parameter("individual_depth", m.individual_depth * 1.3);
+        for (int s = 0; s < 20; ++s)  // change_parameter called directly, too
             m.change_parameter("group_depth", m.group_depth * 0.8);
-        }
         double maxd = 0.0;
         for (int i = 0; i < N; ++i) maxd = std::max(maxd, std::fabs(m.scores[i] - sc[i]));
         char buf[160];
         std::snprintf(buf, sizeof buf, "300 sweeps + change_parameter: max |score change| = %g",
                       maxd);
         const long sigma_I_accepted = m.individual_depth_centred_kernel.accepted +
-                                      m.individual_depth_residual_kernel.accepted +
-                                      m.individual_depth_kernel.accepted;
+                                      m.individual_depth_residual_kernel.accepted;
         const long sigma_G_accepted =
             m.group_depth_kernel.accepted + m.group_depth_rescale_kernel.accepted;
         check(maxd == 0.0 && sigma_I_accepted > 0 && sigma_G_accepted > 0, buf);

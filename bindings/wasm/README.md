@@ -41,11 +41,9 @@ const result = await run.result;
 // result.numNodes            -- number
 // result.numSamples          -- samples recorded (fewer if cancelled)
 // result.cancelled           -- boolean
-// result.mdlPartition        -- Int32Array of length N (group 0 = lowest mean score)
 // result.consensusPartition  -- Int32Array of length N (maximum-overlap consensus)
 // result.scoreMeans          -- Float64Array of length N (higher = higher rank)
 // result.scoreStds           -- Float64Array of length N
-// result.coincidence         -- Float64Array of length N*N (row-major)
 // result.mdlValue            -- smallest description length among the samples (nats)
 // result.samples             -- per-sample snapshots: chain, numGroups,
 //                               descriptionLength, hAdirGAsNu, hSGbDepths,

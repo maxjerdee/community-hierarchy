@@ -209,7 +209,7 @@ void MCMC::set_split_assignment(const std::vector<int>& nodes, int ga, int gb,
 //  Prestage strategies.  AUXILIARY: no probability is computed or returned (P1).
 //
 //  Peixoto samples the prestage uniformly from THREE strategies (all three are
-//  implemented below; MERGE_SPLIT_PRESTAGE_MODE selects), and is explicit
+//  implemented below), and is explicit
 //  that the variety is the point: "counterintuitively, what we need is a variety
 //  of split proposals, that are both good and bad".  Good splits let good splits
 //  be proposed; bad splits are what let a bad MERGE be accepted, since a merge's
@@ -288,8 +288,7 @@ int MCMC::prestage_sequential(const std::vector<int>& nodes, int ga, bool coales
 //  AUXILIARY: no probability is computed or returned (P1).
 // -----------------------------------------------------------------------------
 int MCMC::stage_split(const std::vector<int>& nodes, int ga, int sweeps) {
-    const int which =
-        (MERGE_SPLIT_PRESTAGE_MODE == 0) ? next_int(rng, 0, 2) : MERGE_SPLIT_PRESTAGE_MODE - 1;
+    const int which = next_int(rng, 0, 2);
     int gb;
     if (which == 0)
         gb = prestage_random(nodes, ga);
@@ -343,7 +342,6 @@ double MCMC::split_partition_logprob(const std::vector<int>& nodes, int ga, int 
 //  SPLIT MOVE  (proposal Eq. 32, acceptance Eq. 33/38)
 // =============================================================================
 void MCMC::propose_split_move() {
-    split_proposals++;
     if (partition_fixed || num_groups_fixed) return;
 
     const int K = num_groups;
@@ -387,8 +385,6 @@ void MCMC::propose_split_move() {
     if (uniform_random(rng) >= std::exp(-delta)) {
         const std::vector<int> side_b = group_members[gb];  // copy: flip_nodes mutates it
         flip_nodes(side_b, ga);                             // reject: merge the two sides back
-    } else {
-        accepted_split_proposals++;
     }
 }
 
@@ -396,7 +392,6 @@ void MCMC::propose_split_move() {
 //  MERGE MOVE  (proposal Eq. 17, acceptance Eq. 34/38)
 // =============================================================================
 void MCMC::propose_merge_move() {
-    merge_proposals++;
     if (partition_fixed || num_groups_fixed) return;
 
     const int K = num_groups;
@@ -457,8 +452,6 @@ void MCMC::propose_merge_move() {
         // that matters under the label-permutation symmetry (the same argument
         // propose_single_site_move already relies on for its merge undo).
         flip_nodes(nodes_r, num_groups);
-    } else {
-        accepted_merge_proposals++;
     }
 }
 
@@ -480,7 +473,6 @@ void MCMC::propose_merge_move() {
 //  probabilities.
 // =============================================================================
 void MCMC::propose_merge_split_move() {
-    merge_split_proposals++;
     if (partition_fixed) return;
     const int K = num_groups;
     if (K < 2) return;
@@ -564,7 +556,5 @@ void MCMC::propose_merge_split_move() {
 
     if (uniform_random(rng) >= std::exp(-delta)) {
         set_split_assignment(nodes, ga2, gb2, original);  // reject
-    } else {
-        accepted_merge_split_proposals++;
     }
 }

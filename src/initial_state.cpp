@@ -45,12 +45,20 @@ MCMC new_chain(const FitParams& p, std::mt19937_64& init_rng) {
     const double vi = p.variation_in.value_or(next_uniform(init_rng));
     const double vo = p.variation_out.value_or(next_uniform(init_rng));
     const double dc = p.degree_correction.value_or(next_uniform(init_rng));
-    const double id = p.individual_depth        ? *p.individual_depth
+    double id = p.individual_depth        ? *p.individual_depth
                       : p.individual_depth_init ? *p.individual_depth_init
                                                 : next_uniform(init_rng);
-    const double gd = p.group_depth        ? *p.group_depth
-                      : p.group_depth_init ? *p.group_depth_init
-                                           : next_uniform(init_rng);
+    double gd = p.group_depth        ? *p.group_depth
+                : p.group_depth_init ? *p.group_depth_init
+                                     : next_uniform(init_rng);
+    // A free starting depth outside sigma_G <= MAX_DEPTH_RATIO sigma_I (globals.h)
+    // is moved to its edge: the sampler rejects every proposal outside it.
+    if (!depths_in_range(id, gd)) {
+        if (!p.group_depth)
+            gd = MAX_DEPTH_RATIO * id;
+        else if (!p.individual_depth)
+            id = gd / MAX_DEPTH_RATIO;
+    }
     const double tp = p.draws_parameter.value_or(next_uniform(init_rng));
     const int q = *std::max_element(p.initial_partition.begin(), p.initial_partition.end()) + 1;
 

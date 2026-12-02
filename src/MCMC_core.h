@@ -105,10 +105,6 @@ public:
     bool variation_in_fixed;
     bool variation_out_fixed;
     bool degree_correction_fixed;
-    // Per-object override of MERGE_SPLIT_WEIGHT, set by fit()'s equal-spend
-    // retuning.  Negative means "use the global".  Kept per object so adapting
-    // one chain cannot leak into another, into the caller, or into a later fit.
-    double collective_weight_override = -1.0;
     bool num_groups_fixed;        // Fix the number of groups
     bool individual_depth_fixed;  // Fix the individual depth parameter
     bool group_depth_fixed;       // Fix the group depth parameter
@@ -174,18 +170,6 @@ public:
     double density_out;  // Typical density of out-group edges
 
     // Proposal counts (attempted / accepted)
-    int single_site_proposals = 0;           // Total number of single-site proposals attempted
-    int accepted_single_site_proposals = 0;  // Total number of single-site proposals accepted
-    int merge_proposals = 0;                 // Merge proposals attempted
-    int accepted_merge_proposals = 0;        // Merge proposals accepted
-    int split_proposals = 0;                 // Split proposals attempted
-    int accepted_split_proposals = 0;        // Split proposals accepted
-    int merge_split_proposals = 0;           // Joint merge-split attempted
-    int accepted_merge_split_proposals = 0;  // Joint merge-split accepted
-    int new_group_proposals = 0;             // single-node moves to a new group (q -> q+1)
-    int accepted_new_group_proposals = 0;
-    int vacate_proposals = 0;  // single-node moves of a singleton (q -> q-1)
-    int accepted_vacate_proposals = 0;
 
     // A continuous move ("kernel"): its step size, adapted during warm-up
     // (adapting = true, set by fit()) and frozen for sampling (ADAPT_* in globals.h),
@@ -202,7 +186,6 @@ public:
     Kernel group_score_kernel{GROUP_SCORE_STEP_SIZE};
     Kernel individual_depth_centred_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};   // scores held
     Kernel individual_depth_residual_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};  // deviations scaled
-    Kernel individual_depth_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};  // all scores scaled (SCALE_MOVE 0)
     Kernel group_depth_kernel{GROUP_DEPTH_STEP_SIZE};            // scores held
     Kernel group_depth_rescale_kernel{GROUP_DEPTH_STEP_SIZE};    // group means scaled
     Kernel draws_kernel{DRAWS_PARAMETER_STEP_SIZE};
@@ -214,13 +197,6 @@ public:
     void adapt_step(Kernel& k, bool accepted, double max_step);
 
     /* API */
-    // Equal-spend weighting of the collective moves: sets
-    // collective_weight_override from the CURRENT q.  Call it during burn-in and
-    // stop once sampling starts -- q changes as the chain runs, and a
-    // state-dependent weight would bias the q-marginal.  No-op when the caller
-    // has fixed MERGE_SPLIT_WEIGHT.  See globals.h for the derivation.
-    void retune_collective_weight();
-
     // The current state as a recorded sample of chain chain_id.
     SampleState snapshot(int chain_id) const;
 

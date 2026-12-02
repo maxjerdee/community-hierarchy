@@ -101,12 +101,6 @@ double FitResult::mdl_value() const {
     return description_length(samples_[i]);
 }
 
-std::vector<int> FitResult::mdl_partition() const {
-    int i = best_index();
-    if (i < 0) return std::vector<int>(num_nodes_, 0);
-    return samples_[i].partition;
-}
-
 // ---------------------------------------------------------------------------
 // Consensus partition
 // ---------------------------------------------------------------------------
@@ -273,27 +267,6 @@ std::vector<int> FitResult::consensus_partition(int min_samples) const {
         }
     }
     return best_c;
-}
-
-std::vector<double> FitResult::coincidence_matrix() const {
-    int n = num_nodes_;
-    int ns = static_cast<int>(samples_.size());
-    std::vector<double> mat(static_cast<std::size_t>(n) * static_cast<std::size_t>(n), 0.0);
-    if (ns == 0) return mat;
-    double inv = 1.0 / ns;
-    for (const auto& s : samples_) {
-        for (int i = 0; i < n; ++i) {
-            for (int j = i; j < n; ++j) {
-                if (s.partition[i] == s.partition[j]) {
-                    const std::size_t N = static_cast<std::size_t>(n);
-                    mat[static_cast<std::size_t>(i) * N + static_cast<std::size_t>(j)] += inv;
-                    if (i != j)
-                        mat[static_cast<std::size_t>(j) * N + static_cast<std::size_t>(i)] += inv;
-                }
-            }
-        }
-    }
-    return mat;
 }
 
 std::vector<double> FitResult::score_means() const {

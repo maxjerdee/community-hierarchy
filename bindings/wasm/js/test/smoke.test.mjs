@@ -39,25 +39,11 @@ test("basic fit returns correct structure", async () => {
   assert.equal(r.numNodes, NUM_NODES);
   assert.equal(r.cancelled, false);
   assert.equal(r.numSamples, 50);
-  assert.equal(r.mdlPartition.length, NUM_NODES);
   assert.equal(r.consensusPartition.length, NUM_NODES);
   assert.equal(r.scoreMeans.length, NUM_NODES);
   assert.equal(r.scoreStds.length, NUM_NODES);
-  assert.equal(r.coincidence.length, NUM_NODES * NUM_NODES);
   assert.ok(Number.isFinite(r.mdlValue), "mdlValue should be finite");
   assert.ok(r.mdlValue < 0 || r.mdlValue > 0, "mdlValue should be non-zero");
-
-  // Coincidence matrix should be symmetric with unit diagonal
-  for (let i = 0; i < NUM_NODES; i++) {
-    const diag = r.coincidence[i * NUM_NODES + i];
-    assert.ok(Math.abs(diag - 1.0) < 1e-9, `diagonal[${i}] should be ~1`);
-    for (let j = 0; j < NUM_NODES; j++) {
-      assert.ok(
-        Math.abs(r.coincidence[i * NUM_NODES + j] - r.coincidence[j * NUM_NODES + i]) < 1e-9,
-        "coincidence should be symmetric",
-      );
-    }
-  }
 
   // All samples should have valid description lengths and at least 1 group
   for (const s of r.samples) {
@@ -96,7 +82,7 @@ test("same seed produces same result", async () => {
   const opts = { num_nodes: NUM_NODES, num_groups: 3, num_warmup: 50, num_samples: 20, sweeps_per_sample: 2, seed: 99 };
   const a = await m.fit(wins, [], opts).result;
   const b = await m.fit(wins, [], opts).result;
-  assert.deepEqual([...a.mdlPartition], [...b.mdlPartition]);
+  assert.deepEqual([...a.consensusPartition], [...b.consensusPartition]);
   assert.equal(a.mdlValue, b.mdlValue);
   assert.deepEqual(a.samples.map((s) => s.descriptionLength), b.samples.map((s) => s.descriptionLength));
 });
@@ -112,7 +98,7 @@ test("cancel returns a partial result", async () => {
   const r = await run.result;
   assert.equal(r.cancelled, true);
   assert.ok(r.numSamples > 0 && r.numSamples < 100000);
-  assert.equal(r.coincidence.length, NUM_NODES * NUM_NODES);
+  assert.equal(r.consensusPartition.length, NUM_NODES);
 });
 
 test("progress callbacks have correct structure", async () => {

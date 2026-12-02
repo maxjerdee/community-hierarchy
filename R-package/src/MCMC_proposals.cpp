@@ -160,7 +160,6 @@ double MCMC::pair_logprob(int r, int s) const {
  * singleton as group num_groups; otherwise r is still valid.
  */
 void MCMC::propose_single_site_move() {
-    single_site_proposals++;
     if (partition_fixed) return;
     const int node = next_int(rng, 0, n - 1);
     const int r = partition[static_cast<std::size_t>(node)], K = num_groups;
@@ -178,8 +177,6 @@ void MCMC::propose_single_site_move() {
         if (singleton && num_groups_fixed) return;
         log_fwd = std::log(1.0 - BLOCK_NEW_GROUP_PROB) + std::log(block_move_prob(node, s));
     }
-    if (to_new) ++new_group_proposals;
-    if (singleton) ++vacate_proposals;
 
     const double H_b_old = H_b, H_A_G_b_old = H_A_G_b, H_s_old = H_s_G_b_depths;
     flip_nodes({node}, s);  // vacating r compacts the labels
@@ -198,10 +195,6 @@ void MCMC::propose_single_site_move() {
             flip_nodes({node}, num_groups);  // recreate the singleton
         else
             flip_nodes({node}, r);
-    } else {
-        accepted_single_site_proposals++;
-        if (to_new) ++accepted_new_group_proposals;
-        if (singleton) ++accepted_vacate_proposals;
     }
 }
 
@@ -251,12 +244,8 @@ void MCMC::propose_parameter_move() {
             propose_individual_depth_centred();
             return;
         }
-        if (INDIVIDUAL_DEPTH_SCALE_MOVE == 1) {
-            propose_individual_depth_residual();
-            return;
-        }
-        new_value =
-            half_cauchy_proposal(individual_depth, DEPTH_PRIOR_WIDTH, individual_depth_kernel.step);
+        propose_individual_depth_residual();
+        return;
     } else if (parameter == "group_depth") {
         // State-independent coin first, so each of the two sigma_G kernels draws
         // from, and adapts, its own step size: the plain move touches only the
@@ -266,11 +255,15 @@ void MCMC::propose_parameter_move() {
         if (!scores_fixed && uniform_random(rng) < GROUP_DEPTH_RESCALE_PROB) {
             const double v = half_cauchy_proposal(group_depth, DEPTH_PRIOR_WIDTH,
                                                   group_depth_rescale_kernel.step);
-            propose_group_depth_rescale(v);
+            if (depths_in_range(individual_depth, v)) propose_group_depth_rescale(v);
             adapt_step(group_depth_rescale_kernel, group_depth == v, ADAPT_MAX_STEP_CDF);
             return;
         }
         new_value = half_cauchy_proposal(group_depth, DEPTH_PRIOR_WIDTH, group_depth_kernel.step);
+        if (!depths_in_range(individual_depth, new_value)) {  // outside the truncated prior
+            adapt_step(group_depth_kernel, false, ADAPT_MAX_STEP_CDF);
+            return;
+        }
     } else if (parameter == "draws_parameter") {
         new_value = half_cauchy_proposal(draws_parameter, DEPTH_PRIOR_WIDTH,
                                          draws_kernel.step);  // Must remain positive
@@ -282,9 +275,7 @@ void MCMC::propose_parameter_move() {
     // move, taken with probability GROUP_DEPTH_RESCALE_PROB, returned above.)
     change_parameter(parameter, new_value);
 
-    if (parameter == "individual_depth")
-        adapt_step(individual_depth_kernel, individual_depth == new_value, ADAPT_MAX_STEP_CDF);
-    else if (parameter == "group_depth")
+    if (parameter == "group_depth")
         adapt_step(group_depth_kernel, group_depth == new_value, ADAPT_MAX_STEP_CDF);
     else if (parameter == "draws_parameter")
         adapt_step(draws_kernel, draws_parameter == new_value, ADAPT_MAX_STEP_CDF);
@@ -344,6 +335,10 @@ void MCMC::propose_individual_depth_centred() {
     const double id_old = individual_depth;
     const double id_new = half_cauchy_proposal(individual_depth, DEPTH_PRIOR_WIDTH,
                                                individual_depth_centred_kernel.step);
+    if (!depths_in_range(id_new, group_depth)) {  // outside the truncated prior
+        adapt_step(individual_depth_centred_kernel, false, ADAPT_MAX_STEP_CDF);
+        return;
+    }
     const double H_s_old = H_s_G_b_depths;
     individual_depth = id_new;
     H_s_G_b_depths = calculate_H_s_G_b_depths();
@@ -368,14 +363,23 @@ void MCMC::propose_individual_depth_residual() {
     const double id_old = individual_depth;
     const double id_new = half_cauchy_proposal(individual_depth, DEPTH_PRIOR_WIDTH,
                                                individual_depth_residual_kernel.step);
+    if (!depths_in_range(id_new, group_depth)) {  // outside the truncated prior
+        adapt_step(individual_depth_residual_kernel, false, ADAPT_MAX_STEP_CDF);
+        return;
+    }
     const double lam = id_new / id_old;
     const double H_s_old = H_s_G_b_depths, H_A_old = H_Adir_G_A_s_nu;
-    const std::vector<double> sc_old = scores;
+    const std::vector<double> sc_old = scores, S_old = group_score_sums;
     for (int i = 0; i < n; i++) {
         const int r = partition[i];
-        const double m = group_score_sums[r] / node_counts[r];
+        const double m = S_old[r] / node_counts[r];
         scores[i] = m + lam * (scores[i] - m);
     }
+    // The group sums are unchanged in exact arithmetic, but lam also scales the
+    // rounding residue of the deviations' sum (lam up to ~1e12 far in the tails):
+    // recompute them from the new scores, as the sigma_G rescale move does.
+    std::fill(group_score_sums.begin(), group_score_sums.end(), 0.0);
+    for (int i = 0; i < n; i++) group_score_sums[partition[i]] += scores[i];
     individual_depth = id_new;
     H_s_G_b_depths = calculate_H_s_G_b_depths();
     H_Adir_G_A_s_nu = calculate_H_Adir_G_A_s_nu();
@@ -386,6 +390,7 @@ void MCMC::propose_individual_depth_residual() {
     if (!accepted) {
         individual_depth = id_old;
         scores = sc_old;
+        group_score_sums = S_old;
         H_s_G_b_depths = H_s_old;
         H_Adir_G_A_s_nu = H_A_old;
     }
@@ -455,10 +460,6 @@ void MCMC::propose_score_move() {
     double H_s_G_b_depths_old = H_s_G_b_depths;
     double H_Adir_G_A_s_nu_old = H_Adir_G_A_s_nu;
 
-    // H_s_G_b_depths, subtract terms
-    H_s_G_b_depths -= scores[node] * scores[node] / (individual_depth * individual_depth) +
-                      score_prior_group_term(partition[node]);
-
     // H_Adir_G_A_s_nu, subtract terms
     const double log_nu = std::log(draws_parameter);
     for (const auto& edge : wins[node]) {
@@ -481,13 +482,26 @@ void MCMC::propose_score_move() {
         H_Adir_G_A_s_nu -= 0.0 - Adraws_ij * log_p_draw_ij;
     }
 
+    // H_s_G_b_depths changes by its node term s^2 / sigma_I^2 and its group term
+    // -f2 rho S^2 / sigma_I^2 (score_prior_group_term; f2 rho = 1 / (n_r + 1/rho)),
+    // computed as the difference itself:
+    //     dH_s = d [(s' + s) - f2 rho (2 S + d)] / sigma_I^2,  d = s' - s.
+    // Subtracting and adding the whole terms instead loses their size in digits:
+    // with sigma_G >> sigma_I (far in the depth priors' tails, rho ~ 1e30) the terms
+    // reach ~1e25 while H_s is ~1e3, and the cache drifted by whole units.
+    {
+        const double d = new_score - old_score;
+        const double nr = node_counts[partition[node]];
+        const double rho = group_depth * group_depth / (individual_depth * individual_depth);
+        const double f2_rho = 1.0 / (nr + 1.0 / rho);
+        const double S = group_score_sums[partition[node]];
+        H_s_G_b_depths += d * ((new_score + old_score) - f2_rho * (2.0 * S + d)) /
+                          (individual_depth * individual_depth);
+    }
+
     // Apply proposed change
     scores[node] = new_score;
     group_score_sums[partition[node]] += (new_score - old_score);
-
-    // H_s_G_b_depths, add terms
-    H_s_G_b_depths += scores[node] * scores[node] / (individual_depth * individual_depth) +
-                      score_prior_group_term(partition[node]);
 
     // H_Adir_G_A_s_nu, add terms
     for (const auto& edge : wins[node]) {

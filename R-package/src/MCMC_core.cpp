@@ -121,9 +121,7 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
       concentration_out(0.0),
       degree_correction_concentration(0.0),
       density_in(0.0),
-      density_out(0.0),
-      single_site_proposals(0),
-      accepted_single_site_proposals(0) {
+      density_out(0.0) {
     // Seed random number generator for reproducibility (negative: keep the stream)
     if (seed >= 0) rng.seed(static_cast<std::mt19937::result_type>(seed));
 
@@ -461,15 +459,7 @@ void MCMC::MCMC_sweep(double beta, int num_sweeps, bool merge_split_enabled) {
     // partition-move fraction depend on q and biases the q-marginal.
     // MERGE_SPLIT_MOVES selects which of the three to include (testing dial).
     if (!partition_fixed && merge_split_enabled) {
-        // See MERGE_SPLIT_WEIGHT in globals.h for why this is not simply 1.0.
-        double w =
-            collective_weight_override >= 0.0 ? collective_weight_override : MERGE_SPLIT_WEIGHT;
-        if (w < 0.0) {
-            const double denom =
-                static_cast<double>(MERGE_SPLIT_GIBBS_SWEEPS > 0 ? MERGE_SPLIT_GIBBS_SWEEPS : 1) *
-                static_cast<double>(n + m);
-            w = denom > 0.0 ? static_cast<double>(n) / denom : 1.0;
-        }
+        const double w = MERGE_SPLIT_WEIGHT;  // see globals.h
         if (MERGE_SPLIT_MOVES & 1) proposal_weights.emplace_back("merge_move", w);
         if (MERGE_SPLIT_MOVES & 2) proposal_weights.emplace_back("split_move", w);
         if (MERGE_SPLIT_MOVES & 4) proposal_weights.emplace_back("merge_split_move", w);
@@ -587,47 +577,6 @@ void MCMC::change_parameter(const std::string& param_name, double new_value) {
                 return calculate_H_M();
             },
             [&] { density_out = old; }, /*tempered=*/true, /*sbm_term=*/true);
-    } else if (param_name == "individual_depth" && scores_fixed) {
-        // Scores fixed: the centred kernel (scores held, no Jacobian).  The
-        // likelihood depends on the scores only, so only the untempered score prior
-        // decides.  Same kernel as propose_individual_depth_centred.
-        const double individual_depth_old = individual_depth;
-        const double H_s_G_b_depths_old = H_s_G_b_depths;
-        individual_depth = new_value;
-        H_s_G_b_depths = calculate_H_s_G_b_depths();
-        if (!(std::log(uniform_random(rng)) < -(H_s_G_b_depths - H_s_G_b_depths_old))) {
-            individual_depth = individual_depth_old;
-            H_s_G_b_depths = H_s_G_b_depths_old;
-        }
-    } else if (param_name == "individual_depth") {
-        // Every score scales with sigma_I: s -> lambda s, lambda = sigma_I' / sigma_I,
-        // a deterministic map on the n scores with Jacobian lambda^n.  (Formerly
-        // "scaled scores s / sigma_I held fixed"; the same kernel.)
-        const double individual_depth_old = individual_depth,
-                     lam = new_value / individual_depth_old;
-        const double H_s_G_b_depths_old = H_s_G_b_depths;
-        const double H_Adir_G_A_s_nu_old = H_Adir_G_A_s_nu;
-        const std::vector<double> scores_old = scores, sums_old = group_score_sums;
-
-        individual_depth = new_value;
-        for (int i = 0; i < n; i++) scores[i] *= lam;
-        for (auto& S : group_score_sums) S *= lam;
-        H_s_G_b_depths = calculate_H_s_G_b_depths();
-        H_Adir_G_A_s_nu = calculate_H_Adir_G_A_s_nu();
-
-        // Only the direction likelihood is tempered; the score prior H_s_G_b_depths
-        // enters at full weight (MCMC_core.h).  The prior on sigma_I cancels (CDF-space
-        // proposal).
-        const double log_acc = -((H_s_G_b_depths - H_s_G_b_depths_old) +
-                                 beta * (H_Adir_G_A_s_nu - H_Adir_G_A_s_nu_old)) +
-                               n * std::log(lam);
-        if (!(std::log(uniform_random(rng)) < log_acc)) {
-            individual_depth = individual_depth_old;
-            scores = scores_old;
-            group_score_sums = sums_old;
-            H_s_G_b_depths = H_s_G_b_depths_old;
-            H_Adir_G_A_s_nu = H_Adir_G_A_s_nu_old;
-        }
     } else if (param_name == "group_depth") {
         // group_depth enters only the score prior, which is not tempered.
         const double old = group_depth;
@@ -672,13 +621,4 @@ bool MCMC::metropolis_step(double& H, const std::function<double()>& apply,
     undo();
     H = H_old;
     return false;
-}
-
-void MCMC::retune_collective_weight() {
-    if (MERGE_SPLIT_WEIGHT >= 0.0) return;  // caller fixed it
-    const double M =
-        static_cast<double>(MERGE_SPLIT_GIBBS_SWEEPS > 0 ? MERGE_SPLIT_GIBBS_SWEEPS : 1);
-    const double equal_spend = static_cast<double>(num_groups) / (MERGE_SPLIT_EQUAL_SPEND_C * M);
-    const double linear_time = (n + m) > 0 ? static_cast<double>(n) / (M * (n + m)) : 1.0;
-    collective_weight_override = std::max(equal_spend, linear_time);
 }

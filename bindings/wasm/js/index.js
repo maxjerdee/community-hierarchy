@@ -116,8 +116,8 @@ export async function load(config = {}) {
             samplesDone: g.samples_done, samplesTotal: g.samples_total,
             fraction: total > 0 ? done / total : 0,
             // Set on the one extra tick runner.js sends right before the
-            // (synchronous, potentially slow-for-large-n) consensus/MDL/
-            // coincidence-matrix computation -- lets a UI show "Summarizing..."
+            // (synchronous, potentially slow-for-large-n) consensus
+            // computation -- lets a UI show "Summarizing..."
             // instead of appearing stuck at the last "Samples N / N" tick.
             ...(g.summarizing ? { summarizing: true } : {}),
             ...(g.currentPartition ? {

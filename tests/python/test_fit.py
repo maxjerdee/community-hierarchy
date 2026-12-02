@@ -222,6 +222,42 @@ def test_score_move_survives_extreme_depths():
     assert all(np.isfinite(state.scores))
 
 
+def test_score_prior_cache_stays_exact_far_in_the_depth_tails():
+    """sigma_G / sigma_I = 1e24 (shared groups, large scores): the score prior is a
+    difference of terms ~1e30 or more.  The score move must update its cache by the
+    change itself; subtracting and adding the whole terms drifted by whole units (seen
+    on Windows as "Bookkeeping mismatch for H_s_G_b_depths: cached=-4294978066,
+    actual=-5760", one rounding step of a 1e25 term)."""
+    wins = [{1: 1.0, 2: 1.0}, {2: 1.0, 3: 1.0}, {3: 1.0}, {0: 1.0}]
+    draws = [{}, {}, {}, {}]
+    n = 4
+    state = native.MCMC(
+        wins, draws, partition=[0, 0, 1, 1], partition_fixed=True,
+        scores=[3e6, 2e6, -1e6, -2e6], num_groups=2, num_groups_fixed=True,
+        individual_depth=1e-12, individual_depth_fixed=True,
+        group_depth=1e12, group_depth_fixed=True,
+        draws_parameter=0.0, draws_parameter_fixed=True, seed=3,
+    )
+    for _ in range(200):
+        for _ in range(20):
+            state.propose_score_move()
+        state.check_state_bookkeeping()  # throws on a mismatch
+
+
+def test_depths_stay_within_the_truncated_prior():
+    """The sampler keeps sigma_G <= 1e6 sigma_I (MAX_DEPTH_RATIO, globals.h): beyond it
+    the scores cannot be represented next to their group means.  A start outside the
+    region is moved into it, and no sample leaves it."""
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        r = fit(_graph(), num_chains=2, num_samples=200, num_warmup=20, seed=4,
+                initial_individual_depth=1e-3, initial_group_depth=1e5, show_progress=False)
+    s = r.to_frame()
+    assert (s.group_depth <= 1e6 * s.individual_depth * (1 + 1e-12)).all()
+
+
 def test_a_short_run_warns_that_the_partition_has_few_effective_samples():
     """fit warns when the bulk ESS of H_A_b (the partition) is below 100, and not
     when the partition is fixed (its ESS is then undefined)."""

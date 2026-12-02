@@ -5,7 +5,7 @@
 //   worker -> host  {type: "ready"}
 //   host -> worker  {type: "fit", id, job}           job: see runner.js runFit
 //   worker -> host  {type: "progress", id, progress}
-//   worker -> host  {type: "result", id, result}     (coincidence buffer transferred)
+//   worker -> host  {type: "result", id, result}
 //   worker -> host  {type: "error", id, message}
 //   host -> worker  {type: "cancel", id}             stop early; a partial result follows
 import createDsCore from "./dist/ds_core.mjs";
@@ -36,8 +36,7 @@ async function drain() {
         onProgress: (progress) => port.post({ type: "progress", id, progress }),
         isCancelled: () => cancelled.has(id),
       });
-      const transfer = [result.coincidence.buffer];
-      port.post({ type: "result", id, result }, transfer);
+      port.post({ type: "result", id, result });
     } catch (err) {
       port.post({ type: "error", id, message: String(err && err.message ? err.message : err) });
     } finally {

@@ -54,13 +54,14 @@ void MCMC::check_groups(bool throw_error) {
     std::vector<int> counts(num_groups, 0);
     std::vector<std::vector<int>> members(num_groups);
     std::vector<std::unordered_map<int, size_t>> positions(num_groups);
-    std::vector<double> score_sums(num_groups, 0.0);
+    std::vector<double> score_sums(num_groups, 0.0), abs_sums(num_groups, 0.0);
     for (int i = 0; i < n; i++) {
         const int r = partition[i];
         counts[r]++;
         members[r].push_back(i);
         positions[r][i] = members[r].size() - 1;  // for O(1) removal in flip_nodes
         score_sums[r] += scores[i];
+        abs_sums[r] += std::abs(scores[i]);
     }
 
     sync(node_counts, counts, throw_error, "node_counts");
@@ -78,14 +79,18 @@ void MCMC::check_groups(bool throw_error) {
     }
     group_members = members;
     node_indices_in_groups = positions;
-    // Score sums accumulate += / -= round-off: tolerance relative to the sum.
+    // Score sums accumulate += / -= round-off, relative to the size of the scores
+    // summed, not of the sum: far in the depth priors' tails the scores of a group
+    // are huge and nearly cancel (sigma_G >> sigma_I), so a sum of ~1 drifts by
+    // ~1e-16 of scores ~1e12.
     if (throw_error) {
         if (group_score_sums.size() != score_sums.size())
             throw std::runtime_error("group_score_sums has the wrong length");
         for (std::size_t r = 0; r < score_sums.size(); r++)
             if (std::isnan(score_sums[r]) || std::isnan(group_score_sums[r]) ||
                 std::abs(score_sums[r] - group_score_sums[r]) >
-                    NUMERICAL_CHECK_EPSILON * std::max(1.0, std::abs(score_sums[r])))
+                    NUMERICAL_CHECK_EPSILON * std::max(1.0, std::abs(score_sums[r])) +
+                        NUMERICAL_CHECK_REL_TOL * abs_sums[r])
                 throw std::runtime_error(
                     "group_score_sums[" + std::to_string(r) +
                     "] mismatch: cached=" + std::to_string(group_score_sums[r]) +

@@ -1,6 +1,6 @@
 # Model description
 
-`community_hierarchy` implements ([Jerdee, Bruch, Newman 2026](arxiv link TBD)) to jointly model communities, hierarchy, and their alignment within an observed network. This note summarizes the parameters of this model and the corresponding options in our implementation. See the [API reference](api.md) for direct documentation of these functions. 
+`community_hierarchy` implements the joint model of (Jerdee, Bruch, Newman 2026) (link forthcoming) to jointly infer communities, hierarchy, and their alignment within an observed network. This note summarizes the parameters of this model and the corresponding options in our implementation. See the [API reference](api.md) for direct documentation of these functions. 
 
 <!-- See [here](explainer link TBD) for an accessible explanation of how the model works.  -->
 

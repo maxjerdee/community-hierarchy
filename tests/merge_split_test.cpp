@@ -204,11 +204,8 @@ int main() {
                 st.propose_merge_split_move();
             st.check_state_bookkeeping(true);
         }
-        std::printf("1. bookkeeping: 4000 merge/split/joint moves consistent (q=%d)\n",
+        std::printf("1. bookkeeping: 4000 merge/split/joint moves consistent (q=%d)\n\n",
                     st.num_groups);
-        std::printf("   merge %d/%d  split %d/%d  joint %d/%d\n\n", st.accepted_merge_proposals,
-                    st.merge_proposals, st.accepted_split_proposals, st.split_proposals,
-                    st.accepted_merge_split_proposals, st.merge_split_proposals);
     }
 
     // 2. beta=0 prior

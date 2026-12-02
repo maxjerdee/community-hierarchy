@@ -82,9 +82,6 @@ public:
     FitResult(int num_nodes, std::vector<SampleState> samples);
 
     double mdl_value() const;
-    // Partition of the sample with the smallest description length.  Not a
-    // posterior summary; used by the wasm binding.
-    std::vector<int> mdl_partition() const;
     // Point estimate of the partition: the maximum-overlap consensus (Peixoto
     // 2021, PRX 11:021003) over ALL partitions, the number of groups free, as
     // graph-tool's partition_overlap_center.  Uses the samples thinned to
@@ -96,9 +93,6 @@ public:
     // Rank-normalised split-chain bulk ESS (Vehtari et al. 2021) of the SBM
     // description length H_A_b, pooled over chains; the thinning reference.
     double partition_ess() const;
-    // Fraction of samples in which nodes i and j share a group, row-major n x n;
-    // used by the wasm binding.
-    std::vector<double> coincidence_matrix() const;
     std::vector<double> score_means() const;
     std::vector<double> score_stds() const;
     std::vector<double> direction_probabilities(int node_a, int node_b,

@@ -333,61 +333,56 @@ def test_fast_group_score_shift_matches_full_recompute():
 # Depth moves.  With no edges the posterior is the prior, so sigma_I and sigma_G
 # must each be half-Cauchy(DEPTH_PRIOR_WIDTH = 4): their prior-CDF values must be
 # uniform.  Exercises both kernels of each depth (sigma_I: scores fixed + residual
-# rescale, or + all-scores rescale; sigma_G: plain + group-mean rescale), whose
+# rescale; sigma_G: plain + group-mean rescale), whose
 # Jacobians a mistake would bias.  The centred sigma_I move alone is NOT tested:
 # it is valid but gets stuck at small sigma_I without data, so it is only used
 # in the mixture.
 # ---------------------------------------------------------------------------
 @pytest.mark.statistical
-@pytest.mark.parametrize("scale_move", [1, 0])
-def test_depth_moves_recover_the_prior_without_data(scale_move):
+def test_depth_moves_recover_the_prior_without_data():
     N, part = 12, [0] * 4 + [1] * 4 + [2] * 4
     empty = [dict() for _ in range(N)]
     cdf = lambda a: 2.0 / math.pi * math.atan(a / 4.0)
-    native.set_individual_depth_scale_move(scale_move)
-    try:
-        uI, uG = [], []
-        for seed in range(8):
-            st = native.MCMC(
-                empty,
-                empty,
-                [],
-                part,
-                True,
-                [0.0] * N,
-                False,
-                3,
-                True,
-                False,
-                0.5,
-                True,
-                0.5,
-                True,
-                0.5,
-                True,
-                1.0,
-                False,
-                1.0,
-                False,
-                0.0,
-                True,
-                seed,
-                0.1,
-                0.1,
-            )
-            st.adapting = True  # tune the steps during burn-in, as fit() does
-            for _ in range(2000):
-                st.MCMC_sweep(1.0, 1)
-            st.adapting = False
-            a, b = [], []
-            for _ in range(20000):
-                st.MCMC_sweep(1.0, 1)
-                a.append(cdf(st.individual_depth))
-                b.append(cdf(st.group_depth))
-            uI.append(a)
-            uG.append(b)
-    finally:
-        native.set_individual_depth_scale_move(1)
+    uI, uG = [], []
+    for seed in range(8):
+        st = native.MCMC(
+            empty,
+            empty,
+            [],
+            part,
+            True,
+            [0.0] * N,
+            False,
+            3,
+            True,
+            False,
+            0.5,
+            True,
+            0.5,
+            True,
+            0.5,
+            True,
+            1.0,
+            False,
+            1.0,
+            False,
+            0.0,
+            True,
+            seed,
+            0.1,
+            0.1,
+        )
+        st.adapting = True  # tune the steps during burn-in, as fit() does
+        for _ in range(2000):
+            st.MCMC_sweep(1.0, 1)
+        st.adapting = False
+        a, b = [], []
+        for _ in range(20000):
+            st.MCMC_sweep(1.0, 1)
+            a.append(cdf(st.individual_depth))
+            b.append(cdf(st.group_depth))
+        uI.append(a)
+        uG.append(b)
     for name, u in (("sigma_I", np.array(uI)), ("sigma_G", np.array(uG))):
         means = u.mean(1)
         se = means.std(ddof=1) / math.sqrt(len(means))

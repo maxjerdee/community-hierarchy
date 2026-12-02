@@ -432,8 +432,8 @@ class TestConvergence:
 
     def test_wasm_k_at_least_two(self, wasm_result):
         """K should be ≥ 2 (guards against collapse to a single community)."""
-        mdl_k = max(wasm_result["mdlPartition"].values()) + 1
-        assert mdl_k >= 2, f"WASM collapsed to K=1 for N={N} nodes"
+        k = max(wasm_result["consensusPartition"].values()) + 1
+        assert k >= 2, f"WASM collapsed to K=1 for N={N} nodes"
 
 
 class TestConvergenceMultiSweep(TestConvergence):

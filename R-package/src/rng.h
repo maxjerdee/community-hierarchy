@@ -57,18 +57,6 @@ inline int next_int(Gen& g, int lo, int hi) {
     return lo + static_cast<int>(next_below(g, static_cast<std::uint32_t>(hi - lo + 1)));
 }
 
-// Fisher-Yates, walking downwards, like std::shuffle but with the swap order
-// pinned.  (std::shuffle's traversal and its use of the distribution are both
-// unspecified, which is what makes it non-portable.)
-template <class RandomIt, class Gen>
-void shuffle_portable(RandomIt first, RandomIt last, Gen& g) {
-    const auto n = last - first;
-    for (auto i = n - 1; i > 0; --i) {
-        const auto j = static_cast<decltype(i)>(next_below(g, static_cast<std::uint32_t>(i + 1)));
-        if (i != j) std::iter_swap(first + i, first + j);
-    }
-}
-
 // Normal(0, sigma) by Box-Muller.  std::normal_distribution is doubly
 // unportable: the algorithm differs between libraries AND it caches a second
 // variate between calls, so the draw depends on call history.  This consumes
