@@ -23,9 +23,10 @@ MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's
 \code{posterior} package's \code{ess_bulk()}, \code{ess_tail()} and \code{rhat()}).
 }
 \examples{
-games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-                    type = c("dominant", "dominant", "dominant", "neutral"))
-fit <- ch_fit(games, num_chains = 2, num_samples = 50, num_warmup = 20,
+G <- igraph::graph_from_data_frame(data.frame(
+  winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+  type = c("dominant", "dominant", "dominant", "neutral")))
+fit <- ch_fit(G, num_chains = 2, num_samples = 50, num_warmup = 20,
               seed = 1, show_progress = FALSE)
 diagnostics(fit)
 }

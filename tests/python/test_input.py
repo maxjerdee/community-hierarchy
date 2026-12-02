@@ -16,19 +16,31 @@ from helpers import (
 def test_fit_bad_config_type():
     G = _small_graph()
     with pytest.raises(TypeError, match="config must be an instance of Config"):
-        fit("not_a_config", G)  # type: ignore[arg-type]
+        fit(G, "not_a_config")  # type: ignore[arg-type]
 
 
 def test_fit_bad_graph_type():
     config = Config()
     with pytest.raises(TypeError, match="G must be a networkx"):
-        fit(config, "not_a_graph")  # type: ignore[arg-type]
+        fit("not_a_graph", config)  # type: ignore[arg-type]
+
+
+def test_fit_old_argument_order_says_the_graph_comes_first():
+    with pytest.raises(TypeError, match="the graph comes first"):
+        fit(Config(), _small_graph())  # type: ignore[arg-type]
+
+
+def test_fit_without_config_uses_the_default_model():
+    G = _small_graph()
+    a = fit(G, **_QUICK).to_frame()
+    b = fit(G, Config(), **_QUICK).to_frame()
+    assert a.equals(b)
 
 
 def test_initial_partition_wrong_length_raises():
     G = _small_graph()
     with pytest.raises(ValueError, match="initial_partition length"):
-        fit(Config(), G, initial_partition=[0, 1], timeout=5.0)
+        fit(G, initial_partition=[0, 1], timeout=5.0)
 
 
 # With weighted_SBM=False, weights are edge multiplicities.  Non-integer weights
@@ -39,14 +51,14 @@ def test_non_integer_weights_are_rejected(bad):
     u, v = next(iter(G.edges()))
     G[u][v]["weight"] = bad
     with pytest.raises(ValueError, match="positive integer"):
-        fit(Config(weighted_SBM=False), G, num_samples=2, num_warmup=1, show_progress=False)
+        fit(G, Config(weighted_SBM=False), num_samples=2, num_warmup=1, show_progress=False)
 
 
 def test_real_weights_turn_on_the_weighted_sbm_by_default():
     G = _graph()
     u, v = next(iter(G.edges()))
     G[u][v]["weight"] = 2.7
-    result = fit(Config(), G, num_samples=2, num_warmup=1, show_progress=False)
+    result = fit(G, num_samples=2, num_warmup=1, show_progress=False)
     assert np.isfinite(result.mdl)  # integer_weights=False: 2.7 accepted
 
 
@@ -54,7 +66,7 @@ def test_weighted_sbm_still_accepts_real_weights():
     G = _graph()
     for i, (u, v) in enumerate(G.edges()):
         G[u][v]["weight"] = 0.5 + 0.25 * (i % 3)
-    result = fit(Config(weighted_SBM=True), G, num_samples=2, num_warmup=1, show_progress=False)
+    result = fit(G, Config(weighted_SBM=True), num_samples=2, num_warmup=1, show_progress=False)
     assert np.isfinite(result.mdl)
 
 
@@ -64,7 +76,7 @@ def test_bad_weights_are_rejected(bad):
     u, v = next(iter(G.edges()))
     G[u][v]["weight"] = bad
     with pytest.raises((TypeError, ValueError), match="weight"):
-        fit(Config(weighted_SBM=True), G, **_QUICK)
+        fit(G, Config(weighted_SBM=True), **_QUICK)
 
 
 # Self-loops in binary-count modes (weighted_SBM / separate group graph) would add
@@ -77,23 +89,23 @@ def test_self_loops_rejected_in_binary_count_modes():
     u = next(iter(G.nodes()))
     G.add_edge(u, u)  # untyped, like the rest of _graph()
     with pytest.raises(ValueError, match="self-loop"):
-        fit(Config(weighted_SBM=True), G, num_samples=2, num_warmup=1, show_progress=False)
+        fit(G, Config(weighted_SBM=True), num_samples=2, num_warmup=1, show_progress=False)
 
 
 def test_self_loops_rejected_in_multiplicity_mode():
     G = _graph()
     G.add_edge(0, 0)
     with pytest.raises(ValueError, match="self-loop"):
-        fit(Config(), G, **_QUICK)
+        fit(G, **_QUICK)
 
 
 def test_numpy_partition_labels_and_seed_are_accepted():
     G = _graph()
     part = np.zeros(G.number_of_nodes(), dtype=np.int64)
     part[::2] = 1
-    r = fit(Config(), G, initial_partition=part, **{**_QUICK, "seed": np.int64(3)})
+    r = fit(G, initial_partition=part, **{**_QUICK, "seed": np.int64(3)})
     # and a result's partition can be fed back in
-    fit(Config(), G, initial_partition=r.consensus_partition(), **_QUICK)
+    fit(G, initial_partition=r.consensus_partition(), **_QUICK)
 
 
 @pytest.mark.parametrize(
@@ -112,7 +124,7 @@ def test_run_lengths_are_validated(kwargs, name):
     if args.get("num_samples") is None:
         args.pop("num_samples")
     with pytest.raises(ValueError, match=name):
-        fit(Config(), _graph(), **args)
+        fit(_graph(), **args)
 
 
 def test_source_high_rank_false_reads_edges_as_target_wins():
@@ -134,8 +146,8 @@ def test_source_high_rank_false_reads_edges_as_target_wins():
         R.add_edge(*((u, v) if d["type"] == "neutral" else (v, u)), **d)
 
     kw = dict(num_samples=50, num_warmup=20, seed=7, show_progress=False)
-    a = fit(Config(), G, **kw).node_properties_df()
-    b = fit(Config(), R, source_high_rank=False, **kw).node_properties_df()
+    a = fit(G, **kw).node_properties_df()
+    b = fit(R, source_high_rank=False, **kw).node_properties_df()
     np.testing.assert_allclose(a["score_mean"], b["score_mean"])
     # node 0 wins most of its matches, so it should sit near the top
     assert a.set_index("node")["score_mean"].loc[0] > a["score_mean"].median()

@@ -22,13 +22,13 @@ for each of, in order, \code{num_groups}, \code{total_depth} (sigma_T), \code{al
 \code{density_out}, \code{variation_in}, \code{variation_out} and \code{degree_correction}.
 }
 \description{
-Posterior summary of the network-level parameters, with highest-density
-intervals.
+Posterior summary of the network-level parameters
 }
 \examples{
-games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-                    type = c("dominant", "dominant", "dominant", "neutral"))
-fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+G <- igraph::graph_from_data_frame(data.frame(
+  winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+  type = c("dominant", "dominant", "dominant", "neutral")))
+fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
               seed = 1, show_progress = FALSE)
 network_properties(fit)
 }

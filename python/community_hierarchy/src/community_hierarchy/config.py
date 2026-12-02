@@ -131,7 +131,7 @@ def _check_model_for_graph(config: "Config", has_neutral: bool, num_nodes: int) 
 class Config:
     """Configuration of the community-hierarchy model.
 
-    Every field has a default: ``Config()`` alone couples the degree-corrected SBM to the Bradley-Terry model of ranks.
+    By default ``Config()`` alone couples the degree-corrected SBM to the Bradley-Terry model of ranks.
 
     Attributes
     ----------

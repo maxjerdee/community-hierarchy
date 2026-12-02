@@ -37,8 +37,8 @@ G = nx.read_gml(HERE / "data" / "football.gml")
 
 for interaction in ("coupled", "independent"):
     result = ch.fit(
-        ch.Config(interaction=interaction),
         G,
+        ch.Config(interaction=interaction),
         **SETTINGS,
     )
     result.node_properties_df().to_csv(OUT / f"scores_{interaction}.csv", index=False)

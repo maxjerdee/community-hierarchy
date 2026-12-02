@@ -4,1296 +4,1512 @@ graph [
   node [
     id 0
     label "Mozambique"
+    name "Mozambique"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 1
     label "Benin"
+    name "Benin"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 2
     label "Libya"
+    name "Libya"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 3
     label "Equatorial_Guinea"
+    name "Equatorial_Guinea"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 4
     label "Trinidad_and_Tobago"
+    name "Trinidad_and_Tobago"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 5
     label "Cura&#231;ao"
+    name "Cura&#231;ao"
     in_wc2026 1
     confederation "CONCACAF"
   ]
   node [
     id 6
     label "Panama"
+    name "Panama"
     in_wc2026 1
     confederation "CONCACAF"
   ]
   node [
     id 7
     label "Martinique"
+    name "Martinique"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 8
     label "Guatemala"
+    name "Guatemala"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 9
     label "El_Salvador"
+    name "El_Salvador"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 10
     label "Sint_Maarten"
+    name "Sint_Maarten"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 11
     label "Saint_Lucia"
+    name "Saint_Lucia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 12
     label "Saint_Kitts_and_Nevis"
+    name "Saint_Kitts_and_Nevis"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 13
     label "Guadeloupe"
+    name "Guadeloupe"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 14
     label "Anguilla"
+    name "Anguilla"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 15
     label "Saint_Martin"
+    name "Saint_Martin"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 16
     label "United_States_Virgin_Islands"
+    name "United_States_Virgin_Islands"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 17
     label "Cayman_Islands"
+    name "Cayman_Islands"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 18
     label "Colombia"
+    name "Colombia"
     in_wc2026 1
     confederation "CONMEBOL"
   ]
   node [
     id 19
     label "Venezuela"
+    name "Venezuela"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 20
     label "Paraguay"
+    name "Paraguay"
     in_wc2026 1
     confederation "CONMEBOL"
   ]
   node [
     id 21
     label "Peru"
+    name "Peru"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 22
     label "Argentina"
+    name "Argentina"
     in_wc2026 1
     confederation "CONMEBOL"
   ]
   node [
     id 23
     label "Ecuador"
+    name "Ecuador"
     in_wc2026 1
     confederation "CONMEBOL"
   ]
   node [
     id 24
     label "Ghana"
+    name "Ghana"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 25
     label "Central_African_Republic"
+    name "Central_African_Republic"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 26
     label "Angola"
+    name "Angola"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 27
     label "Madagascar"
+    name "Madagascar"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 28
     label "Algeria"
+    name "Algeria"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 29
     label "Tanzania"
+    name "Tanzania"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 30
     label "Niger"
+    name "Niger"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 31
     label "Uganda"
+    name "Uganda"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 32
     label "Tunisia"
+    name "Tunisia"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 33
     label "Botswana"
+    name "Botswana"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 34
     label "France"
+    name "France"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 35
     label "Republic_of_Ireland"
+    name "Republic_of_Ireland"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 36
     label "Netherlands"
+    name "Netherlands"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 37
     label "Greece"
+    name "Greece"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 38
     label "Czech_Republic"
+    name "Czech_Republic"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 39
     label "Albania"
+    name "Albania"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 40
     label "Poland"
+    name "Poland"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 41
     label "Faroe_Islands"
+    name "Faroe_Islands"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 42
     label "Serbia"
+    name "Serbia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 43
     label "Hungary"
+    name "Hungary"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 44
     label "Lithuania"
+    name "Lithuania"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 45
     label "Montenegro"
+    name "Montenegro"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 46
     label "Kazakhstan"
+    name "Kazakhstan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 47
     label "Finland"
+    name "Finland"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 48
     label "Denmark"
+    name "Denmark"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 49
     label "San_Marino"
+    name "San_Marino"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 50
     label "Slovenia"
+    name "Slovenia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 51
     label "Northern_Ireland"
+    name "Northern_Ireland"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 52
     label "Haiti"
+    name "Haiti"
     in_wc2026 1
     confederation "CONCACAF"
   ]
   node [
     id 53
     label "Cuba"
+    name "Cuba"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 54
     label "Grenada"
+    name "Grenada"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 55
     label "Suriname"
+    name "Suriname"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 56
     label "Jamaica"
+    name "Jamaica"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 57
     label "Honduras"
+    name "Honduras"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 58
     label "Barbados"
+    name "Barbados"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 59
     label "Montserrat"
+    name "Montserrat"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 60
     label "Dominican_Republic"
+    name "Dominican_Republic"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 61
     label "Nicaragua"
+    name "Nicaragua"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 62
     label "Bermuda"
+    name "Bermuda"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 63
     label "French_Guiana"
+    name "French_Guiana"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 64
     label "Belize"
+    name "Belize"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 65
     label "Saint_Vincent_and_the_Grenadines"
+    name "Saint_Vincent_and_the_Grenadines"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 66
     label "Uruguay"
+    name "Uruguay"
     in_wc2026 1
     confederation "CONMEBOL"
   ]
   node [
     id 67
     label "Chile"
+    name "Chile"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 68
     label "Brazil"
+    name "Brazil"
     in_wc2026 1
     confederation "CONMEBOL"
   ]
   node [
     id 69
     label "Bolivia"
+    name "Bolivia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 70
     label "Burkina_Faso"
+    name "Burkina_Faso"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 71
     label "Eswatini"
+    name "Eswatini"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 72
     label "Egypt"
+    name "Egypt"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 73
     label "Ethiopia"
+    name "Ethiopia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 74
     label "Mali"
+    name "Mali"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 75
     label "South_Sudan"
+    name "South_Sudan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 76
     label "Georgia"
+    name "Georgia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 77
     label "Spain"
+    name "Spain"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 78
     label "Cyprus"
+    name "Cyprus"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 79
     label "Scotland"
+    name "Scotland"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 80
     label "Croatia"
+    name "Croatia"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 81
     label "Latvia"
+    name "Latvia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 82
     label "Turkey"
+    name "Turkey"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 83
     label "Armenia"
+    name "Armenia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 84
     label "Bosnia_and_Herzegovina"
+    name "Bosnia_and_Herzegovina"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 85
     label "Liechtenstein"
+    name "Liechtenstein"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 86
     label "Luxembourg"
+    name "Luxembourg"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 87
     label "Iceland"
+    name "Iceland"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 88
     label "Slovakia"
+    name "Slovakia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 89
     label "Portugal"
+    name "Portugal"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 90
     label "Antigua_and_Barbuda"
+    name "Antigua_and_Barbuda"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 91
     label "Guyana"
+    name "Guyana"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 92
     label "Bahamas"
+    name "Bahamas"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 93
     label "Puerto_Rico"
+    name "Puerto_Rico"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 94
     label "British_Virgin_Islands"
+    name "British_Virgin_Islands"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 95
     label "Turks_and_Caicos_Islands"
+    name "Turks_and_Caicos_Islands"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 96
     label "Malawi"
+    name "Malawi"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 97
     label "Guinea"
+    name "Guinea"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 98
     label "Ivory_Coast"
+    name "Ivory_Coast"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 99
     label "Lesotho"
+    name "Lesotho"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 100
     label "Comoros"
+    name "Comoros"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 101
     label "Zambia"
+    name "Zambia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 102
     label "Mauritania"
+    name "Mauritania"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 103
     label "Gabon"
+    name "Gabon"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 104
     label "DR_Congo"
+    name "DR_Congo"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 105
     label "Sudan"
+    name "Sudan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 106
     label "Rwanda"
+    name "Rwanda"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 107
     label "Senegal"
+    name "Senegal"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 108
     label "Ukraine"
+    name "Ukraine"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 109
     label "England"
+    name "England"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 110
     label "North_Macedonia"
+    name "North_Macedonia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 111
     label "Italy"
+    name "Italy"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 112
     label "Azerbaijan"
+    name "Azerbaijan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 113
     label "Belgium"
+    name "Belgium"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 114
     label "Estonia"
+    name "Estonia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 115
     label "Sweden"
+    name "Sweden"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 116
     label "Andorra"
+    name "Andorra"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 117
     label "Belarus"
+    name "Belarus"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 118
     label "Kosovo"
+    name "Kosovo"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 119
     label "Switzerland"
+    name "Switzerland"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 120
     label "Romania"
+    name "Romania"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 121
     label "Israel"
+    name "Israel"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 122
     label "Nigeria"
+    name "Nigeria"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 123
     label "S&#227;o_Tom&#233;_and_Pr&#237;ncipe"
+    name "S&#227;o_Tom&#233;_and_Pr&#237;ncipe"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 124
     label "Togo"
+    name "Togo"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 125
     label "Cape_Verde"
+    name "Cape_Verde"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 126
     label "Gambia"
+    name "Gambia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 127
     label "Congo"
+    name "Congo"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 128
     label "Gibraltar"
+    name "Gibraltar"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 129
     label "Moldova"
+    name "Moldova"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 130
     label "Bulgaria"
+    name "Bulgaria"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 131
     label "Bonaire"
+    name "Bonaire"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 132
     label "Aruba"
+    name "Aruba"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 133
     label "Guinea-Bissau"
+    name "Guinea-Bissau"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 134
     label "Sierra_Leone"
+    name "Sierra_Leone"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 135
     label "Wales"
+    name "Wales"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 136
     label "Dominica"
+    name "Dominica"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 137
     label "Cameroon"
+    name "Cameroon"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 138
     label "Burundi"
+    name "Burundi"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 139
     label "Norway"
+    name "Norway"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 140
     label "Malta"
+    name "Malta"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 141
     label "Austria"
+    name "Austria"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 142
     label "Afghanistan"
+    name "Afghanistan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 143
     label "Mongolia"
+    name "Mongolia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 144
     label "Cambodia"
+    name "Cambodia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 145
     label "Pakistan"
+    name "Pakistan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 146
     label "Taiwan"
+    name "Taiwan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 147
     label "Timor-Leste"
+    name "Timor-Leste"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 148
     label "Hong_Kong"
+    name "Hong_Kong"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 149
     label "Bhutan"
+    name "Bhutan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 150
     label "Indonesia"
+    name "Indonesia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 151
     label "Brunei"
+    name "Brunei"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 152
     label "Maldives"
+    name "Maldives"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 153
     label "Bangladesh"
+    name "Bangladesh"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 154
     label "Myanmar"
+    name "Myanmar"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 155
     label "Macau"
+    name "Macau"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 156
     label "Nepal"
+    name "Nepal"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 157
     label "Laos"
+    name "Laos"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 158
     label "Singapore"
+    name "Singapore"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 159
     label "Guam"
+    name "Guam"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 160
     label "Yemen"
+    name "Yemen"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 161
     label "Sri_Lanka"
+    name "Sri_Lanka"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 162
     label "Morocco"
+    name "Morocco"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 163
     label "Liberia"
+    name "Liberia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 164
     label "Zimbabwe"
+    name "Zimbabwe"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 165
     label "Namibia"
+    name "Namibia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 166
     label "Costa_Rica"
+    name "Costa_Rica"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 167
     label "United_States"
+    name "United_States"
     in_wc2026 1
     confederation "CONCACAF"
   ]
   node [
     id 168
     label "Qatar"
+    name "Qatar"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 169
     label "Kuwait"
+    name "Kuwait"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 170
     label "India"
+    name "India"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 171
     label "Japan"
+    name "Japan"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 172
     label "Syria"
+    name "Syria"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 173
     label "North_Korea"
+    name "North_Korea"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 174
     label "Thailand"
+    name "Thailand"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 175
     label "China"
+    name "China"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 176
     label "South_Korea"
+    name "South_Korea"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 177
     label "Oman"
+    name "Oman"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 178
     label "Malaysia"
+    name "Malaysia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 179
     label "Kyrgyzstan"
+    name "Kyrgyzstan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 180
     label "Iran"
+    name "Iran"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 181
     label "Turkmenistan"
+    name "Turkmenistan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 182
     label "Uzbekistan"
+    name "Uzbekistan"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 183
     label "Iraq"
+    name "Iraq"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 184
     label "Philippines"
+    name "Philippines"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 185
     label "Vietnam"
+    name "Vietnam"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 186
     label "Tajikistan"
+    name "Tajikistan"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 187
     label "Jordan"
+    name "Jordan"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 188
     label "Saudi_Arabia"
+    name "Saudi_Arabia"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 189
     label "United_Arab_Emirates"
+    name "United_Arab_Emirates"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 190
     label "Bahrain"
+    name "Bahrain"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 191
     label "Lebanon"
+    name "Lebanon"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 192
     label "Palestine"
+    name "Palestine"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 193
     label "Australia"
+    name "Australia"
     in_wc2026 1
     confederation "AFC"
   ]
   node [
     id 194
     label "Djibouti"
+    name "Djibouti"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 195
     label "Kenya"
+    name "Kenya"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 196
     label "Somalia"
+    name "Somalia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 197
     label "Mexico"
+    name "Mexico"
     in_wc2026 1
     confederation "CONCACAF"
   ]
   node [
     id 198
     label "Mauritius"
+    name "Mauritius"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 199
     label "Seychelles"
+    name "Seychelles"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 200
     label "Chad"
+    name "Chad"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 201
     label "Canada"
+    name "Canada"
     in_wc2026 1
     confederation "CONCACAF"
   ]
   node [
     id 202
     label "South_Africa"
+    name "South_Africa"
     in_wc2026 1
     confederation "CAF"
   ]
   node [
     id 203
     label "Tonga"
+    name "Tonga"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 204
     label "Samoa"
+    name "Samoa"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 205
     label "Cook_Islands"
+    name "Cook_Islands"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 206
     label "Germany"
+    name "Germany"
     in_wc2026 1
     confederation "UEFA"
   ]
   node [
     id 207
     label "Vanuatu"
+    name "Vanuatu"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 208
     label "Solomon_Islands"
+    name "Solomon_Islands"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 209
     label "Tahiti"
+    name "Tahiti"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 210
     label "Fiji"
+    name "Fiji"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 211
     label "Papua_New_Guinea"
+    name "Papua_New_Guinea"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 212
     label "New_Zealand"
+    name "New_Zealand"
     in_wc2026 1
     confederation "OFC"
   ]
   node [
     id 213
     label "American_Samoa"
+    name "American_Samoa"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 214
     label "New_Caledonia"
+    name "New_Caledonia"
     in_wc2026 0
     confederation "other"
   ]
   node [
     id 215
     label "Eritrea"
+    name "Eritrea"
     in_wc2026 0
     confederation "other"
   ]

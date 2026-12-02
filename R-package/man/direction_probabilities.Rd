@@ -23,9 +23,10 @@ Posterior-predictive probabilities of the outcomes of an interaction between
 \code{a} and \code{b}.
 }
 \examples{
-games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-                    type = c("dominant", "dominant", "dominant", "neutral"))
-fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+G <- igraph::graph_from_data_frame(data.frame(
+  winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+  type = c("dominant", "dominant", "dominant", "neutral")))
+fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
               seed = 1, show_progress = FALSE)
 direction_probabilities(fit, "a", "b")
 direction_probabilities(fit, "a", "b", draws_allowed = FALSE)

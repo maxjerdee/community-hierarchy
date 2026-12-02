@@ -1,9 +1,7 @@
-#' Configuration of the community-hierarchy model
+#' Configuration of the community-hierarchy model, passed to [ch_fit()]
 #'
-#' Every argument has a default: `ch_config()` alone couples the
-#' degree-corrected SBM to the Bradley-Terry model of ranks.  For the optional
-#' arguments, leaving one out means "as the `hierarchy_model` and `interaction`
-#' presets say", and `NULL` means "infer it".
+#' Default configuration `ch_config()` couples the
+#' degree-corrected SBM of groups to the Bradley-Terry model of ranks. Internal model parameters can be fixed to passed values but are inferred by default.
 #'
 #' @param groups_model Community structure model.  `"traditional_SBM"`:
 #'   stochastic block model where the connection rate between each pair of groups

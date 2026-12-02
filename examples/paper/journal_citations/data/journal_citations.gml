@@ -2,482 +2,562 @@ graph [
   directed 1
   node [
     id 0
-    label "https://openalex.org/S10134376"
+    label "Sustainability"
     name "Sustainability"
+    openalex_id "https://openalex.org/S10134376"
     cited_by 1658004
   ]
   node [
     id 1
-    label "https://openalex.org/S101949793"
+    label "Sensors"
     name "Sensors"
+    openalex_id "https://openalex.org/S101949793"
     cited_by 1011367
   ]
   node [
     id 2
-    label "https://openalex.org/S10623703"
+    label "International Journal of Molecular Sciences"
     name "International Journal of Molecular Sciences"
+    openalex_id "https://openalex.org/S10623703"
     cited_by 1993222
   ]
   node [
     id 3
-    label "https://openalex.org/S106928643"
+    label "Ceramics International"
     name "Ceramics International"
+    openalex_id "https://openalex.org/S106928643"
     cited_by 490566
   ]
   node [
     id 4
-    label "https://openalex.org/S108911230"
+    label "Molecules"
     name "Molecules"
+    openalex_id "https://openalex.org/S108911230"
     cited_by 985341
   ]
   node [
     id 5
-    label "https://openalex.org/S109565702"
+    label "Applied Energy"
     name "Applied Energy"
+    openalex_id "https://openalex.org/S109565702"
     cited_by 531226
   ]
   node [
     id 6
-    label "https://openalex.org/S110447773"
+    label "Cell"
     name "Cell"
+    openalex_id "https://openalex.org/S110447773"
     cited_by 681521
   ]
   node [
     id 7
-    label "https://openalex.org/S110785341"
+    label "Nutrients"
     name "Nutrients"
+    openalex_id "https://openalex.org/S110785341"
     cited_by 774253
   ]
   node [
     id 8
-    label "https://openalex.org/S111155417"
+    label "Journal of the American Chemical Society"
     name "Journal of the American Chemical Society"
+    openalex_id "https://openalex.org/S111155417"
     cited_by 1055114
   ]
   node [
     id 9
-    label "https://openalex.org/S123288148"
+    label "Polymers"
     name "Polymers"
+    openalex_id "https://openalex.org/S123288148"
     cited_by 575660
   ]
   node [
     id 10
-    label "https://openalex.org/S125754415"
+    label "Proceedings of the National Academy of Sciences"
     name "Proceedings of the National Academy of Sciences"
+    openalex_id "https://openalex.org/S125754415"
     cited_by 1195416
   ]
   node [
     id 11
-    label "https://openalex.org/S132108250"
+    label "Frontiers in Pharmacology"
     name "Frontiers in Pharmacology"
+    openalex_id "https://openalex.org/S132108250"
     cited_by 457462
   ]
   node [
     id 12
-    label "https://openalex.org/S1336409049"
+    label "eLife"
     name "eLife"
+    openalex_id "https://openalex.org/S1336409049"
     cited_by 474309
   ]
   node [
     id 13
-    label "https://openalex.org/S134307298"
+    label "Applied Catalysis B: Environmental"
     name "Applied Catalysis B: Environmental"
+    openalex_id "https://openalex.org/S134307298"
     cited_by 529286
   ]
   node [
     id 14
-    label "https://openalex.org/S134668137"
+    label "Nucleic Acids Research"
     name "Nucleic Acids Research"
+    openalex_id "https://openalex.org/S134668137"
     cited_by 618485
   ]
   node [
     id 15
-    label "https://openalex.org/S13479253"
+    label "Environmental Science &#38; Technology"
     name "Environmental Science &#38; Technology"
+    openalex_id "https://openalex.org/S13479253"
     cited_by 561940
   ]
   node [
     id 16
-    label "https://openalex.org/S135204980"
+    label "Advanced Functional Materials"
     name "Advanced Functional Materials"
+    openalex_id "https://openalex.org/S135204980"
     cited_by 970237
   ]
   node [
     id 17
-    label "https://openalex.org/S137773608"
+    label "Nature"
     name "Nature"
+    openalex_id "https://openalex.org/S137773608"
     cited_by 1915033
   ]
   node [
     id 18
-    label "https://openalex.org/S145089992"
+    label "Journal of Hazardous Materials"
     name "Journal of Hazardous Materials"
+    openalex_id "https://openalex.org/S145089992"
     cited_by 799642
   ]
   node [
     id 19
-    label "https://openalex.org/S145476921"
+    label "ACS Nano"
     name "ACS Nano"
+    openalex_id "https://openalex.org/S145476921"
     cited_by 701531
   ]
   node [
     id 20
-    label "https://openalex.org/S149937609"
+    label "Chemical Engineering Journal"
     name "Chemical Engineering Journal"
+    openalex_id "https://openalex.org/S149937609"
     cited_by 1614313
   ]
   node [
     id 21
-    label "https://openalex.org/S15239247"
+    label "International Journal of Environmental Research and Public Health"
     name "International Journal of Environmental Research and Public Health"
+    openalex_id "https://openalex.org/S15239247"
     cited_by 1318456
   ]
   node [
     id 22
-    label "https://openalex.org/S164001016"
+    label "ACS Applied Materials &#38; Interfaces"
     name "ACS Applied Materials &#38; Interfaces"
+    openalex_id "https://openalex.org/S164001016"
     cited_by 1237693
   ]
   node [
     id 23
-    label "https://openalex.org/S164770093"
+    label "Fuel"
     name "Fuel"
+    openalex_id "https://openalex.org/S164770093"
     cited_by 528241
   ]
   node [
     id 24
-    label "https://openalex.org/S168415115"
+    label "Cancers"
     name "Cancers"
+    openalex_id "https://openalex.org/S168415115"
     cited_by 664200
   ]
   node [
     id 25
-    label "https://openalex.org/S18714766"
+    label "Materials"
     name "Materials"
+    openalex_id "https://openalex.org/S18714766"
     cited_by 681062
   ]
   node [
     id 26
-    label "https://openalex.org/S195663288"
+    label "Monthly Notices of the Royal Astronomical Society"
     name "Monthly Notices of the Royal Astronomical Society"
+    openalex_id "https://openalex.org/S195663288"
     cited_by 459162
   ]
   node [
     id 27
-    label "https://openalex.org/S196734849"
+    label "Scientific Reports"
     name "Scientific Reports"
+    openalex_id "https://openalex.org/S196734849"
     cited_by 2996223
   ]
   node [
     id 28
-    label "https://openalex.org/S1980519"
+    label "The Astrophysical Journal"
     name "The Astrophysical Journal"
+    openalex_id "https://openalex.org/S1980519"
     cited_by 386597
   ]
   node [
     id 29
-    label "https://openalex.org/S198098182"
+    label "Energies"
     name "Energies"
+    openalex_id "https://openalex.org/S198098182"
     cited_by 733180
   ]
   node [
     id 30
-    label "https://openalex.org/S201530359"
+    label "Environmental Pollution"
     name "Environmental Pollution"
+    openalex_id "https://openalex.org/S201530359"
     cited_by 483935
   ]
   node [
     id 31
-    label "https://openalex.org/S202381698"
+    label "PLoS ONE"
     name "PLoS ONE"
+    openalex_id "https://openalex.org/S202381698"
     cited_by 1741166
   ]
   node [
     id 32
-    label "https://openalex.org/S203465130"
+    label "Chemosphere"
     name "Chemosphere"
+    openalex_id "https://openalex.org/S203465130"
     cited_by 734859
   ]
   node [
     id 33
-    label "https://openalex.org/S204609040"
+    label "Journal of Colloid and Interface Science"
     name "Journal of Colloid and Interface Science"
+    openalex_id "https://openalex.org/S204609040"
     cited_by 399648
   ]
   node [
     id 34
-    label "https://openalex.org/S21442059"
+    label "Bioresource Technology"
     name "Bioresource Technology"
+    openalex_id "https://openalex.org/S21442059"
     cited_by 460502
   ]
   node [
     id 35
-    label "https://openalex.org/S24807848"
+    label "Physical Review Letters"
     name "Physical Review Letters"
+    openalex_id "https://openalex.org/S24807848"
     cited_by 598794
   ]
   node [
     id 36
-    label "https://openalex.org/S2481244646"
+    label "RSC Advances"
     name "RSC Advances"
+    openalex_id "https://openalex.org/S2481244646"
     cited_by 482030
   ]
   node [
     id 37
-    label "https://openalex.org/S2484704948"
+    label "Frontiers in Microbiology"
     name "Frontiers in Microbiology"
+    openalex_id "https://openalex.org/S2484704948"
     cited_by 633023
   ]
   node [
     id 38
-    label "https://openalex.org/S2485537415"
+    label "IEEE Access"
     name "IEEE Access"
+    openalex_id "https://openalex.org/S2485537415"
     cited_by 1865341
   ]
   node [
     id 39
-    label "https://openalex.org/S2493613807"
+    label "Frontiers in Plant Science"
     name "Frontiers in Plant Science"
+    openalex_id "https://openalex.org/S2493613807"
     cited_by 540277
   ]
   node [
     id 40
-    label "https://openalex.org/S2497301991"
+    label "Nano Energy"
     name "Nano Energy"
+    openalex_id "https://openalex.org/S2497301991"
     cited_by 431614
   ]
   node [
     id 41
-    label "https://openalex.org/S2497375143"
+    label "Energy"
     name "Energy"
+    openalex_id "https://openalex.org/S2497375143"
     cited_by 678828
   ]
   node [
     id 42
-    label "https://openalex.org/S2502627819"
+    label "Advanced Energy Materials"
     name "Advanced Energy Materials"
+    openalex_id "https://openalex.org/S2502627819"
     cited_by 466466
   ]
   node [
     id 43
-    label "https://openalex.org/S2595292759"
+    label "Frontiers in Immunology"
     name "Frontiers in Immunology"
+    openalex_id "https://openalex.org/S2595292759"
     cited_by 1010412
   ]
   node [
     id 44
-    label "https://openalex.org/S2596394214"
+    label "Frontiers in Oncology"
     name "Frontiers in Oncology"
+    openalex_id "https://openalex.org/S2596394214"
     cited_by 474703
   ]
   node [
     id 45
-    label "https://openalex.org/S2736626452"
+    label "Cells"
     name "Cells"
+    openalex_id "https://openalex.org/S2736626452"
     cited_by 535178
   ]
   node [
     id 46
-    label "https://openalex.org/S2737427234"
+    label "Science Advances"
     name "Science Advances"
+    openalex_id "https://openalex.org/S2737427234"
     cited_by 770819
   ]
   node [
     id 47
-    label "https://openalex.org/S2737737698"
+    label "Advanced Science"
     name "Advanced Science"
+    openalex_id "https://openalex.org/S2737737698"
     cited_by 422055
   ]
   node [
     id 48
-    label "https://openalex.org/S2737939966"
+    label "Foods"
     name "Foods"
+    openalex_id "https://openalex.org/S2737939966"
     cited_by 430664
   ]
   node [
     id 49
-    label "https://openalex.org/S2737969411"
+    label "Journal of Clinical Medicine"
     name "Journal of Clinical Medicine"
+    openalex_id "https://openalex.org/S2737969411"
     cited_by 553846
   ]
   node [
     id 50
-    label "https://openalex.org/S2764437742"
+    label "Journal of Materials Chemistry A"
     name "Journal of Materials Chemistry A"
+    openalex_id "https://openalex.org/S2764437742"
     cited_by 651635
   ]
   node [
     id 51
-    label "https://openalex.org/S2764646681"
+    label "Nanomaterials"
     name "Nanomaterials"
+    openalex_id "https://openalex.org/S2764646681"
     cited_by 412848
   ]
   node [
     id 52
-    label "https://openalex.org/S2764865925"
+    label "Journal of Energy Storage"
     name "Journal of Energy Storage"
+    openalex_id "https://openalex.org/S2764865925"
     cited_by 383663
   ]
   node [
     id 53
-    label "https://openalex.org/S2898407351"
+    label "Materials Today Proceedings"
     name "Materials Today Proceedings"
+    openalex_id "https://openalex.org/S2898407351"
     cited_by 410483
   ]
   node [
     id 54
-    label "https://openalex.org/S2898612692"
+    label "Heliyon"
     name "Heliyon"
+    openalex_id "https://openalex.org/S2898612692"
     cited_by 511181
   ]
   node [
     id 55
-    label "https://openalex.org/S29980478"
+    label "Construction and Building Materials"
     name "Construction and Building Materials"
+    openalex_id "https://openalex.org/S29980478"
     cited_by 800604
   ]
   node [
     id 56
-    label "https://openalex.org/S37391459"
+    label "ACS Catalysis"
     name "ACS Catalysis"
+    openalex_id "https://openalex.org/S37391459"
     cited_by 459123
   ]
   node [
     id 57
-    label "https://openalex.org/S3880285"
+    label "Science"
     name "Science"
+    openalex_id "https://openalex.org/S3880285"
     cited_by 1282696
   ]
   node [
     id 58
-    label "https://openalex.org/S41143188"
+    label "Chemical Reviews"
     name "Chemical Reviews"
+    openalex_id "https://openalex.org/S41143188"
     cited_by 444669
   ]
   node [
     id 59
-    label "https://openalex.org/S4210205812"
+    label "Applied Sciences"
     name "Applied Sciences"
+    openalex_id "https://openalex.org/S4210205812"
     cited_by 886801
   ]
   node [
     id 60
-    label "https://openalex.org/S4210237713"
+    label "Physical review. B./Physical review. B"
     name "Physical review. B./Physical review. B"
+    openalex_id "https://openalex.org/S4210237713"
     cited_by 475054
   ]
   node [
     id 61
-    label "https://openalex.org/S4210239500"
+    label "ACS Omega"
     name "ACS Omega"
+    openalex_id "https://openalex.org/S4210239500"
     cited_by 439573
   ]
   node [
     id 62
-    label "https://openalex.org/S42323631"
+    label "Applied Surface Science"
     name "Applied Surface Science"
+    openalex_id "https://openalex.org/S42323631"
     cited_by 522358
   ]
   node [
     id 63
-    label "https://openalex.org/S43295729"
+    label "Remote Sensing"
     name "Remote Sensing"
+    openalex_id "https://openalex.org/S43295729"
     cited_by 668107
   ]
   node [
     id 64
-    label "https://openalex.org/S44455300"
+    label "Journal of Environmental Management"
     name "Journal of Environmental Management"
+    openalex_id "https://openalex.org/S44455300"
     cited_by 488729
   ]
   node [
     id 65
-    label "https://openalex.org/S48860480"
+    label "International Journal of Hydrogen Energy"
     name "International Journal of Hydrogen Energy"
+    openalex_id "https://openalex.org/S48860480"
     cited_by 666123
   ]
   node [
     id 66
-    label "https://openalex.org/S52566953"
+    label "Water Research"
     name "Water Research"
+    openalex_id "https://openalex.org/S52566953"
     cited_by 400778
   ]
   node [
     id 67
-    label "https://openalex.org/S58516903"
+    label "Journal of Cleaner Production"
     name "Journal of Cleaner Production"
+    openalex_id "https://openalex.org/S58516903"
     cited_by 1423199
   ]
   node [
     id 68
-    label "https://openalex.org/S64187185"
+    label "Nature Communications"
     name "Nature Communications"
+    openalex_id "https://openalex.org/S64187185"
     cited_by 3331664
   ]
   node [
     id 69
-    label "https://openalex.org/S67393510"
+    label "Angewandte Chemie International Edition"
     name "Angewandte Chemie International Edition"
+    openalex_id "https://openalex.org/S67393510"
     cited_by 1310223
   ]
   node [
     id 70
-    label "https://openalex.org/S67716761"
+    label "Journal of Alloys and Compounds"
     name "Journal of Alloys and Compounds"
+    openalex_id "https://openalex.org/S67716761"
     cited_by 675675
   ]
   node [
     id 71
-    label "https://openalex.org/S68497187"
+    label "Renewable and Sustainable Energy Reviews"
     name "Renewable and Sustainable Energy Reviews"
+    openalex_id "https://openalex.org/S68497187"
     cited_by 452596
   ]
   node [
     id 72
-    label "https://openalex.org/S69753523"
+    label "Separation and Purification Technology"
     name "Separation and Purification Technology"
+    openalex_id "https://openalex.org/S69753523"
     cited_by 382732
   ]
   node [
     id 73
-    label "https://openalex.org/S815301"
+    label "Renewable Energy"
     name "Renewable Energy"
+    openalex_id "https://openalex.org/S815301"
     cited_by 425812
   ]
   node [
     id 74
-    label "https://openalex.org/S83853393"
+    label "International Journal of Biological Macromolecules"
     name "International Journal of Biological Macromolecules"
+    openalex_id "https://openalex.org/S83853393"
     cited_by 726383
   ]
   node [
     id 75
-    label "https://openalex.org/S86852077"
+    label "The Science of The Total Environment"
     name "The Science of The Total Environment"
+    openalex_id "https://openalex.org/S86852077"
     cited_by 1853352
   ]
   node [
     id 76
-    label "https://openalex.org/S87561820"
+    label "Environmental Science and Pollution Research"
     name "Environmental Science and Pollution Research"
+    openalex_id "https://openalex.org/S87561820"
     cited_by 728457
   ]
   node [
     id 77
-    label "https://openalex.org/S94619837"
+    label "Small"
     name "Small"
+    openalex_id "https://openalex.org/S94619837"
     cited_by 484232
   ]
   node [
     id 78
-    label "https://openalex.org/S98026630"
+    label "Food Chemistry"
     name "Food Chemistry"
+    openalex_id "https://openalex.org/S98026630"
     cited_by 611741
   ]
   node [
     id 79
-    label "https://openalex.org/S99352657"
+    label "Advanced Materials"
     name "Advanced Materials"
+    openalex_id "https://openalex.org/S99352657"
     cited_by 1193169
   ]
   edge [

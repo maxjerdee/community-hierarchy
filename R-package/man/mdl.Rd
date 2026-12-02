@@ -2,7 +2,7 @@
 % Please edit documentation in R/result.R
 \name{mdl}
 \alias{mdl}
-\title{Smallest description length}
+\title{Minimum description length}
 \usage{
 mdl(fit)
 }
@@ -13,5 +13,5 @@ mdl(fit)
 A number.
 }
 \description{
-Smallest description length among the recorded samples, in nats.
+Minimum description length
 }

@@ -42,10 +42,16 @@ pip install .
 in the base directory (requires a C++ compiler).
 
 ### R
+From R-universe (built distribution)
+```r
+install.packages("communityhierarchy",
+                 repos = c("https://maxjerdee.r-universe.dev", "https://cloud.r-project.org"))
+```
+or from source (requires a C++ compiler)
 ```r
 remotes::install_github("maxjerdee/community-hierarchy", subdir = "R-package")
 ```
-Usage of the R package is detailed in [`R-package/`](R-package/README.md).
+Usage of the R package is detailed in [`R-package/`](https://github.com/maxjerdee/community-hierarchy/tree/main/R-package).
 
 ### Web
 This code is ported to webassembly and can be run in browser as part of the [edgewise network explorer](https://maxjerdee.github.io/edgewise/?network=english-football.gml).
@@ -71,12 +77,12 @@ G = nx.read_gml("examples/paper/international_football/data/football.gml")
 ### Fit
 
 ```python
-result = ch.fit(ch.Config(), G, seed=1) # seed set for reproducibility, random MCMC
+result = ch.fit(G, seed=1) # seed set for reproducibility, random MCMC
 print(result)
 # Result, 4000 samples: num_groups 12.0 [11, 13], total_depth 4.33 [3.25, 5.46], alignment 0.63 [0.46, 0.82]
 ```
 
-`ch.Config()` is the default model configuration, in this case 4 chains of 1000 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws
+This runs the default model configuration, 4 chains of 1000 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws.
 
 Returns a `ch.Result()` object which prints the number of inferred groups, the `alignment` (the fraction of the variance in scores explained by the groups), the depth
 `total_depth` that counts hierarchical tiers, and 90% uncertainities on these.
@@ -115,8 +121,10 @@ ch.write_gml_with_inferences(G, "football_inferred.gml", result) # Save the grap
 ```
 
 ### Model options
-Customize model with `ch.Config()` before running `ch.fit()`
+Customize the model with a `ch.Config()`, passed to `ch.fit()` after the graph
 ```python
+result = ch.fit(G, ch.Config(interaction="independent"))
+
 ch.Config(interaction="independent")         # separately infer groups and ranks
 ch.Config(groups_model="planted_partition")  # one density within groups, one between
 ch.Config(degree_correction=False)           # remove degree-correction
@@ -127,9 +135,9 @@ ch.Config(weighted_SBM=False)                # weights as interaction counts, no
 
 Change sampling options in `ch.fit()`
 ```python
-ch.fit(ch.Config(), num_samples=5000) # Samples per chain (default 1000)
-ch.fit(ch.Config(), timeout=10.0) # Maximum runtime (default unlimited)
-ch.fit(ch.Config(), num_chains=1) # One MCMC chain instead of the default 4 in parallel
+ch.fit(G, num_samples=5000) # Samples per chain (default 1000)
+ch.fit(G, timeout=10.0) # Maximum runtime (default unlimited)
+ch.fit(G, num_chains=1) # One MCMC chain instead of the default 4 in parallel
 ```
 
 Further options and API details may be found in the [documentation][rtd-link].

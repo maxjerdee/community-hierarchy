@@ -204,8 +204,8 @@ class TestParameterDraws:
 
         G = _build_nx_graph()
         result = ch.fit(
-            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             num_chains=1,  # wasm runs a single chain
             num_samples=0,
             seed=SEED,
@@ -281,8 +281,8 @@ class TestInitialDLParity:
 
         G = _build_nx_graph()
         result = ch.fit(
-            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             num_chains=1,  # wasm runs a single chain
             num_samples=0,
             seed=SEED,
@@ -358,8 +358,8 @@ class TestConvergence:
 
         G = _build_nx_graph()
         return ch.fit(
-            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             num_chains=1,  # wasm runs a single chain
             num_samples=10,
             seed=SEED,
@@ -448,8 +448,8 @@ class TestConvergenceMultiSweep(TestConvergence):
 
         G = _build_nx_graph()
         return ch.fit(
-            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             G,
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False),
             num_chains=1,  # wasm runs a single chain
             num_samples=10,
             seed=SEED,
@@ -500,8 +500,8 @@ class TestIndependentCoupling:
 
         G = _build_nx_graph()
         return ch.fit(
-            ch.Config(groups_model="general_ASBM", weighted_SBM=False, interaction="independent"),
             G,
+            ch.Config(groups_model="general_ASBM", weighted_SBM=False, interaction="independent"),
             num_chains=1,  # wasm runs a single chain
             num_samples=10,
             seed=SEED,
@@ -615,8 +615,8 @@ def test_wasm_preset_mdl_matches_python(model):
     import community_hierarchy as ch
 
     py = ch.fit(
-        ch.Config(groups_model=model, weighted_SBM=False),
         _build_nx_graph(),
+        ch.Config(groups_model=model, weighted_SBM=False),
         num_chains=1,  # wasm runs a single chain
         num_samples=10,
         seed=SEED,

@@ -26,9 +26,9 @@ Sizes are line counts, to plan sittings.
 ## Part 1: the API, as a user meets it (about 2,400 lines)
 
 ### 1a. Documentation and a first run
-- [ ] `README.md` (143): install, first example, what the model is
-- [ ] `docs/index.md`, `docs/api.md` (52): the documented surface
-- [ ] Run `examples/international_football/example.py` and `examples/journal_citations/example.py` (about 30 s each) and look at their figures
+- [X] `README.md` (143): install, first example, what the model is
+- [X] `docs/index.md`, `docs/api.md` (52): the documented surface
+- [X] Run `examples/international_football/example.py` and `examples/journal_citations/example.py` (about 30 s each) and look at their figures
 - [ ] `help(ch.fit)`, `help(ch.Config)`, `help(ch.Result)`: the docstrings read on their own
 
 ### 1b. Python API

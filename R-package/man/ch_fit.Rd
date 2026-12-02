@@ -2,12 +2,11 @@
 % Please edit documentation in R/fit.R
 \name{ch_fit}
 \alias{ch_fit}
-\title{Sample the posterior of the community-hierarchy model}
+\title{Sample the posterior of the configured community-hierarchy model fit to a directed network.}
 \usage{
 ch_fit(
   G,
   config = ch_config(),
-  vertices = NULL,
   group_graph = NULL,
   source_high_rank = TRUE,
   num_chains = 4,
@@ -28,24 +27,17 @@ ch_fit(
 }
 \arguments{
 \item{G}{Interactions between nodes: a directed \link[igraph:aaa-igraph-package]{igraph}
-graph, or a data frame of edges whose first two columns are the endpoints
-(as for \code{\link[igraph:graph_from_data_frame]{igraph::graph_from_data_frame()}}).  An edge with
+graph (from a data frame of edges, make one with
+\code{\link[igraph:graph_from_data_frame]{igraph::graph_from_data_frame()}}).  An edge with
 \code{type = "neutral"} counts as a draw in the Davidson model (e.g. a tie in
 sports, a reciprocated nomination in a social network); if edges have a
 \code{type}, every edge must be \code{"dominant"} or \code{"neutral"}.  Edges can carry
-\code{weight} attributes, which can be modeled by a weighted SBM depending on the
-configuration (without it, a weight is a number of interactions and must be
-a whole number); parallel edges are summed.  Self-loops are not allowed.
-The order of the vertices is the node order of every per-node result.}
+\code{weight} attributes, which are modeled by a weighted SBM by default unless \code{weighted_SBM = FALSE} in \code{\link[=ch_config]{ch_config()}}.}
 
 \item{config}{Model specification, from \code{\link[=ch_config]{ch_config()}}.  Default \code{ch_config()}.}
 
-\item{vertices}{With a data frame \code{G}: an optional data frame of vertices
-whose first column is the vertex name.  It carries node attributes (such as
-\code{group_attribute}) and adds isolated nodes.  Default \code{NULL}.}
-
 \item{group_graph}{If given, the model is fit in two-layer mode: this graph
-(an undirected igraph graph or an edge data frame on the same vertex names)
+(an undirected igraph graph on the same vertex names)
 determines the groups while \code{G} determines the ranks (still coupled by the
 model).  Default \code{NULL}.}
 
@@ -109,15 +101,15 @@ An object of class \code{ch_fit}: the recorded samples, read with
 \code{\link[=direction_probabilities]{direction_probabilities()}}, \code{\link[=mdl]{mdl()}} and the plots.
 }
 \description{
-Sample the posterior of the configured community-hierarchy model for a
-directed graph.
+Sample the posterior of the configured community-hierarchy model fit to a directed network.
 }
 \examples{
 # Four players: a beats b and c, b beats c, c and d draw twice.
-games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-                    type = c("dominant", "dominant", "dominant", "neutral"),
-                    weight = c(1, 1, 1, 2))
-fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+G <- igraph::graph_from_data_frame(data.frame(
+  winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+  type = c("dominant", "dominant", "dominant", "neutral"),
+  weight = c(1, 1, 1, 2)))
+fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
               seed = 1, show_progress = FALSE)
 print(fit)
 }

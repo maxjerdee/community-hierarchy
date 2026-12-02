@@ -21,9 +21,6 @@ groups_r <- function(g) as.integer(g) + 1L
 
 #' Posterior summary of the network-level parameters
 #'
-#' Posterior summary of the network-level parameters, with highest-density
-#' intervals.
-#'
 #' @param fit A fit from [ch_fit()].
 #' @param prob Probability mass of the highest-density intervals, in (0, 1):
 #'   each is the smallest interval holding that fraction of the samples.
@@ -35,9 +32,10 @@ groups_r <- function(g) as.integer(g) + 1L
 #'   (sigma_I), `group_depth` (sigma_G), `draws_parameter`, `density_in`,
 #'   `density_out`, `variation_in`, `variation_out` and `degree_correction`.
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' network_properties(fit)
 #' @export
@@ -57,9 +55,10 @@ network_properties <- function(fit, prob = 0.90) {
 #'   [consensus_partition()]) and `group_score_mean` (mean of `score_mean` over
 #'   the node's group).
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' head(node_properties(fit))  # the highest scores
 #' @export
@@ -91,9 +90,10 @@ node_properties <- function(fit, sort = TRUE) {
 #' @return An integer vector of group labels, named by node, numbered from 1 in
 #'   order of ascending mean posterior score.
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' consensus_partition(fit)
 #' @export
@@ -106,9 +106,8 @@ consensus_partition <- function(fit, min_samples = 1000) {
   stats::setNames(groups_r(p), as.character(fit$nodes))
 }
 
-#' Smallest description length
+#' Minimum description length
 #'
-#' Smallest description length among the recorded samples, in nats.
 #'
 #' @inheritParams network_properties
 #' @return A number.
@@ -130,9 +129,10 @@ mdl <- function(fit) {
 #' @return A vector of probabilities named by outcome: the winner, `a` or `b`,
 #'   or `"draw"`.  For example `c(Spain = 0.62, draw = 0.24, Morocco = 0.14)`.
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' direction_probabilities(fit, "a", "b")
 #' direction_probabilities(fit, "a", "b", draws_allowed = FALSE)
@@ -171,9 +171,10 @@ direction_probabilities <- function(fit, a, b, draws_allowed = TRUE) {
 #'   `log_likelihood_se`) and the numbers of interactions considered
 #'   (`accuracy_num`, `log_likelihood_num`).
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' suppressWarnings(direction_loo(fit))  # few samples: some Pareto k > 0.7
 #' @export
@@ -247,9 +248,10 @@ direction_loo_edges <- function(fit) {
 #'   Default `"parameters"`.
 #' @return A data frame or a matrix.
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' head(samples(fit))
 #' @export
@@ -277,9 +279,10 @@ samples <- function(fit, what = c("parameters", "scores", "groups")) {
 #'   [network_properties()].  R-hat is `NaN` if only one chain is used or if the
 #'   parameter is fixed.
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 2, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 2, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' diagnostics(fit)
 #' @export

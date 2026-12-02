@@ -242,11 +242,15 @@ void MCMC::check_entropies(bool throw_error) {
     // H_s is a difference of sums of s_hat^2-sized terms; far in the depth priors'
     // tails (e.g. sigma_G ~ 1e5 on an edgeless graph, s_hat^2 ~ 1e10) rounding
     // alone exceeds an absolute 1e-6, so scale the tolerance with those terms.
+    // One sweep of incremental updates was measured to drift by up to 1.4e-12
+    // s_hat^2 (150 nodes, sigma_I ~ 0.02 << sigma_G, the terms ~ 1e6 cancelling
+    // to H_s ~ -400); 1e-10 leaves a margin, and a real bookkeeping error is of the
+    // order of a whole term.
     double s_hat_sq = 0.0;
     for (int i = 0; i < n; i++)
         s_hat_sq += scores[i] * scores[i] / (individual_depth * individual_depth);
     H_s_G_b_depths = value_check(H_s_G_b_depths_actual, H_s_G_b_depths,
-                                 std::max(NUMERICAL_CHECK_EPSILON, 1e-12 * s_hat_sq), throw_error,
+                                 std::max(NUMERICAL_CHECK_EPSILON, 1e-10 * s_hat_sq), throw_error,
                                  "H_s_G_b_depths");
 }
 

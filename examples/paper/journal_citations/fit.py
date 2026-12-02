@@ -36,12 +36,10 @@ FIGURES = HERE / "figures"
 FIGURES.mkdir(parents=True, exist_ok=True)
 
 G = nx.read_gml(HERE / "data" / "journal_citations.gml")
-# Journals by name rather than OpenAlex id (the node order is kept).
-G = nx.relabel_nodes(G, nx.get_node_attributes(G, "name"))
 
 result = ch.fit(
-    ch.Config(weighted_SBM=True),
     G,
+    ch.Config(weighted_SBM=True),
     source_high_rank=False,  # an edge u -> v is a citation of v by u: v wins
     **SETTINGS,
 )

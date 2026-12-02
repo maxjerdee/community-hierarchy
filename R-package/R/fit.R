@@ -1,24 +1,15 @@
-#' Sample the posterior of the community-hierarchy model
-#'
-#' Sample the posterior of the configured community-hierarchy model for a
-#' directed graph.
+#' Sample the posterior of the configured community-hierarchy model fit to a directed network.
 #'
 #' @param G Interactions between nodes: a directed [igraph][igraph::igraph]
-#'   graph, or a data frame of edges whose first two columns are the endpoints
-#'   (as for [igraph::graph_from_data_frame()]).  An edge with
+#'   graph (from a data frame of edges, make one with
+#'   [igraph::graph_from_data_frame()]).  An edge with
 #'   `type = "neutral"` counts as a draw in the Davidson model (e.g. a tie in
 #'   sports, a reciprocated nomination in a social network); if edges have a
 #'   `type`, every edge must be `"dominant"` or `"neutral"`.  Edges can carry
-#'   `weight` attributes, which can be modeled by a weighted SBM depending on the
-#'   configuration (without it, a weight is a number of interactions and must be
-#'   a whole number); parallel edges are summed.  Self-loops are not allowed.
-#'   The order of the vertices is the node order of every per-node result.
+#'   `weight` attributes, which are modeled by a weighted SBM by default unless `weighted_SBM = FALSE` in [ch_config()].
 #' @param config Model specification, from [ch_config()].  Default `ch_config()`.
-#' @param vertices With a data frame `G`: an optional data frame of vertices
-#'   whose first column is the vertex name.  It carries node attributes (such as
-#'   `group_attribute`) and adds isolated nodes.  Default `NULL`.
 #' @param group_graph If given, the model is fit in two-layer mode: this graph
-#'   (an undirected igraph graph or an edge data frame on the same vertex names)
+#'   (an undirected igraph graph on the same vertex names)
 #'   determines the groups while `G` determines the ranks (still coupled by the
 #'   model).  Default `NULL`.
 #' @param source_high_rank `TRUE`: a directed edge u -> v is a win for u over v.
@@ -66,14 +57,15 @@
 #'   [direction_probabilities()], [mdl()] and the plots.
 #' @examples
 #' # Four players: a beats b and c, b beats c, c and d draw twice.
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"),
-#'                     weight = c(1, 1, 1, 2))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral"),
+#'   weight = c(1, 1, 1, 2)))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' print(fit)
 #' @export
-ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
+ch_fit <- function(G, config = ch_config(), group_graph = NULL,
                    source_high_rank = TRUE, num_chains = 4, num_samples = 1000,
                    num_warmup = 500, sweeps_per_sample = 10,
                    num_tempering_chains = 1,
@@ -82,7 +74,7 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
                    initial_group_depth = NULL, num_groups_fixed = FALSE, seed = NULL,
                    timeout = NULL, show_progress = interactive()) {
   if (!inherits(config, "ch_config")) stop("config must come from ch_config().", call. = FALSE)
-  g <- as_directed_graph(G, vertices)
+  g <- as_directed_graph(G)
   n <- igraph::vcount(g)
   nodes <- node_labels(g)
 
@@ -119,6 +111,7 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
 
   # Left out, weighted_SBM models the weights as strengths exactly when the network
   # that drives the communities has weights other than 1.
+  if (!is.null(group_graph)) check_igraph(group_graph, "group_graph")
   weighted_SBM <- if (given(config, "weighted_SBM")) config$weighted_SBM else
     has_weights(if (is.null(group_graph)) g else group_graph)
   edges <- interactions(g, weighted_SBM)
@@ -211,22 +204,22 @@ ch_fit <- function(G, config = ch_config(), vertices = NULL, group_graph = NULL,
 
 # --- input ----------------------------------------------------------------------
 
-as_directed_graph <- function(G, vertices = NULL) {
-  if (inherits(G, "igraph")) {
-    if (!is.null(vertices)) stop("vertices is only used with a data frame G.", call. = FALSE)
-    if (!igraph::is_directed(G)) {
-      stop("G must be a directed graph. Mark draws with type = \"neutral\".", call. = FALSE)
-    }
-    g <- G
-  } else if (is.data.frame(G)) {
-    if (ncol(G) < 2) stop("A data frame G needs two columns of endpoints.", call. = FALSE)
-    g <- igraph::graph_from_data_frame(G, directed = TRUE, vertices = vertices)
-  } else {
-    stop("G must be an igraph graph or a data frame of edges.", call. = FALSE)
+# An igraph graph, or an error saying how to make one from an edge data frame.
+check_igraph <- function(x, name) {
+  if (!inherits(x, "igraph")) {
+    stop(name, " must be an igraph graph; make one from a data frame of edges with ",
+         "igraph::graph_from_data_frame().", call. = FALSE)
   }
-  if (igraph::vcount(g) < 2) stop("G must have at least two nodes.", call. = FALSE)
-  if (igraph::ecount(g) == 0) stop("G has no edges.", call. = FALSE)
-  g
+}
+
+as_directed_graph <- function(G) {
+  check_igraph(G, "G")
+  if (!igraph::is_directed(G)) {
+    stop("G must be a directed graph. Mark draws with type = \"neutral\".", call. = FALSE)
+  }
+  if (igraph::vcount(G) < 2) stop("G must have at least two nodes.", call. = FALSE)
+  if (igraph::ecount(G) == 0) stop("G has no edges.", call. = FALSE)
+  G
 }
 
 node_labels <- function(g) {
@@ -245,9 +238,9 @@ check_weights <- function(w, integer, what) {
   }
 }
 
-# Whether a graph (igraph or data frame of edges) has a weight other than 1.
-has_weights <- function(x) {
-  w <- if (inherits(x, "igraph")) igraph::E(x)$weight else if (is.data.frame(x)) x$weight
+# Whether a graph has a weight other than 1.
+has_weights <- function(g) {
+  w <- igraph::E(g)$weight
   !is.null(w) && any(w != 1)
 }
 
@@ -277,12 +270,6 @@ interactions <- function(g, weighted) {
 }
 
 group_layer <- function(group_graph, nodes) {
-  if (is.data.frame(group_graph)) {
-    group_graph <- igraph::graph_from_data_frame(group_graph, directed = FALSE)
-  }
-  if (!inherits(group_graph, "igraph")) {
-    stop("group_graph must be an igraph graph or a data frame of edges.", call. = FALSE)
-  }
   if (igraph::is_directed(group_graph)) stop("group_graph must be undirected.", call. = FALSE)
   gn <- node_labels(group_graph)
   if (length(gn) != length(nodes) || !setequal(as.character(gn), as.character(nodes))) {

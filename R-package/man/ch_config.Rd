@@ -2,7 +2,7 @@
 % Please edit documentation in R/config.R
 \name{ch_config}
 \alias{ch_config}
-\title{Configuration of the community-hierarchy model}
+\title{Configuration of the community-hierarchy model, passed to \code{\link[=ch_fit]{ch_fit()}}}
 \usage{
 ch_config(
   groups_model = "traditional_SBM",
@@ -76,10 +76,8 @@ weight not equal to 1.}
 An object of class \code{ch_config}.
 }
 \description{
-Every argument has a default: \code{ch_config()} alone couples the
-degree-corrected SBM to the Bradley-Terry model of ranks.  For the optional
-arguments, leaving one out means "as the \code{hierarchy_model} and \code{interaction}
-presets say", and \code{NULL} means "infer it".
+Default configuration \code{ch_config()} couples the
+degree-corrected SBM of groups to the Bradley-Terry model of ranks. Internal model parameters can be fixed to passed values but are inferred by default.
 }
 \examples{
 ch_config()

@@ -94,8 +94,10 @@ def plot_node_properties(
         shown = {"top": grp.tail(1), "all": grp, "none": grp.iloc[:0]}[node_labels]
         for x, row in zip(xs[n_g - len(shown):], shown.itertuples(index=False)):
             ax.annotate(str(row.node), xy=(x, row.score_mean + row.score_std),
-                        xytext=(0, 2), textcoords="offset points", ha="center",
-                        va="bottom", rotation=90, fontsize=6, color="#222222",
+                        xytext=(0, 2), textcoords="offset points", rotation=90,
+                        # the letters (not the descenders) centred on the error bar
+                        rotation_mode="anchor", ha="left", va="center_baseline",
+                        fontsize=6, color="#222222",
                         annotation_clip=False, zorder=5)
         centres.append(float(xs.mean()))
         pos += n_g - 1 + gap

@@ -154,3 +154,12 @@ def test_api_docstrings_file_matches_the_sources():
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stdout
 
+
+def test_r_docstrings_file_matches_the_sources():
+    """docs/r_docstrings.md, where the R documentation is edited, must match the
+    roxygen blocks in R-package/R: after editing it, run
+    `python tools/r_docstrings.py push`; after editing a block directly, `pull`."""
+    root = Path(__file__).resolve().parents[2]
+    r = subprocess.run([sys.executable, str(root / "tools" / "r_docstrings.py"), "check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout

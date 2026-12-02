@@ -70,8 +70,8 @@ def test_degree_correction_is_a_binary_switch(flag, expected):
     """The flag alone sets degree correction, for every model preset."""
     for model in ("traditional_SBM", "general_ASBM"):
         result = fit(
-            Config(groups_model=model, degree_correction=flag),
             _graph(),
+            Config(groups_model=model, degree_correction=flag),
             num_samples=3,
             num_warmup=1,
             show_progress=False,
@@ -118,7 +118,7 @@ def test_config_repr_omits_unset_fields():
 
 def test_negative_draws_parameter_is_rejected():
     with pytest.raises(ValueError, match="draws_parameter"):
-        fit(Config(draws_parameter=-1.0), _typed_graph(), **_QUICK)
+        fit(_typed_graph(), Config(draws_parameter=-1.0), **_QUICK)
 
 
 # An omitted hierarchy_model was resolved from the edge types only inside
@@ -129,8 +129,8 @@ def test_negative_draws_parameter_is_rejected():
 # Bradley-Terry (chickens: ~1.6x) in independent mode.
 def _draws(G: nx.DiGraph, **cfg) -> float:
     r = fit(
-        Config(interaction="independent", **cfg),
         G,
+        Config(interaction="independent", **cfg),
         num_samples=50,
         sweeps_per_sample=2,
         num_warmup=20,
@@ -161,14 +161,14 @@ def test_explicit_hierarchy_model_is_respected():
 def test_draws_parameter_with_auto_bradley_terry_is_rejected():
     # No neutral edges: an omitted hierarchy_model resolves to bradley_terry.
     with pytest.raises(ValueError, match="no neutral edges"):
-        fit(Config(draws_parameter=0.5), _graph(), **_QUICK)
+        fit(_graph(), Config(draws_parameter=0.5), **_QUICK)
 
 
 def test_bradley_terry_on_neutral_edges_is_rejected():
     # Plain Bradley-Terry gives a draw probability 0, so a graph with draws has
     # likelihood 0 under it: an error, not a fit that quietly drops them.
     with pytest.raises(ValueError, match="neutral edges"):
-        fit(Config(hierarchy_model="bradley_terry"), _typed_graph(), **_QUICK)
+        fit(_typed_graph(), Config(hierarchy_model="bradley_terry"), **_QUICK)
 
 
 # Additional groups_model smoke tests
@@ -185,8 +185,8 @@ def test_groups_model_smoke(groups_model):
     """Every supported groups_model must produce a finite MDL value on the small graph."""
     G = _small_graph()
     result = fit(
-        Config(groups_model=groups_model),
         G,
+        Config(groups_model=groups_model),
         num_samples=10,
         num_warmup=20,
         seed=0,

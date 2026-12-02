@@ -10,7 +10,8 @@ test_that("a seeded fit from the default start gives the Python package's sample
   init <- read.csv(test_path("fixtures", "parity_init.csv"),
                    colClasses = c("character", "integer", "numeric"))
   py <- read.csv(test_path("fixtures", "parity_default_samples.csv"))
-  fit <- ch_fit(e, vertices = data.frame(name = init$node), num_chains = 2,
+  fit <- ch_fit(igraph::graph_from_data_frame(e, vertices = data.frame(name = init$node)),
+                num_chains = 2,
                 num_samples = 40, num_warmup = 10, seed = 13, show_progress = FALSE,
                 timeout = 600)
   r <- samples(fit)

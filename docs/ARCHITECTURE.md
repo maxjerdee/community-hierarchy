@@ -200,3 +200,10 @@ one place, edit `docs/api_docstrings.md` and run `python tools/docstrings.py pus
 which writes each marked docstring back into its source file; after editing a
 docstring in the source instead, run `python tools/docstrings.py pull`.
 `tests/python/test_build.py` fails while the two differ.
+
+The R package's documentation works the same way: `docs/r_docstrings.md` holds,
+by help topic, the R README, the DESCRIPTION's Title and Description, and the
+roxygen block of every help page.  Edit it and run `python tools/r_docstrings.py
+push`, then regenerate the help pages with `python tools/sync_r_core.py && cd
+R-package && Rscript -e 'roxygen2::roxygenise()'` (which reads the README into
+`?communityhierarchy` with `@includeRmd`, so it needs rmarkdown and pandoc).

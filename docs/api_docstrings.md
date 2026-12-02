@@ -11,7 +11,7 @@ into the Python sources (`pull` regenerates this file from them).
 <!-- docstring Config -->
 Configuration of the community-hierarchy model.
 
-Every field has a default: ``Config()`` alone couples the degree-corrected SBM to the Bradley-Terry model of ranks.
+By default ``Config()`` alone couples the degree-corrected SBM to the Bradley-Terry model of ranks. 
 
 Attributes
 ----------
@@ -52,10 +52,10 @@ Sample the posterior of the configured community-hierarchy model for a directed 
 
 Parameters
 ----------
-config : Config
-    Model specification.
 G : networkx.DiGraph or networkx.MultiDiGraph
-    Interactions between nodes.  An edge with ``type="neutral"`` counts as a draw in the Davidson model (e.g. a tie in sports, a reciprocated nomination in a social network).  Edges can carry ``weight`` attributes, which can be modeled by a weighted SBM depending on the configuration.  Self-loops are not allowed.  The order of ``G.nodes()`` is the node order of every array in the result.
+    Interactions between nodes.  An edge with ``type="neutral"`` counts as a draw in the Davidson model (e.g. a tie in sports, a reciprocated nomination in a social network).  Edges can carry ``weight`` attributes, which can be modeled by a weighted SBM depending on the configuration.  Self-loops are not allowed.  
+config : Config, optional
+    Model specification.  Default ``None``: ``Config()``, the default model.
 group_graph : networkx.Graph, optional
     If passed, the model is fit in two-layer mode: this graph determines the groups while ``G`` determines the ranks (still coupled by the model).  Should be undirected.
 source_high_rank : bool
@@ -106,7 +106,7 @@ Examples
 >>> import networkx as nx
 >>> import community_hierarchy as ch
 >>> G = nx.read_gml("football.gml")
->>> result = ch.fit(ch.Config(), G, seed=1)
+>>> result = ch.fit(G, seed=1)
 >>> print(result)
 <!-- end -->
 <sub>python/community_hierarchy/src/community_hierarchy/fitting.py</sub>

@@ -20,9 +20,10 @@ trace that is still drifting, or chains that sit at different levels, mean
 the fit has not converged.  Draws on the current device.
 }
 \examples{
-games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-                    type = c("dominant", "dominant", "dominant", "neutral"))
-fit <- ch_fit(games, num_chains = 2, num_samples = 50, num_warmup = 20,
+G <- igraph::graph_from_data_frame(data.frame(
+  winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+  type = c("dominant", "dominant", "dominant", "neutral")))
+fit <- ch_fit(G, num_chains = 2, num_samples = 50, num_warmup = 20,
               seed = 1, show_progress = FALSE)
 plot_MCMC_entropy(fit)
 }

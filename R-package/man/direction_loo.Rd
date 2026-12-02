@@ -28,9 +28,10 @@ importance sampling (PSIS-LOO; Vehtari, Gelman and Gabry 2017), as ArviZ's
 \code{loo} and the \code{loo} package.
 }
 \examples{
-games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-                    type = c("dominant", "dominant", "dominant", "neutral"))
-fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+G <- igraph::graph_from_data_frame(data.frame(
+  winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+  type = c("dominant", "dominant", "dominant", "neutral")))
+fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
               seed = 1, show_progress = FALSE)
 suppressWarnings(direction_loo(fit))  # few samples: some Pareto k > 0.7
 }

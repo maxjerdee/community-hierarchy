@@ -48,10 +48,9 @@ test_that("a fit survives saveRDS", {
   expect_identical(node_properties(readRDS(f)), node_properties(fit))
 })
 
-test_that("an igraph graph and source_high_rank = FALSE give the same fit", {
-  g <- games()
-  flipped <- igraph::graph_from_data_frame(g[, c(2, 1, 3, 4)], directed = TRUE)
-  a <- quick(g)
+test_that("reversed edges with source_high_rank = FALSE give the same nodes", {
+  flipped <- igraph::graph_from_data_frame(games_df()[, c(2, 1, 3, 4)])
+  a <- quick(games())
   b <- quick(flipped, source_high_rank = FALSE)
   # Same interactions; the vertex order differs, so compare by node.
   na <- node_properties(a)
@@ -61,7 +60,7 @@ test_that("an igraph graph and source_high_rank = FALSE give the same fit", {
 })
 
 test_that("known groups and scores are held fixed", {
-  g <- igraph::graph_from_data_frame(games(), directed = TRUE)
+  g <- games()
   igraph::V(g)$team <- c("x", "x", "y", "y", "z", "z")
   fit <- quick(g, ch_config(group_attribute = "team"))
   expect_true(all(apply(samples(fit, "groups"), 2, function(x) length(unique(x)) == 1)))
@@ -72,35 +71,37 @@ test_that("known groups and scores are held fixed", {
 
 test_that("weighted and two-layer fits run", {
   w <- games()
-  w$weight <- w$weight * 0.37
+  igraph::E(w)$weight <- igraph::E(w)$weight * 0.37
   expect_error(quick(w, ch_config(weighted_SBM = FALSE)), "whole number")
   expect_s3_class(quick(w, ch_config(weighted_SBM = TRUE)), "ch_fit")
   # left out, weighted_SBM follows the weights: on when any differs from 1.  The
   # same seed gives the same samples exactly when the setting resolved the same.
   same <- function(a, b) identical(samples(a)$H_A_b, samples(b)$H_A_b)
   expect_true(same(quick(w), quick(w, ch_config(weighted_SBM = TRUE))))
-  unweighted <- games()
-  unweighted$weight <- NULL
+  unweighted <- igraph::delete_edge_attr(games(), "weight")
   expect_true(same(quick(unweighted), quick(unweighted, ch_config(weighted_SBM = FALSE))))
   expect_false(same(quick(unweighted), quick(unweighted, ch_config(weighted_SBM = TRUE))))
-  unweighted$weight <- 1
+  igraph::E(unweighted)$weight <- 1
   expect_true(same(quick(unweighted), quick(unweighted, ch_config(weighted_SBM = FALSE))))
-  layer <- data.frame(a = c("a", "b", "c", "d", "e"), b = c("b", "c", "d", "e", "f"))
+  layer <- igraph::graph_from_data_frame(
+    data.frame(a = c("a", "b", "c", "d", "e"), b = c("b", "c", "d", "e", "f")), directed = FALSE)
   expect_false(same(quick(games(), group_graph = layer), quick(games())))
 })
 
 test_that("invalid input is rejected", {
   expect_error(quick(games(), ch_config(hierarchy_model = "bradley_terry")), "neutral edges")
-  loop <- data.frame(a = c("a", "b"), b = c("a", "c"))
+  expect_error(quick(games_df()), "igraph::graph_from_data_frame")
+  expect_error(quick(games(), group_graph = games_df()), "group_graph must be an igraph")
+  loop <- igraph::graph_from_data_frame(data.frame(a = c("a", "b"), b = c("a", "c")))
   expect_error(quick(loop), "self-loop")
   bad_type <- games()
-  bad_type$type[1] <- "won"
+  igraph::E(bad_type)$type[1] <- "won"
   expect_error(quick(bad_type), "dominant")
   undirected <- igraph::make_ring(4)
   expect_error(quick(undirected), "directed")
   expect_error(quick(games(), initial_partition = 1:3), "each of the 6 nodes")
   expect_error(quick(games(), seed = -1), "seed")
-  no_draws <- games()[games()$type == "dominant", ]
+  no_draws <- igraph::graph_from_data_frame(games_df()[games_df()$type == "dominant", ])
   expect_error(quick(no_draws, ch_config(draws_parameter = 1)), "no neutral edges")
 })
 

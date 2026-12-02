@@ -4,7 +4,7 @@ import networkx as nx
 # An edge from the winner to the loser of each match, or a draw (type="neutral").
 G = nx.read_gml("examples/paper/international_football/data/football.gml")
 
-result = ch.fit(ch.Config(), G, seed=1)
+result = ch.fit(G, seed=1)
 print(result)
 # Result, 4000 samples: num_groups 12.0 [11, 13], total_depth 4.33 [3.25, 5.46], alignment 0.63 [0.46, 0.82]
 

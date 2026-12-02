@@ -24,7 +24,6 @@ p0 = [0] * 6 + [1] * 6
 s0 = [round(0.1 * i - 0.5, 2) for i in range(12)]
 pd.DataFrame({"node": nodes, "p0": p0, "s0": s0}).to_csv(f"{out}/parity_init.csv", index=False)
 res = ch.fit(
-    ch.Config(),
     G,
     num_chains=2,
     num_samples=40,
@@ -48,7 +47,6 @@ cols = [
 res.to_frame()[cols].to_csv(f"{out}/parity_samples.csv", index=False, float_format="%.17g")
 # The default start (greedy modularity and win fractions, in the C++ core since 0.6.0).
 res = ch.fit(
-    ch.Config(),
     G,
     num_chains=2,
     num_samples=40,

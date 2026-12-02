@@ -1,4 +1,4 @@
-"""fit(): from a graph and a Config to a Result."""
+"""fit(): from a graph (and a Config) to a Result."""
 
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ logger = logging.getLogger(__name__)
 
 
 def fit(
-    config: Config,
     G: nx.DiGraph,
+    config: Optional[Config] = None,
     *,
     group_graph: Optional[nx.Graph] = None,
     source_high_rank: bool = True,
@@ -53,10 +53,10 @@ def fit(
 
     Parameters
     ----------
-    config : Config
-        Model specification.
     G : networkx.DiGraph or networkx.MultiDiGraph
-        Interactions between nodes.  An edge with ``type="neutral"`` counts as a draw in the Davidson model (e.g. a tie in sports, a reciprocated nomination in a social network).  Edges can carry ``weight`` attributes, which can be modeled by a weighted SBM depending on the configuration.  Self-loops are not allowed.  The order of ``G.nodes()`` is the node order of every array in the result.
+        Interactions between nodes.  An edge with ``type="neutral"`` counts as a draw in the Davidson model (e.g. a tie in sports, a reciprocated nomination in a social network).  Edges can carry ``weight`` attributes, which can be modeled by a weighted SBM depending on the configuration.  Self-loops are not allowed.
+    config : Config, optional
+        Model specification.  Default ``None``: ``Config()``, the default model.
     group_graph : networkx.Graph, optional
         If passed, the model is fit in two-layer mode: this graph determines the groups while ``G`` determines the ranks (still coupled by the model).  Should be undirected.
     source_high_rank : bool
@@ -107,11 +107,15 @@ def fit(
     >>> import networkx as nx
     >>> import community_hierarchy as ch
     >>> G = nx.read_gml("football.gml")
-    >>> result = ch.fit(ch.Config(), G, seed=1)
+    >>> result = ch.fit(G, seed=1)
     >>> print(result)
     """
+    if isinstance(G, Config):
+        raise TypeError("fit(G, config): the graph comes first, then the Config")
+    if config is None:
+        config = Config()
     if not isinstance(config, Config):
-        raise TypeError("config must be an instance of Config")
+        raise TypeError("config must be an instance of Config or None")
     if not isinstance(G, nx.Graph):
         raise TypeError("G must be a networkx.Graph")
 

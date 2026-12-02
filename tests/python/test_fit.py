@@ -31,13 +31,13 @@ def _dl_trace(seed: int = 7, **kwargs) -> np.ndarray:
         show_progress=False,
     )
     args.update(kwargs)
-    return np.asarray(fit(Config(), _graph(), **args).to_frame()["H_A_b"], dtype=float)
+    return np.asarray(fit(_graph(), **args).to_frame()["H_A_b"], dtype=float)
 
 
 def test_fit_returns_result():
     G = _small_graph()
     config = Config()
-    result = fit(config, G, num_samples=20, timeout=10.0)
+    result = fit(G, config, num_samples=20, timeout=10.0)
     assert isinstance(result, Result)
 
 
@@ -55,7 +55,7 @@ def test_fit_forwards_seed_and_chains_to_backend(monkeypatch):
     monkeypatch.setattr(core_mod, "_fit_backend", _recording_backend)
 
     G = _small_graph()
-    fit(Config(), G, num_chains=2, num_samples=5, num_warmup=10, seed=99, timeout=30.0)
+    fit(G, num_chains=2, num_samples=5, num_warmup=10, seed=99, timeout=30.0)
 
     assert captured["num_chains"] == 2
     assert captured["num_samples"] == 5
@@ -77,7 +77,7 @@ def test_fit_forwards_num_tempering_chains(monkeypatch):
     monkeypatch.setattr(core_mod, "_fit_backend", _recording_backend)
 
     G = _small_graph()
-    fit(Config(), G, num_samples=5, num_tempering_chains=4, seed=1, timeout=30.0)
+    fit(G, num_samples=5, num_tempering_chains=4, seed=1, timeout=30.0)
 
     assert captured.get("num_tempering_chains") == 4, (
         f"num_tempering_chains was not forwarded to _fit_backend "
@@ -101,7 +101,7 @@ def test_initial_partition_explicit_is_used(monkeypatch):
     G = _small_graph()
     n = G.number_of_nodes()
     init_p = list(range(n))  # each node in its own group
-    fit(Config(), G, initial_partition=init_p, num_samples=5, timeout=15.0)
+    fit(G, initial_partition=init_p, num_samples=5, timeout=15.0)
 
     assert captured["initial_partition"] == init_p
 
@@ -182,10 +182,10 @@ def test_every_sampling_iteration_is_recorded():
     # num_samples iterations per chain, each one a sample: no separate thinning,
     # since sweeps_per_sample sets the spacing.
     G = _small_graph()
-    r = fit(Config(), G, num_chains=2, num_samples=9, num_warmup=2, seed=1, show_progress=False)
+    r = fit(G, num_chains=2, num_samples=9, num_warmup=2, seed=1, show_progress=False)
     assert len(r.to_frame()) == 2 * 9
     with pytest.raises(TypeError):
-        fit(Config(), G, num_thin=4)
+        fit(G, num_thin=4)
 
 
 def test_fit_has_no_time_limit_by_default():
@@ -194,11 +194,11 @@ def test_fit_has_no_time_limit_by_default():
 
     assert inspect.signature(fit).parameters["timeout"].default is None
     G = nx.DiGraph([(0, 1), (1, 2), (0, 2)])
-    result = fit(Config(), G, num_samples=5, num_warmup=5, seed=1, timeout=None,
+    result = fit(G, num_samples=5, num_warmup=5, seed=1, timeout=None,
                  show_progress=False)
     assert len(result.to_frame()) == 4 * 5  # 4 chains by default
     with pytest.raises(ValueError, match="or None"):
-        fit(Config(), G, timeout=0)
+        fit(G, timeout=0)
 
 
 def test_score_move_survives_extreme_depths():

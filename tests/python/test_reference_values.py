@@ -110,8 +110,8 @@ def test_planted_partition_fit_runs():
     # Partition must use contiguous labels starting from 0
     init_p = [i % 3 for i in range(n)]
     result = fit(
-        Config(groups_model="planted_partition", interaction="coupled"),
         G,
+        Config(groups_model="planted_partition", interaction="coupled"),
         num_samples=20,
         num_warmup=50,
         initial_partition=init_p,
@@ -132,8 +132,8 @@ def test_planted_partition_q_is_not_always_one():
     rng = np.random.default_rng(42)
     init_p = [int(x) for x in rng.integers(0, 3, size=G.number_of_nodes())]
     result = fit(
-        Config(groups_model="planted_partition", interaction="coupled"),
         G,
+        Config(groups_model="planted_partition", interaction="coupled"),
         num_samples=200,
         num_warmup=500,
         initial_partition=init_p,
@@ -147,8 +147,8 @@ def test_planted_partition_q_is_not_always_one():
         rng2 = np.random.default_rng(9999)
         init_p2 = [int(x) for x in rng2.integers(0, 3, size=G.number_of_nodes())]
         result = fit(
-            Config(groups_model="planted_partition", interaction="coupled"),
             G,
+            Config(groups_model="planted_partition", interaction="coupled"),
             num_samples=500,
             num_warmup=1000,
             initial_partition=init_p2,

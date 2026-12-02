@@ -83,8 +83,8 @@ def test_weighted_SBM_unweighted_unchanged():
     config_plain = ch.Config(groups_model="general_ASBM")
     config_weighted = ch.Config(groups_model="general_ASBM", weighted_SBM=False)
 
-    r1 = ch.fit(config_plain, G, num_chains=1, num_samples=50, num_warmup=50, seed=7)
-    r2 = ch.fit(config_weighted, G, num_chains=1, num_samples=50, num_warmup=50, seed=7)
+    r1 = ch.fit(G, config_plain, num_chains=1, num_samples=50, num_warmup=50, seed=7)
+    r2 = ch.fit(G, config_weighted, num_chains=1, num_samples=50, num_warmup=50, seed=7)
 
     # Identical seeds → identical MDL
     assert r1.mdl == pytest.approx(r2.mdl, rel=1e-6)
@@ -102,7 +102,7 @@ def _core_arguments(monkeypatch, config, G, **kwargs):
         return real(**kw)
 
     monkeypatch.setattr(fitting, "_fit_backend", spy)
-    ch.fit(config, G, num_chains=1, num_samples=2, num_warmup=1, seed=1,
+    ch.fit(G, config, num_chains=1, num_samples=2, num_warmup=1, seed=1,
            show_progress=False, **kwargs)
     return seen
 

@@ -34,6 +34,7 @@ exclude_patterns = [
     ".venv",
     "ARCHITECTURE.md",   # not part of the docs: read on GitHub
     "api_docstrings.md",  # the docstrings, edited here and pushed to the sources (tools/docstrings.py)
+    "r_docstrings.md",  # the R documentation, edited here and pushed (tools/r_docstrings.py)
 ]
 
 html_theme = "furo"

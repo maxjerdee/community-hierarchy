@@ -33,9 +33,10 @@ group_colours <- function(K) {
 #'   the colours of [plot_adjacency_matrix()].
 #' @return The table of [node_properties()], invisibly.
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' plot_node_properties(fit)
 #' plot_node_properties(fit, node_labels = "all")
@@ -112,9 +113,10 @@ plot_node_properties <- function(fit, node_labels = c("top", "all", "none"), col
 #'   empty cells stay white.  Default `FALSE`.
 #' @return The ordered matrix, with rows and columns named by node, invisibly.
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 1, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 1, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' plot_adjacency_matrix(fit)
 #' @export
@@ -132,9 +134,9 @@ plot_adjacency_matrix <- function(fit, log_scale_weights = FALSE) {
   ord <- order(d$group, d$score_mean)
   rank <- match(seq_len(n), ord)
   A <- matrix(0, n, n, dimnames = list(as.character(d$node[ord]), as.character(d$node[ord])))
-  for (k in seq_len(nrow(e))) {
-    A[rank[e$a[k]], rank[e$b[k]]] <- A[rank[e$a[k]], rank[e$b[k]]] + e$weight[k]
-  }
+  cell <- (rank[e$b] - 1) * n + rank[e$a]  # column-major index of (winner, loser)
+  w <- rowsum(e$weight, cell)               # repeated pairs summed
+  A[as.numeric(rownames(w))] <- w[, 1]
   z <- A
   zlim <- c(0, if (any(A > 0)) max(A) else 1)
   if (log_scale_weights && any(A > 0)) {
@@ -154,14 +156,14 @@ plot_adjacency_matrix <- function(fit, log_scale_weights = FALSE) {
   # image() puts z[x, y] at (x, y), y upwards; row 1 of A goes at the top
   graphics::image(seq_len(n), seq_len(n), t(z)[, n:1, drop = FALSE],
                   col = grDevices::gray.colors(64, start = 1, end = 0), zlim = zlim,
-                  axes = FALSE, xlab = "", ylab = "", asp = 1)
+                  axes = FALSE, xlab = "", ylab = "", asp = 1, useRaster = TRUE)
   graphics::abline(v = ends[-K] + 0.5, h = n - ends[-K] + 0.5, col = "grey40", lwd = 0.6)
   graphics::segments(0.5, n + 0.5, n + 0.5, 0.5, lwd = 0.5)
   graphics::box(lwd = 0.6)
-  w <- 0.06 * n
-  graphics::rect(starts + 0.5, n + 0.5, ends + 0.5, n + 0.5 + w, col = col, border = NA,
+  sw <- 0.06 * n
+  graphics::rect(starts + 0.5, n + 0.5, ends + 0.5, n + 0.5 + sw, col = col, border = NA,
                  xpd = NA)
-  graphics::rect(0.5 - w, n - ends + 0.5, 0.5, n - starts + 0.5, col = col, border = NA,
+  graphics::rect(0.5 - sw, n - ends + 0.5, 0.5, n - starts + 0.5, col = col, border = NA,
                  xpd = NA)
   invisible(A)
 }
@@ -177,9 +179,10 @@ plot_adjacency_matrix <- function(fit, log_scale_weights = FALSE) {
 #' @return A data frame with `chain_id`, `sample` (index within the chain) and
 #'   `description_length`, invisibly.
 #' @examples
-#' games <- data.frame(winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
-#'                     type = c("dominant", "dominant", "dominant", "neutral"))
-#' fit <- ch_fit(games, num_chains = 2, num_samples = 50, num_warmup = 20,
+#' G <- igraph::graph_from_data_frame(data.frame(
+#'   winner = c("a", "a", "b", "c"), loser = c("b", "c", "c", "d"),
+#'   type = c("dominant", "dominant", "dominant", "neutral")))
+#' fit <- ch_fit(G, num_chains = 2, num_samples = 50, num_warmup = 20,
 #'               seed = 1, show_progress = FALSE)
 #' plot_MCMC_entropy(fit)
 #' @export

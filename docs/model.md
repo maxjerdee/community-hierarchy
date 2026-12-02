@@ -56,7 +56,7 @@ For example, the function
 
 ```python
 G = nx.read_gml("examples/paper/international_football/data/football.gml")
-result = ch.fit(ch.Config(), G, seed=1)
+result = ch.fit(G, seed=1)
 print(result.network_properties_df())
 #             parameter    mean    std  hdi_lo  hdi_hi
 # 0          num_groups  12.044  0.573  11.000  13.000

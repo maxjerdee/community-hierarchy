@@ -3,10 +3,9 @@ import networkx as nx
 
 # An edge from the citing journal to the cited one, weighted by the number of
 # citations (so the weighted SBM is used by default).
-G = nx.read_gml("examples/paper/journal_citations/data/journal_citations.gml", label="name")
+G = nx.read_gml("examples/paper/journal_citations/data/journal_citations.gml")
 
 result = ch.fit(
-    ch.Config(),
     G,
     source_high_rank=False,  # being cited is the win
     seed=1,

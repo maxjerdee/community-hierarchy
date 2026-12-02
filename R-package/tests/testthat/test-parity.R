@@ -9,7 +9,8 @@ test_that("a seeded fit gives the same samples as the Python package", {
   init <- read.csv(test_path("fixtures", "parity_init.csv"),
                    colClasses = c("character", "integer", "numeric"))
   py <- read.csv(test_path("fixtures", "parity_samples.csv"))
-  fit <- ch_fit(e, vertices = data.frame(name = init$node), num_chains = 2,
+  fit <- ch_fit(igraph::graph_from_data_frame(e, vertices = data.frame(name = init$node)),
+                num_chains = 2,
                 num_samples = 40, num_warmup = 10, seed = 11,
                 initial_partition = init$p0, initial_scores = init$s0,
                 show_progress = FALSE, timeout = 600)
@@ -33,7 +34,8 @@ test_that("direction_loo_edges() gives the Python package's leave-one-out", {
   py <- read.csv(test_path("fixtures", "parity_loo.csv"),
                  colClasses = c("character", "character", "logical", "numeric", "numeric",
                                 "numeric", "numeric"))
-  fit <- ch_fit(e, vertices = data.frame(name = init$node), num_chains = 2,
+  fit <- ch_fit(igraph::graph_from_data_frame(e, vertices = data.frame(name = init$node)),
+                num_chains = 2,
                 num_samples = 40, num_warmup = 10, seed = 13,
                 show_progress = FALSE, timeout = 600)
   r <- direction_loo_edges(fit)

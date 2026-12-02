@@ -100,7 +100,7 @@ fixed at 0 (plain Bradley-Terry) otherwise.
 
 The model, the C++ core and the defaults are the same; the wrapper is smaller:
 
-| | Python `fit(Config(), G, ...)` | wasm `m.fit(wins, draws, options)` |
+| | Python `fit(G, Config(), ...)` | wasm `m.fit(wins, draws, options)` |
 |---|---|---|
 | input | NetworkX graph; direction read via `source_high_rank` | edge lists; a win `[u, v]` always means u beats v |
 | number of groups | `Config(num_groups=k)` fixes K | `num_groups` with `num_groups_fixed: true` |

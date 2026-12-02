@@ -68,7 +68,7 @@ def test_result_network_properties_df_columns(small_result):
 
 def test_result_network_properties_df_prob():
     G = _small_graph()
-    result = fit(Config(), G, num_samples=50, timeout=10.0)
+    result = fit(G, num_samples=50, timeout=10.0)
     npdf90 = result.network_properties_df(prob=0.90)
     npdf50 = result.network_properties_df(prob=0.50)
     # Narrower interval for prob=0.50
@@ -80,7 +80,7 @@ def test_result_network_properties_df_prob():
 def test_result_network_properties_df_agrees_with_draws():
     """network_properties_df means are the means of the draws."""
     G = _small_graph()
-    result = fit(Config(), G, num_samples=20, timeout=10.0)
+    result = fit(G, num_samples=20, timeout=10.0)
     npdf = result.network_properties_df().set_index("parameter")
     for p in (
         "num_groups",
@@ -99,7 +99,7 @@ def test_result_network_properties_df_agrees_with_draws():
 
 
 def test_network_properties_df_validates_prob():
-    r = fit(Config(), _graph(), **_QUICK)
+    r = fit(_graph(), **_QUICK)
     for bad in (0.0, 1.0, 1.5, -0.1):
         with pytest.raises(ValueError, match="prob"):
             r.network_properties_df(prob=bad)
@@ -153,7 +153,6 @@ def _overlap(c, b):
 def _small_fit():
     G = nx.gnp_random_graph(40, 0.12, seed=4, directed=True)
     return fit(
-        Config(),
         G,
         num_chains=2,
         num_samples=40,
@@ -210,7 +209,6 @@ def test_unrestricted_moc_recovers_planted_partition():
 def test_consensus_thinning_floor_and_ess():
     G = nx.gnp_random_graph(40, 0.12, seed=4, directed=True)
     r = fit(
-        Config(),
         G,
         num_chains=2,
         num_samples=200,
@@ -344,14 +342,14 @@ def test_plot_MCMC_entropy_draws_one_line_per_chain():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    r = fit(Config(), _graph(), **{**_QUICK, "num_chains": 3, "num_samples": 5})
+    r = fit(_graph(), **{**_QUICK, "num_chains": 3, "num_samples": 5})
     fig, ax = ch.plot_MCMC_entropy(r)
     assert len(ax.get_lines()) == 3
     plt.close(fig)
 
 
 def test_write_gml_uses_network_properties(tmp_path):
-    r = fit(Config(), _graph(), **{**_QUICK, "num_samples": 20})
+    r = fit(_graph(), **{**_QUICK, "num_samples": 20})
     out = tmp_path / "out.gml"
 
     ch.write_gml_with_inferences(_graph(), str(out), r)  # filterwarnings=error: no deprecation
@@ -368,7 +366,6 @@ def test_diagnostics_match_arviz():
     """The C++ ESS and R-hat (src/diagnostics.h) reproduce ArviZ's, odd chain lengths included."""
     az = pytest.importorskip("arviz")
     r = fit(
-        Config(),
         _graph(),
         num_chains=3,
         num_samples=151,
@@ -402,6 +399,6 @@ def test_print_summarises_the_fit(ranked_result):
 def test_print_leaves_out_a_fixed_alignment():
     """The independent model fixes group_depth, so the alignment, at 0."""
     r = fit(
-        Config(interaction="independent"), _graph(), num_samples=20, seed=1, show_progress=False
+        _graph(), Config(interaction="independent"), num_samples=20, seed=1, show_progress=False
     )
     assert "total_depth" in repr(r) and "alignment" not in repr(r)

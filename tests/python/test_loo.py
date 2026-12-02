@@ -29,7 +29,7 @@ def _fit(G, **kw):
         dict(num_chains=2, num_samples=200, num_warmup=20, seed=5, show_progress=False, timeout=600)
         | kw
     )
-    return ch.fit(ch.Config(), G, **kw)
+    return ch.fit(G, **kw)
 
 
 def test_fixed_scores_give_the_plain_log_likelihood():
@@ -40,8 +40,8 @@ def test_fixed_scores_give_the_plain_log_likelihood():
     nx.set_node_attributes(G, s, "s")
     nu = 0.7
     res = ch.fit(
-        ch.Config(hierarchy_attribute="s", draws_parameter=nu),
         G,
+        ch.Config(hierarchy_attribute="s", draws_parameter=nu),
         num_chains=1,
         num_samples=30,
         num_warmup=2,
