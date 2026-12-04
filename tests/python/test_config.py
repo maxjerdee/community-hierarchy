@@ -84,8 +84,8 @@ def test_degree_correction_is_a_binary_switch(flag, expected):
     [
         dict(hierarchy_model="bradley_terry", draws_parameter=0.5),
         dict(hierarchy_model="bradley_terry", draws_parameter=None),
-        dict(interaction="independent", group_depth=0.7),
-        dict(interaction="independent", group_depth=None),
+        dict(interaction="independent", between_group_depth=0.7),
+        dict(interaction="independent", between_group_depth=None),
     ],
 )
 def test_values_forced_by_a_preset_are_not_overwritten_silently(kwargs):
@@ -95,7 +95,7 @@ def test_values_forced_by_a_preset_are_not_overwritten_silently(kwargs):
 
 def test_forced_values_that_agree_are_accepted():
     Config(hierarchy_model="bradley_terry", draws_parameter=0.0)
-    Config(interaction="independent", group_depth=0)
+    Config(interaction="independent", between_group_depth=0)
 
 
 @pytest.mark.parametrize(

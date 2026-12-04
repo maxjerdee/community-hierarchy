@@ -123,7 +123,7 @@ test_that("diagnostics() reports the scores, H_A_b and every parameter", {
   d <- diagnostics(fit)
   expect_equal(d$quantity, c("relative_scores_median", "H_A_b",
                              network_properties(fit)$parameter))
-  expect_equal(names(d), c("quantity", "num_samples", "ess_bulk", "ess_tail", "rhat"))
+  expect_equal(names(d), c("quantity", "num_samples", "ess_bulk", "rhat"))
   expect_true(all(d$num_samples == 80L))
 })
 

@@ -7,6 +7,7 @@
 
 model.md
 api.md
+examples/english_football.md
 examples/international_football.md
 examples/journal_citations.md
 examples/paper.md

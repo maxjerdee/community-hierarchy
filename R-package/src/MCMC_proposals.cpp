@@ -1,5 +1,6 @@
 #include "MCMC_core.h"
 #include "globals.h"
+#include "distributions.h"
 #include "helpers.h"
 
 #include <algorithm>
@@ -205,12 +206,12 @@ void MCMC::propose_single_site_move() {
  * at 0 and 1), so the prior cancels from the Hastings ratio:
  *   variation_in/out, degree_correction ~ Uniform(0,1)
  *   density_in/out                     ~ Exponential(mean 1)
- *   individual_depth, group_depth, draws_parameter ~ half-Cauchy(DEPTH_PRIOR_WIDTH)
+ *   within_group_depth, between_group_depth, draws_parameter ~ half-Cauchy(DEPTH_PRIOR_WIDTH)
  * change_parameter() recomputes the affected entropy and accepts or restores.
  *
- * sigma_I and sigma_G each have several kernels, chosen by state-independent
+ * sigma_w and sigma_b each have several kernels, chosen by state-independent
  * coins (globals.h).  With scores_fixed only the kernels that leave the scores
- * unchanged are used -- the centred sigma_I move and the plain sigma_G move --
+ * unchanged are used -- the centred sigma_w move and the plain sigma_b move --
  * each a valid MH kernel for p(sigma | s, b) on its own, so the posterior of
  * the depths given the fixed scores is still targeted exactly.
  */
@@ -228,55 +229,55 @@ void MCMC::propose_parameter_move() {
 
     // Generate proposal based on parameter type
     if (parameter == "variation_in") {
-        new_value = uniform_proposal(variation_in, variation_in_kernel.step);
+        new_value = uniform_proposal(variation_in, variation_in_kernel.step, rng);
     } else if (parameter == "variation_out") {
-        new_value = uniform_proposal(variation_out, variation_out_kernel.step);
+        new_value = uniform_proposal(variation_out, variation_out_kernel.step, rng);
     } else if (parameter == "degree_correction") {
-        new_value = uniform_proposal(degree_correction, degree_correction_kernel.step);
+        new_value = uniform_proposal(degree_correction, degree_correction_kernel.step, rng);
     } else if (parameter == "density_in") {
-        new_value = exponential_proposal(density_in, 1.0, density_in_kernel.step);
+        new_value = exponential_proposal(density_in, 1.0, density_in_kernel.step, rng);
     } else if (parameter == "density_out") {
-        new_value = exponential_proposal(density_out, 1.0, density_out_kernel.step);
-    } else if (parameter == "individual_depth") {
+        new_value = exponential_proposal(density_out, 1.0, density_out_kernel.step, rng);
+    } else if (parameter == "within_group_depth") {
         // scores_fixed: the centred move only (the others rescale the scores).
         if (scores_fixed ||
-            uniform_random(rng) < INDIVIDUAL_DEPTH_CENTRED_PROB) {  // state-independent coin
-            propose_individual_depth_centred();
+            uniform_random(rng) < WITHIN_GROUP_DEPTH_CENTRED_PROB) {  // state-independent coin
+            propose_within_group_depth_centred();
             return;
         }
-        propose_individual_depth_residual();
+        propose_within_group_depth_residual();
         return;
-    } else if (parameter == "group_depth") {
-        // State-independent coin first, so each of the two sigma_G kernels draws
+    } else if (parameter == "between_group_depth") {
+        // State-independent coin first, so each of the two sigma_b kernels draws
         // from, and adapts, its own step size: the plain move touches only the
         // score prior and can step far; the rescale move moves the group means,
         // which the data constrain.  scores_fixed: the plain move only (the
         // rescale move moves the group means, i.e. the scores).
-        if (!scores_fixed && uniform_random(rng) < GROUP_DEPTH_RESCALE_PROB) {
-            const double v = half_cauchy_proposal(group_depth, DEPTH_PRIOR_WIDTH,
-                                                  group_depth_rescale_kernel.step);
-            if (depths_in_range(individual_depth, v)) propose_group_depth_rescale(v);
-            adapt_step(group_depth_rescale_kernel, group_depth == v, ADAPT_MAX_STEP_CDF);
+        if (!scores_fixed && uniform_random(rng) < BETWEEN_GROUP_DEPTH_RESCALE_PROB) {
+            const double v = half_cauchy_proposal(between_group_depth, DEPTH_PRIOR_WIDTH,
+                                                  between_group_depth_rescale_kernel.step, rng);
+            if (depths_in_range(within_group_depth, v)) propose_between_group_depth_rescale(v);
+            adapt_step(between_group_depth_rescale_kernel, between_group_depth == v, ADAPT_MAX_STEP_CDF);
             return;
         }
-        new_value = half_cauchy_proposal(group_depth, DEPTH_PRIOR_WIDTH, group_depth_kernel.step);
-        if (!depths_in_range(individual_depth, new_value)) {  // outside the truncated prior
-            adapt_step(group_depth_kernel, false, ADAPT_MAX_STEP_CDF);
+        new_value = half_cauchy_proposal(between_group_depth, DEPTH_PRIOR_WIDTH, between_group_depth_kernel.step, rng);
+        if (!depths_in_range(within_group_depth, new_value)) {  // outside the truncated prior
+            adapt_step(between_group_depth_kernel, false, ADAPT_MAX_STEP_CDF);
             return;
         }
     } else if (parameter == "draws_parameter") {
         new_value = half_cauchy_proposal(draws_parameter, DEPTH_PRIOR_WIDTH,
-                                         draws_kernel.step);  // Must remain positive
+                                         draws_kernel.step, rng);  // Must remain positive
     } else {
         return;  // Unknown parameter
     }
 
-    // Attempt parameter change (includes acceptance logic).  (The sigma_G rescale
-    // move, taken with probability GROUP_DEPTH_RESCALE_PROB, returned above.)
+    // Attempt parameter change (includes acceptance logic).  (The sigma_b rescale
+    // move, taken with probability BETWEEN_GROUP_DEPTH_RESCALE_PROB, returned above.)
     change_parameter(parameter, new_value);
 
-    if (parameter == "group_depth")
-        adapt_step(group_depth_kernel, group_depth == new_value, ADAPT_MAX_STEP_CDF);
+    if (parameter == "between_group_depth")
+        adapt_step(between_group_depth_kernel, between_group_depth == new_value, ADAPT_MAX_STEP_CDF);
     else if (parameter == "draws_parameter")
         adapt_step(draws_kernel, draws_parameter == new_value, ADAPT_MAX_STEP_CDF);
     else if (parameter == "density_in")
@@ -292,15 +293,15 @@ void MCMC::propose_parameter_move() {
 }
 
 /**
- * propose_group_depth_rescale: sigma_G -> sigma_G' (proposed in the CDF space of
+ * propose_between_group_depth_rescale: sigma_b -> sigma_b' (proposed in the CDF space of
  * its half-Cauchy prior, so the prior cancels) with every group's mean score m_r
- * scaled by lambda = sigma_G' / sigma_G about 0; deviations from the group means
- * are unchanged.  The plain sigma_G move holds the group means fixed, so sigma_G
+ * scaled by lambda = sigma_b' / sigma_b about 0; deviations from the group means
+ * are unchanged.  The plain sigma_b move holds the group means fixed, so sigma_b
  * can only move as far as the current means allow.  The deterministic map on the
  * q means has Jacobian lambda^q.  Not used with scores_fixed.  O(n + m).
  */
-void MCMC::propose_group_depth_rescale(double new_value) {
-    const double gd_old = group_depth, lam = new_value / gd_old;
+void MCMC::propose_between_group_depth_rescale(double new_value) {
+    const double gd_old = between_group_depth, lam = new_value / gd_old;
     const double H_s_old = H_s_G_b_depths, H_A_old = H_Adir_G_A_s_nu;
     const std::vector<double> sc_old = scores, S_old = group_score_sums;
     for (int i = 0; i < n; i++) {
@@ -309,7 +310,7 @@ void MCMC::propose_group_depth_rescale(double new_value) {
     }
     std::fill(group_score_sums.begin(), group_score_sums.end(), 0.0);  // exact, no drift
     for (int i = 0; i < n; i++) group_score_sums[partition[i]] += scores[i];
-    group_depth = new_value;
+    between_group_depth = new_value;
     H_s_G_b_depths = calculate_H_s_G_b_depths();
     H_Adir_G_A_s_nu = calculate_H_Adir_G_A_s_nu();
     // Only the direction likelihood is tempered (MCMC_core.h).
@@ -318,53 +319,53 @@ void MCMC::propose_group_depth_rescale(double new_value) {
     if (!(std::log(uniform_random(rng)) < log_acc)) {
         scores = sc_old;
         group_score_sums = S_old;
-        group_depth = gd_old;
+        between_group_depth = gd_old;
         H_s_G_b_depths = H_s_old;
         H_Adir_G_A_s_nu = H_A_old;
     }
 }
 
 /**
- * propose_individual_depth_centred: sigma_I -> sigma_I' (CDF space of its
+ * propose_within_group_depth_centred: sigma_w -> sigma_w' (CDF space of its
  * half-Cauchy prior, so the prior cancels) with the scores held fixed.  The
  * likelihood depends on the scores only, so it is unchanged; only the score prior
- * decides, and there is no Jacobian.  The sigma_I counterpart of the plain sigma_G
- * move (see INDIVIDUAL_DEPTH_CENTRED_PROB).  O(n).
+ * decides, and there is no Jacobian.  The sigma_w counterpart of the plain sigma_b
+ * move (see WITHIN_GROUP_DEPTH_CENTRED_PROB).  O(n).
  */
-void MCMC::propose_individual_depth_centred() {
-    const double id_old = individual_depth;
-    const double id_new = half_cauchy_proposal(individual_depth, DEPTH_PRIOR_WIDTH,
-                                               individual_depth_centred_kernel.step);
-    if (!depths_in_range(id_new, group_depth)) {  // outside the truncated prior
-        adapt_step(individual_depth_centred_kernel, false, ADAPT_MAX_STEP_CDF);
+void MCMC::propose_within_group_depth_centred() {
+    const double id_old = within_group_depth;
+    const double id_new = half_cauchy_proposal(within_group_depth, DEPTH_PRIOR_WIDTH,
+                                               within_group_depth_centred_kernel.step, rng);
+    if (!depths_in_range(id_new, between_group_depth)) {  // outside the truncated prior
+        adapt_step(within_group_depth_centred_kernel, false, ADAPT_MAX_STEP_CDF);
         return;
     }
     const double H_s_old = H_s_G_b_depths;
-    individual_depth = id_new;
+    within_group_depth = id_new;
     H_s_G_b_depths = calculate_H_s_G_b_depths();
     const bool accepted = std::log(uniform_random(rng)) < -(H_s_G_b_depths - H_s_old);
     if (!accepted) {
-        individual_depth = id_old;
+        within_group_depth = id_old;
         H_s_G_b_depths = H_s_old;
     }
-    adapt_step(individual_depth_centred_kernel, accepted, ADAPT_MAX_STEP_CDF);
+    adapt_step(within_group_depth_centred_kernel, accepted, ADAPT_MAX_STEP_CDF);
 }
 
 /**
- * propose_individual_depth_residual: sigma_I -> sigma_I' (CDF space of its
+ * propose_within_group_depth_residual: sigma_w -> sigma_w' (CDF space of its
  * half-Cauchy prior, so the prior cancels) with each score's deviation from its
- * group's mean scaled by lambda = sigma_I' / sigma_I and the group means (hence the
+ * group's mean scaled by lambda = sigma_w' / sigma_w and the group means (hence the
  * group score sums) held fixed.  The map acts on the n - q deviations: Jacobian
- * lambda^(n-q).  The counterpart of propose_group_depth_rescale (group means scaled,
+ * lambda^(n-q).  The counterpart of propose_between_group_depth_rescale (group means scaled,
  * deviations kept).  The scores change, so the direction likelihood is recomputed.
  * Not used with scores_fixed.  O(n + m).
  */
-void MCMC::propose_individual_depth_residual() {
-    const double id_old = individual_depth;
-    const double id_new = half_cauchy_proposal(individual_depth, DEPTH_PRIOR_WIDTH,
-                                               individual_depth_residual_kernel.step);
-    if (!depths_in_range(id_new, group_depth)) {  // outside the truncated prior
-        adapt_step(individual_depth_residual_kernel, false, ADAPT_MAX_STEP_CDF);
+void MCMC::propose_within_group_depth_residual() {
+    const double id_old = within_group_depth;
+    const double id_new = half_cauchy_proposal(within_group_depth, DEPTH_PRIOR_WIDTH,
+                                               within_group_depth_residual_kernel.step, rng);
+    if (!depths_in_range(id_new, between_group_depth)) {  // outside the truncated prior
+        adapt_step(within_group_depth_residual_kernel, false, ADAPT_MAX_STEP_CDF);
         return;
     }
     const double lam = id_new / id_old;
@@ -377,10 +378,10 @@ void MCMC::propose_individual_depth_residual() {
     }
     // The group sums are unchanged in exact arithmetic, but lam also scales the
     // rounding residue of the deviations' sum (lam up to ~1e12 far in the tails):
-    // recompute them from the new scores, as the sigma_G rescale move does.
+    // recompute them from the new scores, as the sigma_b rescale move does.
     std::fill(group_score_sums.begin(), group_score_sums.end(), 0.0);
     for (int i = 0; i < n; i++) group_score_sums[partition[i]] += scores[i];
-    individual_depth = id_new;
+    within_group_depth = id_new;
     H_s_G_b_depths = calculate_H_s_G_b_depths();
     H_Adir_G_A_s_nu = calculate_H_Adir_G_A_s_nu();
     // Only the direction likelihood is tempered (MCMC_core.h).
@@ -388,13 +389,13 @@ void MCMC::propose_individual_depth_residual() {
                            (n - num_groups) * std::log(lam);
     const bool accepted = std::log(uniform_random(rng)) < log_acc;
     if (!accepted) {
-        individual_depth = id_old;
+        within_group_depth = id_old;
         scores = sc_old;
         group_score_sums = S_old;
         H_s_G_b_depths = H_s_old;
         H_Adir_G_A_s_nu = H_A_old;
     }
-    adapt_step(individual_depth_residual_kernel, accepted, ADAPT_MAX_STEP_CDF);
+    adapt_step(within_group_depth_residual_kernel, accepted, ADAPT_MAX_STEP_CDF);
 }
 
 // Robbins-Monro step adaptation (burn-in only): log s += gamma_t (accepted - target).
@@ -414,12 +415,12 @@ void MCMC::adapt_step(Kernel& k, bool accepted, double max_step) {
  * propose_score_move: update one uniformly chosen node's score s_i.
  *
  * Given the other scores, the score prior P(s | b, depths) makes s_i Gaussian with
- * mean f S_{-i} / (1 - f) and variance sigma_I^2 / (2 (1 - f)), where S_{-i} is the
- * sum of the other scores in i's group and f = f_r^2 sigma_G^2 / sigma_I^2.  The
+ * mean f S_{-i} / (1 - f) and variance sigma_w^2 / (2 (1 - f)), where S_{-i} is the
+ * sum of the other scores in i's group and f = f_r^2 sigma_b^2 / sigma_w^2.  The
  * proposal is a reflected random walk in the CDF space of that conditional
  * (gaussian_proposal), which is reversible with respect to it, so the prior
  * cancels and only the tempered direction likelihood decides.  This needs the CDF
- * and quantile to be exact inverses (helpers.cpp).  H_Adir is updated over the
+ * and quantile to be exact inverses (distributions.cpp).  H_Adir is updated over the
  * node's own edges only; H_s by its node and group terms.  No-op if scores_fixed.
  */
 void MCMC::propose_score_move() {
@@ -430,25 +431,25 @@ void MCMC::propose_score_move() {
     // Propose new score according to the Gaussian distribution
     // Mean and standard deviation of the s_i dependence of P(s|b,depths):
     double f_normalization =
-        1 / std::sqrt(1 + node_counts[partition[node]] * group_depth * group_depth /
-                              (individual_depth * individual_depth));
-    double f_combination = f_normalization * f_normalization * group_depth * group_depth /
-                           (individual_depth * individual_depth);
-    // 1 - f = (1 + (n_r - 1) rho) / (1 + n_r rho), rho = sigma_G^2 / sigma_I^2.  The
-    // subtraction cancels to 0 once rho > ~1e16 (a lone node, sigma_G >> sigma_I);
+        1 / std::sqrt(1 + node_counts[partition[node]] * between_group_depth * between_group_depth /
+                              (within_group_depth * within_group_depth));
+    double f_combination = f_normalization * f_normalization * between_group_depth * between_group_depth /
+                           (within_group_depth * within_group_depth);
+    // 1 - f = (1 + (n_r - 1) rho) / (1 + n_r rho), rho = sigma_b^2 / sigma_w^2.  The
+    // subtraction cancels to 0 once rho > ~1e16 (a lone node, sigma_b >> sigma_w);
     // only then use the closed form, so ordinary runs are unchanged to the bit.
     double one_minus_f = 1 - f_combination;
     if (!(one_minus_f > 0)) {
-        const double rho = group_depth * group_depth / (individual_depth * individual_depth);
+        const double rho = between_group_depth * between_group_depth / (within_group_depth * within_group_depth);
         const double nr = node_counts[partition[node]];
         one_minus_f = (1 + (nr - 1) * rho) / (1 + nr * rho);
     }
     double proposal_mean =
         (group_score_sums[partition[node]] - old_score) * f_combination / one_minus_f;
-    double proposal_variance = 0.5 * individual_depth * individual_depth / one_minus_f;
+    double proposal_variance = 0.5 * within_group_depth * within_group_depth / one_minus_f;
 
     const double new_score = gaussian_proposal(old_score, proposal_mean,
-                                               std::sqrt(proposal_variance), score_kernel.step);
+                                               std::sqrt(proposal_variance), score_kernel.step, rng);
     // A non-finite proposal (overflow at extreme depths) is a rejection.  Undoing it
     // after the fact would leave inf - inf = NaN in group_score_sums.
     if (!std::isfinite(new_score)) {
@@ -482,21 +483,21 @@ void MCMC::propose_score_move() {
         H_Adir_G_A_s_nu -= 0.0 - Adraws_ij * log_p_draw_ij;
     }
 
-    // H_s_G_b_depths changes by its node term s^2 / sigma_I^2 and its group term
-    // -f2 rho S^2 / sigma_I^2 (score_prior_group_term; f2 rho = 1 / (n_r + 1/rho)),
+    // H_s_G_b_depths changes by its node term s^2 / sigma_w^2 and its group term
+    // -f2 rho S^2 / sigma_w^2 (score_prior_group_term; f2 rho = 1 / (n_r + 1/rho)),
     // computed as the difference itself:
-    //     dH_s = d [(s' + s) - f2 rho (2 S + d)] / sigma_I^2,  d = s' - s.
+    //     dH_s = d [(s' + s) - f2 rho (2 S + d)] / sigma_w^2,  d = s' - s.
     // Subtracting and adding the whole terms instead loses their size in digits:
-    // with sigma_G >> sigma_I (far in the depth priors' tails, rho ~ 1e30) the terms
+    // with sigma_b >> sigma_w (far in the depth priors' tails, rho ~ 1e30) the terms
     // reach ~1e25 while H_s is ~1e3, and the cache drifted by whole units.
     {
         const double d = new_score - old_score;
         const double nr = node_counts[partition[node]];
-        const double rho = group_depth * group_depth / (individual_depth * individual_depth);
+        const double rho = between_group_depth * between_group_depth / (within_group_depth * within_group_depth);
         const double f2_rho = 1.0 / (nr + 1.0 / rho);
         const double S = group_score_sums[partition[node]];
         H_s_G_b_depths += d * ((new_score + old_score) - f2_rho * (2.0 * S + d)) /
-                          (individual_depth * individual_depth);
+                          (within_group_depth * within_group_depth);
     }
 
     // Apply proposed change
@@ -545,14 +546,14 @@ void MCMC::propose_score_move() {
 
 /**
  * propose_group_score_move: shift every node's score in group r (a random group
- * if r < 0) by a common offset delta ~ sigma_I N(0, group_score_kernel.step).  MCMC_sweep calls it once per group at the end of every sweep.
+ * if r < 0) by a common offset delta ~ sigma_w N(0, group_score_kernel.step).  MCMC_sweep calls it once per group at the end of every sweep.
  *
  * This translates a whole group along the between-group (sigma_C) direction.
  * Within-group score differences are invariant under the shift, so the
  * orientation likelihood only changes for edges crossing the group boundary.
  * Both changes are computed BEFORE touching the state, and the state is changed
  * only on acceptance:
- *   score prior, O(1): sum_i (s_i + d)^2 = sum s^2 + 2 d S + n d^2 (over sigma_I^2), the group
+ *   score prior, O(1): sum_i (s_i + d)^2 = sum s^2 + 2 d S + n d^2 (over sigma_w^2), the group
  *     normaliser log f_r is unchanged, and S -> S + n d;
  *   direction likelihood: group_cross_dA, one pass over r's cross-group pairs.
  * Accept on the full delta_H (symmetric random walk on delta).
@@ -563,16 +564,16 @@ void MCMC::propose_group_score_move(int r) {
     if (r < 0) r = next_int(rng, 0, num_groups - 1);
     if (group_members[r].empty()) return;
     const double delta =
-        individual_depth *
-        next_normal(rng, group_score_kernel.step);  // symmetric; sigma_I is not moved here
+        within_group_depth *
+        next_normal(rng, group_score_kernel.step);  // symmetric; sigma_w is not moved here
     if (delta == 0.0 || !std::isfinite(delta)) return;
 
     const double nr = static_cast<double>(node_counts[r]);
-    const double rho = group_depth * group_depth / (individual_depth * individual_depth);
+    const double rho = between_group_depth * between_group_depth / (within_group_depth * within_group_depth);
     const double S0 = group_score_sums[r], S1 = S0 + nr * delta;
     const double f2 = 1.0 / (1.0 + nr * rho);
     const double dHs = ((2.0 * delta * S0 + nr * delta * delta) - f2 * rho * (S1 * S1 - S0 * S0)) /
-                       (individual_depth * individual_depth);
+                       (within_group_depth * within_group_depth);
     const double dA = group_cross_dA(r, delta);
 
     // Only the likelihood is tempered; the score prior enters at full weight.

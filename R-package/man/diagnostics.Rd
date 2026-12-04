@@ -10,8 +10,8 @@ diagnostics(fit)
 \item{fit}{A fit from \code{\link[=ch_fit]{ch_fit()}}.}
 }
 \value{
-A data frame with columns \code{quantity}, \code{num_samples}, \code{ess_bulk},
-\code{ess_tail} and \code{rhat}.  The first row is the median over the individual
+A data frame with columns \code{quantity}, \code{num_samples}, \code{ess_bulk} and
+\code{rhat}.  The first row is the median over the individual
 scores (each relative to the mean score of its sample), the second the SBM
 description length \code{H_A_b}, and the rest the network-level parameters of
 \code{\link[=network_properties]{network_properties()}}.  R-hat is \code{NaN} if only one chain is used or if the
@@ -19,8 +19,15 @@ parameter is fixed.
 }
 \description{
 MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's
-\code{ess(method = "bulk")}, \code{ess(method = "tail")} and \code{rhat()} (and the
-\code{posterior} package's \code{ess_bulk()}, \code{ess_tail()} and \code{rhat()}).
+\code{ess(method = "bulk")} and \code{rhat()} (and the \code{posterior} package's \code{ess_bulk()}
+and \code{rhat()}).
+}
+\details{
+The bulk effective sample size (\code{ess_bulk}) is the number of independent draws
+the correlated MCMC samples are worth, with each chain split in half so that
+chains which disagree, or drift, lower it too.  R-hat compares the spread
+between those half-chains with the spread within them, and is near 1 (below
+about 1.01) when they agree.
 }
 \examples{
 G <- igraph::graph_from_data_frame(data.frame(

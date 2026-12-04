@@ -89,7 +89,7 @@ class Result:
         Returns
         -------
         pandas.DataFrame
-            Columns ``parameter``, ``mean``, ``std`` (sample standard deviation), ``hdi_lo`` and ``hdi_hi`` (the highest-density interval).  One row for each of, in order, ``num_groups``, ``total_depth`` (sigma_T), ``alignment`` (the fraction of score variance explained by the groups), ``individual_depth`` (sigma_I), ``group_depth`` (sigma_G), ``draws_parameter``, ``density_in``, ``density_out``, ``variation_in``, ``variation_out`` and ``degree_correction``.
+            Columns ``parameter``, ``mean``, ``std`` (sample standard deviation), ``hdi_lo`` and ``hdi_hi`` (the highest-density interval).  One row for each of, in order, ``num_groups``, ``total_depth`` (sigma_T), ``alignment`` (the fraction of score variance explained by the groups), ``within_group_depth`` (sigma_w), ``between_group_depth`` (sigma_b), ``draws_parameter``, ``density_in``, ``density_out``, ``variation_in``, ``variation_out`` and ``degree_correction``.
 
         Raises
         ------
@@ -148,7 +148,7 @@ class Result:
             One row per sample.  In order, the columns are
 
             - ``{node}_group`` and ``{node}_score`` for each node label of ``G`` (the group labels are the sampler's own: a permutation of them is meaningless);
-            - the network parameters ``num_groups``, ``total_depth``, ``alignment``, ``individual_depth``, ``group_depth``, ``draws_parameter``, ``density_in``, ``density_out``, ``variation_in``, ``variation_out`` and ``degree_correction``;
+            - the network parameters ``num_groups``, ``total_depth``, ``alignment``, ``within_group_depth``, ``between_group_depth``, ``draws_parameter``, ``density_in``, ``density_out``, ``variation_in``, ``variation_out`` and ``degree_correction``;
             - the description-length terms in nats: ``H_A_b`` (full SBM description length), of which ``H_b`` is the partition prior; ``H_Adir_G_A_s_nu`` (edge directions); ``H_s_G_b_depths`` (scores given the partition);
             - ``chain_id`` and ``beta`` (inverse temperature of the recorded replica).
         """
@@ -168,7 +168,7 @@ class Result:
         nodes in ``G.nodes()`` order; the groups are the sampler's own labels,
         not aligned across draws (see :meth:`consensus_partition`).  Any other
         column of :meth:`to_frame` (a network parameter such as
-        ``"individual_depth"``, or a description-length term) gives shape
+        ``"within_group_depth"``, or a description-length term) gives shape
         (n_draws,).
         """
         df = self._native.samples_df()
@@ -184,12 +184,14 @@ class Result:
         return df[name].to_numpy()
 
     def diagnostics_df(self) -> pd.DataFrame:
-        """MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's ``ess(method="bulk")``, ``ess(method="tail")`` and ``rhat()``.
+        """MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's ``ess(method="bulk")`` and ``rhat()``.
+
+        The bulk effective sample size (``ess_bulk``) is the number of independent draws the correlated MCMC samples are worth, with each chain split in half so that chains which disagree, or drift, lower it too.  R-hat compares the spread between those half-chains with the spread within them, and is near 1 (below about 1.01) when they agree.
 
         Returns
         -------
         pandas.DataFrame
-            Columns ``quantity``, ``num_samples``, ``ess_bulk``, ``ess_tail`` and ``rhat``.  The first row is the median over the individual scores (each relative to the mean score of its sample), the second the SBM description length ``H_A_b``, and the rest the network-level parameters of :meth:`network_properties_df`.  R-hat is NaN if only one chain is used or if the parameter is fixed.
+            Columns ``quantity``, ``num_samples``, ``ess_bulk`` and ``rhat``.  The first row is the median over the individual scores (each relative to the mean score of its sample), the second the SBM description length ``H_A_b``, and the rest the network-level parameters of :meth:`network_properties_df`.  R-hat is NaN if only one chain is used or if the parameter is fixed.
 
         Examples
         --------
@@ -197,7 +199,7 @@ class Result:
         """
         return pd.DataFrame(
             self._native.diagnostics(),
-            columns=["quantity", "num_samples", "ess_bulk", "ess_tail", "rhat"],
+            columns=["quantity", "num_samples", "ess_bulk", "rhat"],
         )
 
     def direction_loo(self, predict_neutral: bool = True) -> dict:

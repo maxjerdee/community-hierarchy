@@ -36,7 +36,7 @@ Load library with
 library(communityhierarchy)
 ```
 
-Load network into [igraph](https://r.igraph.org/) of international football outcomes 2023-2026, up to the World Cup knockout stage: edges run from the winner to the loser of each match or are labeled as a draw (`type = "neutral"`). 
+Load into [igraph](https://r.igraph.org/) the network of English football in 2024-25: the Premier League, the Championship and League One.  Edges run from the winner to the loser of each match or are labeled as a draw (`type = "neutral"`). 
 
 More broadly, `G` is a directed igraph graph (from a data frame of edges, make one with
 `igraph::graph_from_data_frame()`), whose edges can carry `type` and `weight`.  An edge u -> v means u beat v; pass
@@ -44,7 +44,7 @@ More broadly, `G` is a directed igraph graph (from a data frame of edges, make o
 
 ```r
 url <- paste0("https://raw.githubusercontent.com/maxjerdee/community-hierarchy/main/",
-              "examples/data/international_football.gml")
+              "examples/data/english_football.gml")
 gml <- tempfile(fileext = ".gml")
 download.file(url, gml)
 G <- igraph::read_graph(gml, format = "gml")
@@ -53,33 +53,32 @@ G <- igraph::read_graph(gml, format = "gml")
 Fit model to data (Markov Chain Monte Carlo) and summarize the samples from the posterior distribution
 
 ```r
-fit <- ch_fit(G, seed = 1)   # seed set for reproducibility; about 20 seconds
-#> Warning message:
-#> The effective sample size of the partition is 13 (the bulk ESS of H_A_b; below 100), so
-#> the groups may not be reliable. Pass a larger num_samples (and num_warmup) for results to report.
+fit <- ch_fit(G, seed = 1)   # seed set for reproducibility; about 10 seconds
 fit
-#> <ch_fit>, 2000 samples: num_groups 12.1 [11, 13], total_depth 4.39 [3.18, 5.59], alignment 0.64 [0.47, 0.85]
+#> <ch_fit>, 2000 samples: num_groups 3.0 [3, 3], total_depth 4.13 [1.22, 7.24], alignment 0.85 [0.66, 1.00]
 
 network_properties(fit)          # posterior mean, sd and 90% interval of each parameter
-#>     parameter    mean    std  hdi_lo  hdi_hi
-#> 1  num_groups 12.1015 0.6159 11.0000 13.0000
-#> 2 total_depth  4.3905 0.8131  3.1805  5.5875
-#> 3   alignment  0.6394 0.1133  0.4750  0.8476
+#>     parameter   mean    std hdi_lo hdi_hi
+#> 1  num_groups 3.0195 0.1383 3.0000 3.0000
+#> 2 total_depth 4.1310 3.5955 1.2172 7.2432
+#> 3   alignment 0.8514 0.1352 0.6604 0.9997
 #> ...
 
 node_properties(fit)             # score and consensus group of every node
-#>        node score_mean score_std group group_score_mean
-#> 1     Spain      6.010    1.1310    10            1.574
-#> 2 Argentina      4.761    1.0760    12            2.987
-#> 3    France      4.441    1.0447     9            1.572
+#>              node score_mean score_std group group_score_mean
+#> 1       Liverpool      2.981     2.419     3            1.823
+#> 2         Arsenal      2.797     2.415     3            1.823
+#> 3 Manchester City      2.629     2.420     3            1.823
 #> ...
 ```
 
-These results can also be used to make predictions (in this case the World Cup final, excluding possibility of a draw)
+The three groups are the three leagues, numbered from the lowest mean score: group 3 is the Premier League, 2 the Championship and 1 League One.  The leagues meet only in cup matches, so how far apart they are is uncertain: every score has a standard deviation of about 2.4, while a club's score relative to its league's mean has one of about 0.35.
+
+These results can also be used to make predictions, here of a match between the Premier League and Championship winners
 ```r
-direction_probabilities(fit, "Spain", "Argentina", draws_allowed = FALSE)
-#>     Spain Argentina
-#>      0.74      0.26
+direction_probabilities(fit, "Liverpool", "Leeds United")
+#>    Liverpool         draw Leeds United
+#>         0.74         0.17         0.08
 ```
 
 The model and its options are documented at
@@ -89,8 +88,7 @@ The model and its options are documented at
 
 Results can also be visualized
 ```r
-plot_node_properties(fit)                       # scatter plot of scores and groups
-plot_node_properties(fit, node_labels = "all")  # ... labelling every node
+plot_node_properties(fit, node_labels = "all")  # scatter plot of scores and groups, labelling every club
 plot_adjacency_matrix(fit)                      # network's adjacency matrix ordered by ranked groups
 plot_MCMC_entropy(fit)                          # description lengths across samples to observe MCMC mixing
 ```
@@ -151,16 +149,16 @@ degree-corrected SBM of groups to the Bradley-Terry model of ranks. Internal mod
   is then an error).  Default: `"bradley_terry_draws"` if neutral interactions
   are present, else `"bradley_terry"`.
 @param interaction `"coupled"`: scores modeled as group score plus an
-  individual residual, with `group_depth` inferred.  `"independent"`:
-  `group_depth` is fixed at 0, so scores and groups are inferred independently
+  individual residual, with `between_group_depth` inferred.  `"independent"`:
+  `between_group_depth` is fixed at 0, so scores and groups are inferred independently
   (unaligned).  Default `"coupled"`.
 @param assortative,mixing_variation,variation_in,variation_out Experimental;
   leave out.
 @param degree_correction Whether to degree-correct the stochastic block model
   that identifies groups.  Default `TRUE`.
-@param individual_depth Typical variation of individual scores, sigma_I (> 0).
+@param within_group_depth Typical variation of individual scores, sigma_w (> 0).
   Default: inferred.
-@param group_depth Typical variation of group scores, sigma_G (>= 0).
+@param between_group_depth Typical variation of group scores, sigma_b (>= 0).
   Default: inferred.
 @param draws_parameter Draw propensity nu (>= 0): a draw between i and j has
   weight `nu * exp((s_i + s_j) / 2)` against `exp(s_i)` and `exp(s_j)` for the
@@ -230,9 +228,9 @@ Sample the posterior of the configured community-hierarchy model fit to a direct
   undirected network (or on `group_graph`).
 @param initial_scores Starting scores, one per node, used as given.  Default:
   (wins - losses) / (wins + losses + draws) over distinct opponents.
-@param initial_individual_depth Starting value of the inferred sigma_I (> 0).
+@param initial_within_group_depth Starting value of the inferred sigma_w (> 0).
   Default: drawn from the hyperprior.
-@param initial_group_depth Starting value of the inferred sigma_G (>= 0).
+@param initial_between_group_depth Starting value of the inferred sigma_b (>= 0).
   Default: drawn from the hyperprior.
 @param num_groups_fixed Hold the number of groups at that of the initial
   partition (`ch_config(num_groups = q)` fixes it at q).  Default `FALSE`.
@@ -277,8 +275,8 @@ Posterior summary of the network-level parameters
 @return A data frame with columns `parameter`, `mean`, `std` (sample standard
   deviation), `hdi_lo` and `hdi_hi` (the highest-density interval).  One row
   for each of, in order, `num_groups`, `total_depth` (sigma_T), `alignment`
-  (the fraction of score variance explained by the groups), `individual_depth`
-  (sigma_I), `group_depth` (sigma_G), `draws_parameter`, `density_in`,
+  (the fraction of score variance explained by the groups), `within_group_depth`
+  (sigma_w), `between_group_depth` (sigma_b), `draws_parameter`, `density_in`,
   `density_out`, `variation_in`, `variation_out` and `degree_correction`.
 @examples
 G <- igraph::graph_from_data_frame(data.frame(
@@ -437,7 +435,7 @@ All recorded samples
   - `chain_id` (from 1) and `beta` (inverse temperature of the recorded
     replica);
   - the network parameters `num_groups`, `total_depth`, `alignment`,
-    `individual_depth`, `group_depth`, `draws_parameter`, `density_in`,
+    `within_group_depth`, `between_group_depth`, `draws_parameter`, `density_in`,
     `density_out`, `variation_in`, `variation_out` and `degree_correction`;
   - the description-length terms in nats: `H_A_b` (full SBM description
     length), of which `H_b` is the partition prior; `H_Adir_G_A_s_nu` (edge
@@ -466,12 +464,18 @@ head(samples(fit))
 MCMC convergence diagnostics
 
 MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's
-`ess(method = "bulk")`, `ess(method = "tail")` and `rhat()` (and the
-`posterior` package's `ess_bulk()`, `ess_tail()` and `rhat()`).
+`ess(method = "bulk")` and `rhat()` (and the `posterior` package's `ess_bulk()`
+and `rhat()`).
+
+The bulk effective sample size (`ess_bulk`) is the number of independent draws
+the correlated MCMC samples are worth, with each chain split in half so that
+chains which disagree, or drift, lower it too.  R-hat compares the spread
+between those half-chains with the spread within them, and is near 1 (below
+about 1.01) when they agree.
 
 @inheritParams network_properties
-@return A data frame with columns `quantity`, `num_samples`, `ess_bulk`,
-  `ess_tail` and `rhat`.  The first row is the median over the individual
+@return A data frame with columns `quantity`, `num_samples`, `ess_bulk` and
+  `rhat`.  The first row is the median over the individual
   scores (each relative to the mean score of its sample), the second the SBM
   description length `H_A_b`, and the rest the network-level parameters of
   [network_properties()].  R-hat is `NaN` if only one chain is used or if the

@@ -1,4 +1,4 @@
-# Example: international football
+# Example: International football
 
 International football matches 2023-2026 leading to the World Cup knockout bracket. Run from the repository root (takes about 30 seconds):
 

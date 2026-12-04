@@ -16,10 +16,11 @@ LLM generated overview of the architecture of this package. Core MCMC sampler is
 | driver | `src/fit.{h,cpp}` | `ChainRun`: chains (threads), parallel tempering, parameter warm-up, warm-up, sampling, timeout/abort, progress callbacks |
 | model + moves | `src/MCMC_core.{h,cpp}`, `src/MCMC_proposals.cpp`, `src/MCMC_merge_split.cpp` | the state, every move, `change_parameter` |
 | energies | `src/MCMC_bookkeeping.cpp` | from-scratch computation of every term; `check_state_bookkeeping` |
-| helpers | `src/helpers.{h,cpp}`, `src/globals.{h,cpp}` | special functions, prior-CDF proposals, per-thread RNG, merge/split tuning |
+| helpers | `src/helpers.{h,cpp}`, `src/globals.{h,cpp}` | Davidson outcome probabilities, the bookkeeping check, per-thread RNG, constants, merge/split tuning |
 | results | `src/fit_result.{h,cpp}` | samples, consensus, summaries |
-| diagnostics | `src/diagnostics.{h,cpp}` | bulk and tail ESS and R-hat (ports of ArviZ's) |
-| cross-validation | `src/loo.{h,cpp}` | PSIS (a port of ArviZ's) and leave-one-out of the interaction outcomes (`direction_loo()` in Python and R) |
+| diagnostics | `src/diagnostics.{h,cpp}` | bulk ESS and R-hat of a fit's parameters, partition and scores |
+| cross-validation | `src/loo.{h,cpp}` | leave-one-out of the interaction outcomes (`direction_loo()` in Python and R) |
+| generic (model-free) | `src/distributions.{h,cpp}`, `src/mcmc_diagnostics.{h,cpp}`, `src/psis.{h,cpp}`, `src/rng.h` | log-combinatorics, distributions and CDF-space proposals; bulk ESS and R-hat (ports of ArviZ's); PSIS (a port of ArviZ's psislw); platform-independent random draws.  These include only the standard library and each other, so they can be copied into another sampler as they are |
 
 ## Reading order
 
@@ -53,7 +54,7 @@ the end of every sweep (`check_state_bookkeeping`, which throws on mismatch):
 | `H_W` | weighted SBM only: edge weights uniform on the simplex of each block pair's total, and the totals of the Q block pairs with edges uniform on the simplex of the overall weight, (Q−1)!/w^(Q−1); counting only pairs with edges keeps the partition posterior independent of the weight unit | b |
 | `H_A_G_b` | `H_M + H_k + H_A_G_k_M_b (+ H_W)`: the undirected network given b | |
 | `H_Adir_G_A_s_nu` | edge directions given scores: Bradley–Terry with draws (a draw ∝ `draws_parameter·e^{(s_i+s_j)/2}`) | s, draws_parameter |
-| `H_s_G_b_depths` | score prior given the partition: `s_i = c_r + ε_i`, group means `c_r` integrated out | s, b, individual_depth, group_depth |
+| `H_s_G_b_depths` | score prior given the partition: `s_i = c_r + ε_i`, group means `c_r` integrated out | s, b, within_group_depth, between_group_depth |
 
 `H_A_b = H_A_G_b + H_b`, and the description length of a sample is
 `H_A_b + H_Adir_G_A_s_nu + H_s_G_b_depths` (`description_length`, `fit_result.h`).
@@ -70,7 +71,7 @@ because a draw has probability 0 under it. The core itself, if given draws with
 
 Input handling (`checks.py`, and `R/fit.R` in R) rejects, before the core is built: self-loops in
 either layer; weights that are not finite and positive (and non-integer weights unless
-`weighted_SBM`); explicit values that the chosen model fixes (e.g. `group_depth` with
+`weighted_SBM`); explicit values that the chosen model fixes (e.g. `between_group_depth` with
 `interaction="independent"`). The initial partition is built in `G.nodes()` order in
 both modes. The core checks again and throws `std::invalid_argument` on self-loops in
 any layer, node ids out of range, draws not listed in both directions, weights that are
@@ -80,7 +81,7 @@ partition).
 
 The state holds the scores `s_i` themselves (and per-group sums of them), and
 `H_s_G_b_depths` is the density of `s`:
-`s ~ N(0, individual_depth²/2 · I + group_depth²/2 · B)`, `B` the same-group
+`s ~ N(0, within_group_depth²/2 · I + between_group_depth²/2 · B)`, `B` the same-group
 indicator. Every move that rescales scores carries its Jacobian in `s`.
 
 ## Tempering convention
@@ -103,8 +104,8 @@ is reversible with respect to `exp(-H_s_G_b_depths)`). It is documented at
 | score | `propose_score_move` | CDF-space random walk on the exact conditional of `s_i` under the score prior; accept on `beta·ΔH_Adir`. The prior cancels only if the Gaussian CDF and quantile are exact, so they work in the nearer tail (Acklam's inverse plus one Halley step on `erfc`, relative error < 4e-13 down to tail mass 1e-300) |
 | group score shift | `propose_group_score_move` | symmetric random walk shifting all of one group's scores; accept on `beta·ΔH_Adir + ΔH_s` |
 | parameters | `propose_parameter_move` → `change_parameter` | random walks in each prior's CDF space (reflected), so the prior cancels |
-| `individual_depth` (σ_I), two kernels by a fixed ½ coin | `propose_individual_depth_centred`, `propose_individual_depth_residual` | (1) scores fixed: accept on `ΔH_s`, no Jacobian; (2) deviations from group means scaled by λ = σ_I'/σ_I, group means fixed: accept on `ΔH_s + beta·ΔH_Adir`, Jacobian λ^(n−q) |
-| `group_depth` (σ_G), two kernels by a fixed ½ coin | `change_parameter`, `propose_group_depth_rescale` | (1) scores fixed: accept on `ΔH_s`; (2) group means scaled by λ = σ_G'/σ_G, deviations fixed: accept on `ΔH_s + beta·ΔH_Adir`, Jacobian λ^q |
+| `within_group_depth` (σ_w), two kernels by a fixed ½ coin | `propose_within_group_depth_centred`, `propose_within_group_depth_residual` | (1) scores fixed: accept on `ΔH_s`, no Jacobian; (2) deviations from group means scaled by λ = σ_w'/σ_w, group means fixed: accept on `ΔH_s + beta·ΔH_Adir`, Jacobian λ^(n−q) |
+| `between_group_depth` (σ_b), two kernels by a fixed ½ coin | `change_parameter`, `propose_between_group_depth_rescale` | (1) scores fixed: accept on `ΔH_s`; (2) group means scaled by λ = σ_b'/σ_b, deviations fixed: accept on `ΔH_s + beta·ΔH_Adir`, Jacobian λ^q |
 
 With `scores_fixed` only kernel (1) of each depth is used, so no move changes a score.
 
@@ -112,9 +113,9 @@ Each kernel has its own step size. Steps adapt during warm-up only (Robbins–Mo
 on the log step towards acceptance 0.44) and are frozen for sampling.
 
 Priors on parameters: variations and degree correction Uniform(0,1); densities
-Exponential(1); `individual_depth`, `group_depth`, `draws_parameter`
-half-Cauchy(4), with the two depths truncated to `group_depth <= 1e6 *
-individual_depth` (`MAX_DEPTH_RATIO`, `src/globals.h`; prior probability excluded
+Exponential(1); `within_group_depth`, `between_group_depth`, `draws_parameter`
+half-Cauchy(4), with the two depths truncated to `between_group_depth <= 1e6 *
+within_group_depth` (`MAX_DEPTH_RATIO`, `src/globals.h`; prior probability excluded
 ~1e-6).  Beyond that ratio a score's deviation from its group mean falls below the
 rounding of the mean, and the cached sums of the scores become rounding noise.
 
@@ -164,8 +165,8 @@ rounding of the mean, and the cached sums of the scores become rounding noise.
 ## Known open issues
 
 - **Depth parameters mix slowly.** The prior-CDF step is 0.01; per-chain
-  medians of `group_depth` on a 6–8 node graph still scatter by ±1 after
-  ~10⁵ sweeps. A joint (σ_I, σ_C) block move is the natural fix.
+  medians of `between_group_depth` on a 6–8 node graph still scatter by ±1 after
+  ~10⁵ sweeps. A joint (σ_w, σ_C) block move is the natural fix.
 - **Fragmentation with degree correction.** As in asbm, degree-corrected fits
   of weakly structured graphs can sit near all-singletons (e.g. q ≈ 11 of 12);
   see the asbm singleton-trap notes.

@@ -30,14 +30,14 @@ The model assigns to each node $i$ a discrete group $b_i$ and hierarchical score
 ## Community-hierarchy coupling
   - By default we couple the communities $b_i$ and scores $s_i$ of the nodes together by modeling each node's score as the sum of an aspect $g_{b_i}$ attributable to its group and a residual $\epsilon_i$ specific to the individual 
   
-    $$s_i = g_{b_i} + \epsilon_i, \qquad g_r \sim N(0, \sigma_G^2/2), \quad \epsilon_i \sim N(0, \sigma_I^2/2),$$
-    respectively distributed with group depth $\sigma_G$ and individual depth $\sigma_I$ parameters that control the sizes of typical differences in these score components. 
-  - These depth parameters are inferred by the model unless their values {attr}`individual_depth <community_hierarchy.Config.individual_depth>` or {attr}`group_depth <community_hierarchy.Config.group_depth>` are set.
+    $$s_i = g_{b_i} + \epsilon_i, \qquad g_r \sim N(0, \sigma_b^2/2), \quad \epsilon_i \sim N(0, \sigma_w^2/2),$$
+    respectively distributed with between-group depth $\sigma_b$ and within-group depth $\sigma_w$ parameters that control the sizes of typical differences in these score components. 
+  - These depth parameters are inferred by the model unless their values {attr}`within_group_depth <community_hierarchy.Config.within_group_depth>` or {attr}`between_group_depth <community_hierarchy.Config.between_group_depth>` are set.
   - These depth parameters are combined as the alignment
 
-    $$ \alpha = \frac{\sigma_G^2}{\sigma_G^2 + \sigma_I^2}, $$
+    $$ \alpha = \frac{\sigma_b^2}{\sigma_b^2 + \sigma_w^2}, $$
     which quantifies the fraction of variance in scores that is attributable to group membership (statistically, the intraclass correlation coefficient of the scores within groups).
-  - We can decouple these two facets of the model by setting {attr}`interaction="independent" <community_hierarchy.Config.interaction>`. This sets $\sigma_G = 0$, meaning that there are no group effects so the model infers the communities and hierarchy independently. 
+  - We can decouple these two facets of the model by setting {attr}`interaction="independent" <community_hierarchy.Config.interaction>`. This sets $\sigma_b = 0$, meaning that there are no group effects so the model infers the communities and hierarchy independently. 
 
 ## Sampling
   - Once the model configuration has been set using the above options in {class}`Config <community_hierarchy.Config>`, our sampler {func}`fit <community_hierarchy.fit>` uses Markov chain Monte Carlo to explore the posterior distribution of likely parameters given the network.
@@ -64,8 +64,8 @@ print(result.network_properties_df())
 # 0          num_groups  12.102  0.616  11.000  13.000
 # 1         total_depth   4.390  0.813   3.181   5.587
 # 2           alignment   0.639  0.113   0.475   0.848
-# 3    individual_depth   2.533  0.201   2.193   2.859
-# 4         group_depth   3.545  0.956   2.107   4.998
+# 3    within_group_depth   2.533  0.201   2.193   2.859
+# 4         between_group_depth   3.545  0.956   2.107   4.998
 # 5     draws_parameter   0.934  0.056   0.847   1.029
 # 6          density_in   0.158  0.019   0.129   0.189
 # 7         density_out   0.158  0.019   0.129   0.189
@@ -79,10 +79,10 @@ summarizes the posterior of the network-level parameters
 | `parameter` | Symbol | Meaning |
 |---|---|---|
 | `num_groups` | $q$ | number of groups |
-| `total_depth` | $\sigma_T = \sqrt{\sigma_I^2 + \sigma_G^2}$ | total depth of the hierarchy |
-| `alignment` | $\alpha = \sigma_G^2 / \sigma_T^2$ | fraction of the variance in scores attributable to the groups |
-| `individual_depth` | $\sigma_I$ | spread of scores within a group |
-| `group_depth` | $\sigma_G$ | spread of the group scores |
+| `total_depth` | $\sigma_T = \sqrt{\sigma_w^2 + \sigma_b^2}$ | total depth of the hierarchy |
+| `alignment` | $\alpha = \sigma_b^2 / \sigma_T^2$ | fraction of the variance in scores attributable to the groups |
+| `within_group_depth` | $\sigma_w$ | spread of scores within a group |
+| `between_group_depth` | $\sigma_b$ | spread of the group scores |
 | `draws_parameter` | $\nu$ | propensity for draws; 0 under `hierarchy_model="bradley_terry"` |
 | `density_in` | $\rho_{\text{in}}$ | edge density within groups; equals `density_out` under `groups_model="traditional_SBM"` |
 | `density_out` | $\rho_{\text{out}}$ | edge density between groups |

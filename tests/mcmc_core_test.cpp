@@ -8,9 +8,9 @@
 //     force enumeration of every stub matching of a tiny multigraph.  Shares no
 //     code with calculate_H_A_G_k_M_b.  Two-layer mode ignores the group-graph
 //     weights (binary counts).
-//  3. SCORES FIXED -- with scores_fixed no move (sigma_I / sigma_G kernels,
+//  3. SCORES FIXED -- with scores_fixed no move (sigma_w / sigma_b kernels,
 //     change_parameter) changes a score, and the depths still sample their exact
-//     conditional posterior p(sigma_I, sigma_G | s, b), computed by quadrature.
+//     conditional posterior p(sigma_w, sigma_b | s, b), computed by quadrature.
 //  4. GAUSSIAN QUANTILE / SCORE PROPOSAL -- the quantile inverts the CDF to
 //     ~1e-15 relative over (1e-300, 1); the CDF-space score proposal, accepted
 //     every time, leaves N(mu, sigma^2) invariant (its Hastings cancellation),
@@ -23,6 +23,7 @@
 
 #include "MCMC_core.h"
 #include "globals.h"
+#include "distributions.h"
 #include "helpers.h"
 
 #include <algorithm>
@@ -298,7 +299,7 @@ void test_description_length() {
 // 3. scores_fixed
 // ---------------------------------------------------------------------------
 void test_scores_fixed() {
-    std::printf("\n3. scores_fixed: scores never move; depths sample p(sigma_I, sigma_G | s, b)\n");
+    std::printf("\n3. scores_fixed: scores never move; depths sample p(sigma_w, sigma_b | s, b)\n");
     const int N = 8;
     Adj W(N), T(N), G;
     for (int i = 0; i < N; ++i) W[i][(i + 1) % N] = 1.0;
@@ -320,21 +321,21 @@ void test_scores_fixed() {
         m.adapting = true;
         for (int s = 0; s < 300; ++s) m.MCMC_sweep(1.0, 1, true);
         for (int s = 0; s < 20; ++s)  // change_parameter called directly, too
-            m.change_parameter("group_depth", m.group_depth * 0.8);
+            m.change_parameter("between_group_depth", m.between_group_depth * 0.8);
         double maxd = 0.0;
         for (int i = 0; i < N; ++i) maxd = std::max(maxd, std::fabs(m.scores[i] - sc[i]));
         char buf[160];
         std::snprintf(buf, sizeof buf, "300 sweeps + change_parameter: max |score change| = %g",
                       maxd);
-        const long sigma_I_accepted = m.individual_depth_centred_kernel.accepted +
-                                      m.individual_depth_residual_kernel.accepted;
-        const long sigma_G_accepted =
-            m.group_depth_kernel.accepted + m.group_depth_rescale_kernel.accepted;
-        check(maxd == 0.0 && sigma_I_accepted > 0 && sigma_G_accepted > 0, buf);
+        const long sigma_w_accepted = m.within_group_depth_centred_kernel.accepted +
+                                      m.within_group_depth_residual_kernel.accepted;
+        const long sigma_b_accepted =
+            m.between_group_depth_kernel.accepted + m.between_group_depth_rescale_kernel.accepted;
+        check(maxd == 0.0 && sigma_w_accepted > 0 && sigma_b_accepted > 0, buf);
     }
     // (b) exact conditional posterior of the depths.  In the CDF coordinates
-    // u = F(sigma_I), v = F(sigma_G) of the half-Cauchy priors the prior is
-    // uniform, so the target density is exp(-H_s(sigma_I(u), sigma_G(v))).
+    // u = F(sigma_w), v = F(sigma_b) of the half-Cauchy priors the prior is
+    // uniform, so the target density is exp(-H_s(sigma_w(u), sigma_b(v))).
     {
         Opts o;
         o.id_fixed = false;
@@ -345,8 +346,8 @@ void test_scores_fixed() {
         std::vector<double> H(static_cast<std::size_t>(K) * K);
         for (int a = 0; a < K; ++a)
             for (int c = 0; c < K; ++c) {
-                grid.individual_depth = half_cauchy_inv_cdf((a + 0.5) / K, DEPTH_PRIOR_WIDTH);
-                grid.group_depth = half_cauchy_inv_cdf((c + 0.5) / K, DEPTH_PRIOR_WIDTH);
+                grid.within_group_depth = half_cauchy_inv_cdf((a + 0.5) / K, DEPTH_PRIOR_WIDTH);
+                grid.between_group_depth = half_cauchy_inv_cdf((c + 0.5) / K, DEPTH_PRIOR_WIDTH);
                 H[a * K + c] = grid.calculate_H_s_G_b_depths();
                 Hmin = std::min(Hmin, H[a * K + c]);
             }
@@ -368,17 +369,17 @@ void test_scores_fixed() {
             m.adapting = false;
             for (int s = 0; s < 40000; ++s) {
                 m.MCMC_sweep(1.0, 1, false);
-                su += half_cauchy_cdf(m.individual_depth, DEPTH_PRIOR_WIDTH);
-                sv += half_cauchy_cdf(m.group_depth, DEPTH_PRIOR_WIDTH);
+                su += half_cauchy_cdf(m.within_group_depth, DEPTH_PRIOR_WIDTH);
+                sv += half_cauchy_cdf(m.between_group_depth, DEPTH_PRIOR_WIDTH);
                 cnt += 1.0;
             }
         }
         su /= cnt;
         sv /= cnt;
         char buf[160];
-        std::snprintf(buf, sizeof buf, "E[F(sigma_I)] sampled %.4f vs quadrature %.4f", su, Eu);
+        std::snprintf(buf, sizeof buf, "E[F(sigma_w)] sampled %.4f vs quadrature %.4f", su, Eu);
         check(std::fabs(su - Eu) < 0.01, buf);
-        std::snprintf(buf, sizeof buf, "E[F(sigma_G)] sampled %.4f vs quadrature %.4f", sv, Ev);
+        std::snprintf(buf, sizeof buf, "E[F(sigma_b)] sampled %.4f vs quadrature %.4f", sv, Ev);
         check(std::fabs(sv - Ev) < 0.01, buf);
     }
 }
@@ -429,7 +430,7 @@ void test_gaussian_proposal() {
         const int T = 2000000;
         double s1 = 0.0, s2 = 0.0, lo3 = 0.0, hi3 = 0.0;
         for (int t = 0; t < T; ++t) {
-            z = gaussian_proposal(z, mu, sigma, 0.3);
+            z = gaussian_proposal(z, mu, sigma, 0.3, rng);
             const double y = (z - mu) / sigma;
             s1 += y;
             s2 += y * y;

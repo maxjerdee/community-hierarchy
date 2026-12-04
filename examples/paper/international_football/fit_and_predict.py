@@ -99,7 +99,7 @@ for interaction in ("coupled", "independent"):
     loo_edges = result._direction_loo_edges(predict_neutral=False)
     loo_edges.to_csv(f"results/loo_edges_{interaction}.csv", index=False)
 
-    # Convergence diagnostics: bulk and tail ESS, and R-hat across chains. 
+    # Convergence diagnostics: bulk ESS, and R-hat across chains.
     result.diagnostics_df().to_csv(f"results/ess_{interaction}.csv", index=False)
 
     print(interaction)

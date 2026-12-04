@@ -129,8 +129,8 @@ std::string result_json(const FitResult& r, bool cancelled) {
           << ",\"description_length\":" << num(dl)
           << ",\"H_Adir_G_A_s_nu\":" << num(x.H_Adir_G_A_s_nu)
           << ",\"H_s_G_b_depths\":" << num(x.H_s_G_b_depths)
-          << ",\"individual_depth\":" << num(x.individual_depth)
-          << ",\"group_depth\":" << num(x.group_depth)
+          << ",\"within_group_depth\":" << num(x.within_group_depth)
+          << ",\"between_group_depth\":" << num(x.between_group_depth)
           << ",\"variation_in\":" << num(x.variation_in)
           << ",\"variation_out\":" << num(x.variation_out)
           << ",\"degree_correction\":" << num(x.degree_correction)
@@ -253,7 +253,7 @@ DS_EXPORT int ds_session_create(int num_nodes, const int* wins_from, const int* 
         if (variation_in_fixed_value >= 0.0) p.variation_in = variation_in_fixed_value;
         if (variation_out_fixed_value >= 0.0) p.variation_out = variation_out_fixed_value;
         p.degree_correction = degree_correction_mode == 0 ? 0.0 : 0.5;
-        if (independent_coupling != 0) p.group_depth = 0.0;
+        if (independent_coupling != 0) p.between_group_depth = 0.0;
         // No neutral edges: plain Bradley-Terry, draws_parameter fixed at 0 -- what
         // the Python and R front ends resolve an omitted hierarchy_model to.
         if (!edges.has_neutral) p.draws_parameter = 0.0;

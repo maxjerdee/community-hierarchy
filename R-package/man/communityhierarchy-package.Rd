@@ -36,10 +36,10 @@ Load library with
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{library(communityhierarchy)
 }\if{html}{\out{</div>}}
 
-Load network into \href{https://r.igraph.org/}{igraph} of international
-football outcomes 2023-2026, up to the World Cup knockout stage: edges
-run from the winner to the loser of each match or are labeled as a draw
-(\code{type = "neutral"}).
+Load into \href{https://r.igraph.org/}{igraph} the network of English
+football in 2024-25: the Premier League, the Championship and League
+One. Edges run from the winner to the loser of each match or are labeled
+as a draw (\code{type = "neutral"}).
 
 More broadly, \code{G} is a directed igraph graph (from a data frame of
 edges, make one with \code{igraph::graph_from_data_frame()}), whose edges can
@@ -48,7 +48,7 @@ carry \code{type} and \code{weight}. An edge u -> v means u beat v; pass
 nominations).
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{url <- paste0("https://raw.githubusercontent.com/maxjerdee/community-hierarchy/main/",
-              "examples/data/international_football.gml")
+              "examples/data/english_football.gml")
 gml <- tempfile(fileext = ".gml")
 download.file(url, gml)
 G <- igraph::read_graph(gml, format = "gml")
@@ -57,34 +57,37 @@ G <- igraph::read_graph(gml, format = "gml")
 Fit model to data (Markov Chain Monte Carlo) and summarize the samples
 from the posterior distribution
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{fit <- ch_fit(G, seed = 1)   # seed set for reproducibility; about 20 seconds
-#> Warning message:
-#> The effective sample size of the partition is 13 (the bulk ESS of H_A_b; below 100), so
-#> the groups may not be reliable. Pass a larger num_samples (and num_warmup) for results to report.
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{fit <- ch_fit(G, seed = 1)   # seed set for reproducibility; about 10 seconds
 fit
-#> <ch_fit>, 2000 samples: num_groups 12.1 [11, 13], total_depth 4.39 [3.18, 5.59], alignment 0.64 [0.47, 0.85]
+#> <ch_fit>, 2000 samples: num_groups 3.0 [3, 3], total_depth 4.13 [1.22, 7.24], alignment 0.85 [0.66, 1.00]
 
 network_properties(fit)          # posterior mean, sd and 90\% interval of each parameter
-#>     parameter    mean    std  hdi_lo  hdi_hi
-#> 1  num_groups 12.1015 0.6159 11.0000 13.0000
-#> 2 total_depth  4.3905 0.8131  3.1805  5.5875
-#> 3   alignment  0.6394 0.1133  0.4750  0.8476
+#>     parameter   mean    std hdi_lo hdi_hi
+#> 1  num_groups 3.0195 0.1383 3.0000 3.0000
+#> 2 total_depth 4.1310 3.5955 1.2172 7.2432
+#> 3   alignment 0.8514 0.1352 0.6604 0.9997
 #> ...
 
 node_properties(fit)             # score and consensus group of every node
-#>        node score_mean score_std group group_score_mean
-#> 1     Spain      6.010    1.1310    10            1.574
-#> 2 Argentina      4.761    1.0760    12            2.987
-#> 3    France      4.441    1.0447     9            1.572
+#>              node score_mean score_std group group_score_mean
+#> 1       Liverpool      2.981     2.419     3            1.823
+#> 2         Arsenal      2.797     2.415     3            1.823
+#> 3 Manchester City      2.629     2.420     3            1.823
 #> ...
 }\if{html}{\out{</div>}}
 
-These results can also be used to make predictions (in this case the
-World Cup final, excluding possibility of a draw)
+The three groups are the three leagues, numbered from the lowest mean
+score: group 3 is the Premier League, 2 the Championship and 1 League
+One. The leagues meet only in cup matches, so how far apart they are is
+uncertain: every score has a standard deviation of about 2.4, while a
+club’s score relative to its league’s mean has one of about 0.35.
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{direction_probabilities(fit, "Spain", "Argentina", draws_allowed = FALSE)
-#>     Spain Argentina
-#>      0.74      0.26
+These results can also be used to make predictions, here of a match
+between the Premier League and Championship winners
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{direction_probabilities(fit, "Liverpool", "Leeds United")
+#>    Liverpool         draw Leeds United
+#>         0.74         0.17         0.08
 }\if{html}{\out{</div>}}
 
 The model and its options are documented at
@@ -96,8 +99,7 @@ The model and its options are documented at
 
 Results can also be visualized
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{plot_node_properties(fit)                       # scatter plot of scores and groups
-plot_node_properties(fit, node_labels = "all")  # ... labelling every node
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{plot_node_properties(fit, node_labels = "all")  # scatter plot of scores and groups, labelling every club
 plot_adjacency_matrix(fit)                      # network's adjacency matrix ordered by ranked groups
 plot_MCMC_entropy(fit)                          # description lengths across samples to observe MCMC mixing
 }\if{html}{\out{</div>}}

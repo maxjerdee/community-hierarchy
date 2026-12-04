@@ -76,7 +76,7 @@ void make_graph(unsigned seed) {
 
 MCMC build(const std::vector<int>& partition, int q, int seed) {
     // Depth/draws parameters default to U(0,1) draws in fit.cpp, so 0.0 is
-    // degenerate (the score prior divides by sigma_I).  Use 0.5, and give the nodes
+    // degenerate (the score prior divides by sigma_w).  Use 0.5, and give the nodes
     // distinct scores so the score-dependent terms are actually exercised.
     std::vector<double> scores(N);
     for (int i = 0; i < N; ++i) scores[i] = (i - N / 2) / static_cast<double>(N);
@@ -85,8 +85,8 @@ MCMC build(const std::vector<int>& partition, int q, int seed) {
                 true,       // variation_in fixed
                 0.5, true,  // variation_out fixed
                 0.0, true,  // degree_correction fixed
-                0.5, true,  // individual_depth fixed
-                0.5, true,  // group_depth fixed
+                0.5, true,  // within_group_depth fixed
+                0.5, true,  // between_group_depth fixed
                 0.5, true,  // draws_parameter fixed
                 seed, 0.4, 0.4, /*weighted_SBM=*/false);
 }

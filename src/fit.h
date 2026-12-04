@@ -18,8 +18,8 @@ struct FitParams {
     bool weighted_SBM = false;
 
     // Empty = the default starting state (initial_state.h): greedy modularity, and
-    // win fractions.  Given scores that are not fixed also set the starting sigma_I
-    // to their RMS, unless individual_depth(_init) is set.
+    // win fractions.  Given scores that are not fixed also set the starting sigma_w
+    // to their RMS, unless within_group_depth(_init) is set.
     std::vector<int> initial_partition;
     bool partition_fixed = false;
     std::vector<double> initial_scores;
@@ -30,10 +30,10 @@ struct FitParams {
     std::optional<double> variation_in;
     std::optional<double> variation_out;
     std::optional<double> degree_correction;
-    std::optional<double> individual_depth;
-    std::optional<double> individual_depth_init;  // starting value only, not fixed
-    std::optional<double> group_depth;
-    std::optional<double> group_depth_init;  // starting value only, not fixed
+    std::optional<double> within_group_depth;
+    std::optional<double> within_group_depth_init;  // starting value only, not fixed
+    std::optional<double> between_group_depth;
+    std::optional<double> between_group_depth_init;  // starting value only, not fixed
     std::optional<double> draws_parameter;
     std::optional<int> num_groups;
     bool num_groups_fixed = false;

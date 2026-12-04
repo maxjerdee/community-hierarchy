@@ -13,8 +13,8 @@ ch_config(
   variation_in,
   variation_out,
   degree_correction = TRUE,
-  individual_depth,
-  group_depth,
+  within_group_depth,
+  between_group_depth,
   draws_parameter,
   num_groups,
   group_attribute = NULL,
@@ -37,8 +37,8 @@ is then an error).  Default: \code{"bradley_terry_draws"} if neutral interaction
 are present, else \code{"bradley_terry"}.}
 
 \item{interaction}{\code{"coupled"}: scores modeled as group score plus an
-individual residual, with \code{group_depth} inferred.  \code{"independent"}:
-\code{group_depth} is fixed at 0, so scores and groups are inferred independently
+individual residual, with \code{between_group_depth} inferred.  \code{"independent"}:
+\code{between_group_depth} is fixed at 0, so scores and groups are inferred independently
 (unaligned).  Default \code{"coupled"}.}
 
 \item{assortative, mixing_variation, variation_in, variation_out}{Experimental;
@@ -47,10 +47,10 @@ leave out.}
 \item{degree_correction}{Whether to degree-correct the stochastic block model
 that identifies groups.  Default \code{TRUE}.}
 
-\item{individual_depth}{Typical variation of individual scores, sigma_I (> 0).
+\item{within_group_depth}{Typical variation of individual scores, sigma_w (> 0).
 Default: inferred.}
 
-\item{group_depth}{Typical variation of group scores, sigma_G (>= 0).
+\item{between_group_depth}{Typical variation of group scores, sigma_b (>= 0).
 Default: inferred.}
 
 \item{draws_parameter}{Draw propensity nu (>= 0): a draw between i and j has

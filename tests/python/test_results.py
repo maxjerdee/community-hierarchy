@@ -40,7 +40,7 @@ def test_result_getitem_shapes(small_result):
     n, d = _small_graph().number_of_nodes(), len(result.to_frame())
     assert result["scores"].shape == (n, d)
     assert result["groups"].shape == (n, d)
-    assert result["individual_depth"].shape == (d,)
+    assert result["within_group_depth"].shape == (d,)
     with pytest.raises(KeyError):
         result["nope"]
 
@@ -61,7 +61,7 @@ def test_result_network_properties_df_columns(small_result):
     params = set(npdf["parameter"])
     assert "alignment" in params
     assert "total_depth" in params
-    assert "group_depth" in params
+    assert "between_group_depth" in params
     assert "num_groups" in params
     assert len(npdf) == 11  # 9 base + total_depth + alignment
 
@@ -89,8 +89,8 @@ def test_result_network_properties_df_agrees_with_draws():
         "variation_in",
         "variation_out",
         "degree_correction",
-        "individual_depth",
-        "group_depth",
+        "within_group_depth",
+        "between_group_depth",
         "draws_parameter",
         "total_depth",
         "alignment",
@@ -361,7 +361,7 @@ def test_write_gml_uses_network_properties(tmp_path):
 
     ch.write_gml_with_inferences(_graph(), str(out), r)  # filterwarnings=error: no deprecation
     H = nx.read_gml(out)
-    for key in ("inferred_alignment_mean", "inferred_total_depth_hdi_lo", "inferred_group_depth_hdi_hi"):
+    for key in ("inferred_alignment_mean", "inferred_total_depth_hdi_lo", "inferred_between_group_depth_hdi_hi"):
         assert key in H.graph
     for row in r.node_properties_df().itertuples(index=False):
         attrs = H.nodes[str(row.node)]
@@ -385,11 +385,10 @@ def test_diagnostics_match_arviz():
     chains = sorted(s.chain_id.unique())
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        for q in ("individual_depth", "group_depth", "num_groups", "alignment", "H_A_b"):
+        for q in ("within_group_depth", "between_group_depth", "num_groups", "alignment", "H_A_b"):
             x = np.stack([s[q][s.chain_id == c].to_numpy() for c in chains])
             for col, ref in (
                 ("ess_bulk", az.ess(x, method="bulk")),
-                ("ess_tail", az.ess(x, method="tail")),
                 ("rhat", az.rhat(x)),
             ):
                 assert d.loc[q, col] == pytest.approx(float(ref), rel=1e-8, nan_ok=True), (q, col)
@@ -404,7 +403,7 @@ def test_print_summarises_the_fit(ranked_result):
 
 
 def test_print_leaves_out_a_fixed_alignment():
-    """The independent model fixes group_depth, so the alignment, at 0."""
+    """The independent model fixes between_group_depth, so the alignment, at 0."""
     r = fit(
         _graph(), Config(interaction="independent"), num_samples=20, seed=1, show_progress=False
     )

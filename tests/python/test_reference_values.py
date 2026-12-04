@@ -26,7 +26,7 @@ def test_point_eval_entropy_components():
 
     Reference: the "Pieces of the description length" subsection of
     tests/mathematica/fixtures.nb, chPointEvalComponents[Awins,
-    Aties, scores, b, rhoIn, rhoOut, cIn, cOut, alpha, nu, sigmaI, sigmaC], with
+    Aties, scores, b, rhoIn, rhoOut, cIn, cOut, alpha, nu, sigmaw, sigmaC], with
     the concentrations cIn, cOut and alpha (the core takes the corresponding
     variations).  Regenerate with tests/mathematica/generate_fixtures.wls.
     Hnu, HsigmaI, HsigmaC are the half-Cauchy priors log(pi(w^2+x^2)/(2w)), w = 4.
@@ -40,7 +40,7 @@ def test_point_eval_entropy_components():
     scores = example_row("example3_scores")
     p = example_parameters("example3_parameters")
     rho_in, rho_out, c_in, c_out, alpha, nu, sigma_i, sigma_c = (
-        p[k] for k in ("rho_in", "rho_out", "c_in", "c_out", "alpha", "nu", "sigma_I", "sigma_C")
+        p[k] for k in ("rho_in", "rho_out", "c_in", "c_out", "alpha", "nu", "sigma_w", "sigma_C")
     )
 
     ref = pd.read_csv(out_path)
@@ -63,9 +63,9 @@ def test_point_eval_entropy_components():
         _c2v(alpha),
         True,  # degree_correction ← concentration alpha
         sigma_i,
-        True,  # individual_depth σI
+        True,  # within_group_depth σI
         sigma_c,
-        True,  # group_depth σC
+        True,  # between_group_depth σC
         nu,
         True,  # draws_parameter ν
         0,
@@ -90,7 +90,7 @@ def test_point_eval_entropy_components():
         return math.log(math.pi * (w**2 + x**2) / (2.0 * w))
 
     np.testing.assert_allclose(h_hc(nu), ref["H_nu"].iloc[0], rtol=1e-6)
-    np.testing.assert_allclose(h_hc(sigma_i), ref["H_sigmaI"].iloc[0], rtol=1e-6)
+    np.testing.assert_allclose(h_hc(sigma_i), ref["H_sigmaw"].iloc[0], rtol=1e-6)
     np.testing.assert_allclose(h_hc(sigma_c), ref["H_sigmaC"].iloc[0], rtol=1e-6)
 
     # ── Internal consistency ─────────────────────────────────────────────────
@@ -267,8 +267,8 @@ def _tempering_coincidence(seed, num_chains, num_samples, timeout):
         initial_partition=list(range(n)),
         initial_scores=[0.0] * n,
         assortative=True,
-        individual_depth=1.0,
-        group_depth=2.0,
+        within_group_depth=1.0,
+        between_group_depth=2.0,
         variation_in=vi,
         variation_out=vi,
         degree_correction=vi,

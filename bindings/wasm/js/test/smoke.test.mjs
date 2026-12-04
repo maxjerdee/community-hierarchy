@@ -174,6 +174,6 @@ test("initial scores are used as given", async () => {
     num_warmup: 0, num_samples: 0, seed: 1, initialScores: s,
   }).result;
   // num_samples 0: the one recorded sample is the starting state (Python does
-  // not rescale user scores either; it starts individual_depth at their RMS).
+  // not rescale user scores either; it starts within_group_depth at their RMS).
   assert.deepEqual(Array.from(r.scoreMeans), s);
 });

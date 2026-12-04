@@ -225,10 +225,10 @@ class TestParameterDraws:
         assert abs(wasm_sample["degreeCorrection"] - 0.5) < DRAW_TOL
 
     def test_wasm_id(self, wasm_sample):
-        assert abs(wasm_sample["individualDepth"] - EXPECTED_ID_AUTO) < DRAW_TOL
+        assert abs(wasm_sample["withinGroupDepth"] - EXPECTED_ID_AUTO) < DRAW_TOL
 
     def test_wasm_gd(self, wasm_sample):
-        assert abs(wasm_sample["groupDepth"] - EXPECTED_GD_AUTO) < DRAW_TOL
+        assert abs(wasm_sample["betweenGroupDepth"] - EXPECTED_GD_AUTO) < DRAW_TOL
 
     def test_wasm_tp(self, wasm_sample):
         assert abs(wasm_sample["drawsParameter"] - EXPECTED_TP_AUTO) < DRAW_TOL
@@ -240,10 +240,10 @@ class TestParameterDraws:
         assert abs(python_params["variation_out"] - EXPECTED_VO) < DRAW_TOL
 
     def test_python_id(self, python_params):
-        assert abs(python_params["individual_depth"] - EXPECTED_ID_AUTO) < DRAW_TOL
+        assert abs(python_params["within_group_depth"] - EXPECTED_ID_AUTO) < DRAW_TOL
 
     def test_python_gd(self, python_params):
-        assert abs(python_params["group_depth"] - EXPECTED_GD_AUTO) < DRAW_TOL
+        assert abs(python_params["between_group_depth"] - EXPECTED_GD_AUTO) < DRAW_TOL
 
     def test_python_tp(self, python_params):
         assert abs(python_params["draws_parameter"] - EXPECTED_TP_AUTO) < DRAW_TOL
@@ -479,18 +479,18 @@ class TestConvergenceMultiSweep(TestConvergence):
 
 
 # ===========================================================================
-# 4. Independent coupling parity — group_depth fixed at 0.0
+# 4. Independent coupling parity — between_group_depth fixed at 0.0
 # ===========================================================================
 class TestIndependentCoupling:
     """
-    DS Config(interaction='independent') fixes group_depth=0.0 (hierarchy
+    DS Config(interaction='independent') fixes between_group_depth=0.0 (hierarchy
     decoupled from communities).  WASM must reproduce Python's exact MDL and
     consensus partition for the same seed, because:
     - The gd draw is still consumed (value_or is eager in fit.cpp), so the
       subsequent tp draw stays aligned.
-    - Both backends then pass gd=0.0 + group_depth_fixed=True to the MCMC.
+    - Both backends then pass gd=0.0 + between_group_depth_fixed=True to the MCMC.
 
-    Additionally: every sample must report group_depth == 0.0 exactly in
+    Additionally: every sample must report between_group_depth == 0.0 exactly in
     both backends.
     """
 
@@ -530,20 +530,20 @@ class TestIndependentCoupling:
             },
         )
 
-    def test_python_group_depth_is_zero(self, python_result):
+    def test_python_between_group_depth_is_zero(self, python_result):
         df = python_result.to_frame()
-        assert "group_depth" in df.columns, "samples_df() must expose group_depth"
-        for i, gd in enumerate(df["group_depth"]):
+        assert "between_group_depth" in df.columns, "samples_df() must expose between_group_depth"
+        for i, gd in enumerate(df["between_group_depth"]):
             assert gd == pytest.approx(0.0, abs=1e-12), (
-                f"Python sample {i}: group_depth={gd}, expected 0.0"
+                f"Python sample {i}: between_group_depth={gd}, expected 0.0"
             )
 
-    def test_wasm_group_depth_is_zero(self, wasm_result):
+    def test_wasm_between_group_depth_is_zero(self, wasm_result):
         for i, s in enumerate(wasm_result["samples"]):
-            gd = s.get("groupDepth", None)
-            assert gd is not None, f"sample {i} missing groupDepth field"
+            gd = s.get("betweenGroupDepth", None)
+            assert gd is not None, f"sample {i} missing betweenGroupDepth field"
             assert gd == pytest.approx(0.0, abs=1e-12), (
-                f"WASM sample {i}: groupDepth={gd}, expected 0.0"
+                f"WASM sample {i}: betweenGroupDepth={gd}, expected 0.0"
             )
 
     def test_wasm_mdl_matches_python_exactly(self, python_result, wasm_result):

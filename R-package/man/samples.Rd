@@ -15,7 +15,7 @@ the columns are
 \item \code{chain_id} (from 1) and \code{beta} (inverse temperature of the recorded
 replica);
 \item the network parameters \code{num_groups}, \code{total_depth}, \code{alignment},
-\code{individual_depth}, \code{group_depth}, \code{draws_parameter}, \code{density_in},
+\code{within_group_depth}, \code{between_group_depth}, \code{draws_parameter}, \code{density_in},
 \code{density_out}, \code{variation_in}, \code{variation_out} and \code{degree_correction};
 \item the description-length terms in nats: \code{H_A_b} (full SBM description
 length), of which \code{H_b} is the partition prior; \code{H_Adir_G_A_s_nu} (edge

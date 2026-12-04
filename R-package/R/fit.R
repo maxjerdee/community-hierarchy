@@ -36,9 +36,9 @@
 #'   undirected network (or on `group_graph`).
 #' @param initial_scores Starting scores, one per node, used as given.  Default:
 #'   (wins - losses) / (wins + losses + draws) over distinct opponents.
-#' @param initial_individual_depth Starting value of the inferred sigma_I (> 0).
+#' @param initial_within_group_depth Starting value of the inferred sigma_w (> 0).
 #'   Default: drawn from the hyperprior.
-#' @param initial_group_depth Starting value of the inferred sigma_G (>= 0).
+#' @param initial_between_group_depth Starting value of the inferred sigma_b (>= 0).
 #'   Default: drawn from the hyperprior.
 #' @param num_groups_fixed Hold the number of groups at that of the initial
 #'   partition (`ch_config(num_groups = q)` fixes it at q).  Default `FALSE`.
@@ -71,8 +71,8 @@ ch_fit <- function(G, config = ch_config(), group_graph = NULL,
                    num_warmup = 200, sweeps_per_sample = 10,
                    num_tempering_chains = 1,
                    merge_split_enabled = TRUE, initial_partition = NULL,
-                   initial_scores = NULL, initial_individual_depth = NULL,
-                   initial_group_depth = NULL, num_groups_fixed = FALSE, seed = NULL,
+                   initial_scores = NULL, initial_within_group_depth = NULL,
+                   initial_between_group_depth = NULL, num_groups_fixed = FALSE, seed = NULL,
                    timeout = NULL, show_progress = interactive()) {
   if (!inherits(config, "ch_config")) stop("config must come from ch_config().", call. = FALSE)
   g <- as_directed_graph(G)
@@ -102,10 +102,10 @@ ch_fit <- function(G, config = ch_config(), group_graph = NULL,
   if (!(is_number(seed) && seed == round(seed) && seed >= 0 && seed < 2^30)) {
     stop("seed must be a whole number in [0, 2^30).", call. = FALSE)
   }
-  for (name in c("initial_individual_depth", "initial_group_depth")) {
+  for (name in c("initial_within_group_depth", "initial_between_group_depth")) {
     x <- get(name)
-    if (!is.null(x) && !(is_number(x) && (x > 0 || (x == 0 && name == "initial_group_depth")))) {
-      stop(name, if (name == "initial_group_depth") " must be >= 0." else " must be > 0.",
+    if (!is.null(x) && !(is_number(x) && (x > 0 || (x == 0 && name == "initial_between_group_depth")))) {
+      stop(name, if (name == "initial_between_group_depth") " must be >= 0." else " must be > 0.",
            call. = FALSE)
     }
   }
@@ -147,23 +147,23 @@ ch_fit <- function(G, config = ch_config(), group_graph = NULL,
     }
   }
   # NULL: the core's default (win fractions).  Given scores that are not fixed start
-  # sigma_I at their RMS (also in the core).
+  # sigma_w at their RMS (also in the core).
   if (!is.null(initial_scores) && (!is.numeric(initial_scores) || length(initial_scores) != n ||
                                    any(!is.finite(initial_scores)))) {
     stop("initial_scores must be ", n, " finite numbers, one per node.", call. = FALSE)
   }
 
   opts <- c(model, run, list(
-    initial_individual_depth = initial_individual_depth, initial_group_depth = initial_group_depth,
+    initial_within_group_depth = initial_within_group_depth, initial_between_group_depth = initial_between_group_depth,
     num_groups_fixed = num_groups_fixed, weighted_SBM = weighted_SBM,
 
     merge_split_enabled = merge_split_enabled, seed = as.integer(seed),
     timeout = if (is.null(timeout)) Inf else as.numeric(timeout)))
   opts <- opts[!vapply(opts, is.null, logical(1))]
   # C++ reads absent optional entries as NULL (inferred).
-  for (name in c("variation_in", "variation_out", "individual_depth", "group_depth",
-                 "draws_parameter", "num_groups", "initial_individual_depth",
-                 "initial_group_depth")) {
+  for (name in c("variation_in", "variation_out", "within_group_depth", "between_group_depth",
+                 "draws_parameter", "num_groups", "initial_within_group_depth",
+                 "initial_between_group_depth")) {
     if (!name %in% names(opts)) opts[name] <- list(NULL)
   }
 

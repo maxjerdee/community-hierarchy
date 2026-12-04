@@ -112,7 +112,7 @@ export async function runFit(core, job, { onProgress, isCancelled } = {}) {
       o.degree_correction_mode ?? 1,
       // weighted_sbm: 1 = model real-valued edge weights via uniform simplex prior (H_W term)
       o.weighted_sbm ?? 0,
-      // independent_coupling: 1 = fix group_depth at 0.0 (hierarchy decoupled from communities)
+      // independent_coupling: 1 = fix between_group_depth at 0.0 (hierarchy decoupled from communities)
       o.independent_coupling ?? 0,
       // variation_in / variation_out: a fixed mixing variation (the model presets);
       // negative = inferred.  Default 0.5 / 0.5 with assortative false: the
@@ -185,8 +185,8 @@ export async function runFit(core, job, { onProgress, isCancelled } = {}) {
         descriptionLength: s.description_length,
         hAdirGAsNu: s.H_Adir_G_A_s_nu,
         hSGbDepths: s.H_s_G_b_depths,
-        individualDepth: s.individual_depth,
-        groupDepth: s.group_depth,
+        withinGroupDepth: s.within_group_depth,
+        betweenGroupDepth: s.between_group_depth,
         variationIn: s.variation_in,
         variationOut: s.variation_out,
         degreeCorrection: s.degree_correction,

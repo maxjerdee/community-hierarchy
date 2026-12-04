@@ -37,8 +37,8 @@ _MIXING_VARIATIONS = ("general", "simple", "none", "internal", "external")
 _MODEL_SETTINGS = (
     "variation_in",
     "variation_out",
-    "individual_depth",
-    "group_depth",
+    "within_group_depth",
+    "between_group_depth",
     "draws_parameter",
     "num_groups",
 )
@@ -78,9 +78,9 @@ def _check_model(config: "Config") -> None:
             raise ValueError(f"{name} must be a finite number or None (infer), got {x!r}.")
         if name in ("variation_in", "variation_out") and not 0.0 <= x <= 1.0:
             raise ValueError(f"{name} must be in [0, 1] or None (infer), got {x!r}.")
-        if name == "individual_depth" and not x > 0.0:
-            raise ValueError(f"individual_depth must be positive, got {x!r}.")
-        if name in ("group_depth", "draws_parameter") and not x >= 0.0:
+        if name == "within_group_depth" and not x > 0.0:
+            raise ValueError(f"within_group_depth must be positive, got {x!r}.")
+        if name in ("between_group_depth", "draws_parameter") and not x >= 0.0:
             raise ValueError(f"{name} must be non-negative, got {x!r}.")
         if name == "num_groups" and not (x >= 1 and x == int(x)):
             raise ValueError(f"num_groups must be a positive integer or None (infer), got {x!r}.")
@@ -94,11 +94,11 @@ def _check_model(config: "Config") -> None:
             f"draws_parameter={config.draws_parameter!r} was given. Use "
             "hierarchy_model='bradley_terry_draws' to model draws."
         )
-    if config.interaction == "independent" and nonzero(config.group_depth):
+    if config.interaction == "independent" and nonzero(config.between_group_depth):
         raise ValueError(
-            f"interaction='independent' fixes group_depth at 0, but "
-            f"group_depth={config.group_depth!r} was given. Use interaction='coupled' "
-            "to fit group_depth."
+            f"interaction='independent' fixes between_group_depth at 0, but "
+            f"between_group_depth={config.between_group_depth!r} was given. Use interaction='coupled' "
+            "to fit between_group_depth."
         )
 
 
@@ -140,13 +140,13 @@ class Config:
     hierarchy_model : {"bradley_terry", "bradley_terry_draws"}, optional
         Model of the interaction outcomes: ``"bradley_terry_draws"``, the Davidson model, or the standard Bradley-Terry ``"bradley_terry"``.  Default: ``"bradley_terry_draws"`` if neutral interactions are present, else ``"bradley_terry"``.
     interaction : {"coupled", "independent"}
-        ``"coupled"``: scores modeled as group score plus an individual residual, with ``group_depth`` inferred.  ``"independent"``: ``group_depth`` is fixed at 0, so scores and groups are inferred independently (unaligned).  Default ``"coupled"``.
+        ``"coupled"``: scores modeled as group score plus an individual residual, with ``between_group_depth`` inferred.  ``"independent"``: ``between_group_depth`` is fixed at 0, so scores and groups are inferred independently (unaligned).  Default ``"coupled"``.
     degree_correction : bool
         Whether to degree-correct the stochastic block model that identifies groups.  Default True.
-    individual_depth : float, optional
-        Typical variation of individual scores, sigma_I (> 0).  Default: inferred.
-    group_depth : float, optional
-        Typical variation of group scores, sigma_G (>= 0).  Default: inferred.
+    within_group_depth : float, optional
+        Typical variation of individual scores, sigma_w (> 0).  Default: inferred.
+    between_group_depth : float, optional
+        Typical variation of group scores, sigma_b (>= 0).  Default: inferred.
     draws_parameter : float, optional
         Draw propensity nu (>= 0): a draw between i and j has weight ``nu * exp((s_i + s_j) / 2)`` against ``exp(s_i)`` and ``exp(s_j)`` for the two wins.  Default: inferred.
     num_groups : int, optional
@@ -172,8 +172,8 @@ class Config:
     variation_in: object = _UNSET  # float | None | _UNSET
     variation_out: object = _UNSET  # float | None | _UNSET
     degree_correction: bool = True
-    individual_depth: object = _UNSET  # float | None | _UNSET
-    group_depth: object = _UNSET  # float | None | _UNSET
+    within_group_depth: object = _UNSET  # float | None | _UNSET
+    between_group_depth: object = _UNSET  # float | None | _UNSET
     draws_parameter: object = _UNSET  # float | None | _UNSET
     num_groups: object = _UNSET  # int | None | _UNSET
     group_attribute: Optional[str] = None

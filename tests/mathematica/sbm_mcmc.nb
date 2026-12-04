@@ -15768,8 +15768,8 @@ faf390711569"],
 
 Cell[BoxData[
  RowBox[{
-  RowBox[{"HscoresGb\[Sigma]I\[Sigma]C", "[", 
-   RowBox[{"scores_", ",", "b_", ",", "\[Sigma]I_", ",", "\[Sigma]C_"}], 
+  RowBox[{"HscoresGb\[Sigma]w\[Sigma]C", "[", 
+   RowBox[{"scores_", ",", "b_", ",", "\[Sigma]w_", ",", "\[Sigma]C_"}], 
    "]"}], ":=", 
   RowBox[{"Module", "[", 
    RowBox[{
@@ -15780,7 +15780,7 @@ Cell[BoxData[
      RowBox[{"n", "=", 
       RowBox[{"Length", "[", "scores", "]"}]}], ";", 
      RowBox[{"t", "=", 
-      RowBox[{"scores", "/", "\[Sigma]I"}]}], ";", 
+      RowBox[{"scores", "/", "\[Sigma]w"}]}], ";", 
      RowBox[{"q", "=", 
       RowBox[{"Max", "[", "b", "]"}]}], ";", "\[IndentingNewLine]", 
      RowBox[{"nb", "=", 
@@ -15824,7 +15824,7 @@ Cell[BoxData[
                RowBox[{"[", "r", "]"}], "]"}], " ", 
               RowBox[{
                RowBox[{"\[Sigma]C", "^", "2"}], "/", 
-               RowBox[{"\[Sigma]I", "^", "2"}]}]}]}], "]"}]}]}], ";", 
+               RowBox[{"\[Sigma]w", "^", "2"}]}]}]}], "]"}]}]}], ";", 
          "\[IndentingNewLine]", 
          RowBox[{
           RowBox[{"-", 
@@ -15838,7 +15838,7 @@ Cell[BoxData[
                 RowBox[{"b", "[", 
                  RowBox[{"[", "i", "]"}], "]"}], "==", "r"}], ",", 
                RowBox[{"fr", "*", 
-                RowBox[{"\[Sigma]C", "/", "\[Sigma]I"}], " ", 
+                RowBox[{"\[Sigma]C", "/", "\[Sigma]w"}], " ", 
                 RowBox[{"t", "[", 
                  RowBox[{"[", "i", "]"}], "]"}]}], ",", "0"}], "]"}], ",", 
              RowBox[{"{", 
@@ -15856,7 +15856,7 @@ Cell[BoxData[
 
 Cell["\<\
 Note that this is really the distribution of the scaled scores t_i = scores/\
-\[Sigma]I\
+\[Sigma]w\
 \>", "Text",
  CellChangeTimes->{{3.9792242229473915`*^9, 
   3.9792242383037834`*^9}},ExpressionUUID->"5fed0c57-9d5e-4a49-8756-\
@@ -15864,8 +15864,8 @@ d4ebbb1739f2"],
 
 Cell[BoxData[
  RowBox[{
-  RowBox[{"HscoresGb\[Sigma]I\[Sigma]CParts", "[", 
-   RowBox[{"scores_", ",", "b_", ",", "\[Sigma]I_", ",", "\[Sigma]C_"}], 
+  RowBox[{"HscoresGb\[Sigma]w\[Sigma]CParts", "[", 
+   RowBox[{"scores_", ",", "b_", ",", "\[Sigma]w_", ",", "\[Sigma]C_"}], 
    "]"}], ":=", 
   RowBox[{"Module", "[", 
    RowBox[{
@@ -15876,7 +15876,7 @@ Cell[BoxData[
      RowBox[{"n", "=", 
       RowBox[{"Length", "[", "scores", "]"}]}], ";", 
      RowBox[{"t", "=", 
-      RowBox[{"scores", "/", "\[Sigma]I"}]}], ";", 
+      RowBox[{"scores", "/", "\[Sigma]w"}]}], ";", 
      RowBox[{"q", "=", 
       RowBox[{"Max", "[", "b", "]"}]}], ";", "\[IndentingNewLine]", 
      RowBox[{"nb", "=", 
@@ -15921,7 +15921,7 @@ Cell[BoxData[
                 RowBox[{"[", "r", "]"}], "]"}], " ", 
                RowBox[{
                 RowBox[{"\[Sigma]C", "^", "2"}], "/", 
-                RowBox[{"\[Sigma]I", "^", "2"}]}]}]}], "]"}]}]}], ";", 
+                RowBox[{"\[Sigma]w", "^", "2"}]}]}]}], "]"}]}]}], ";", 
           RowBox[{"{", 
            RowBox[{"fr", ",", "\[IndentingNewLine]", 
             RowBox[{
@@ -15936,7 +15936,7 @@ Cell[BoxData[
                    RowBox[{"b", "[", 
                     RowBox[{"[", "i", "]"}], "]"}], "==", "r"}], ",", 
                   RowBox[{"fr", "*", 
-                   RowBox[{"\[Sigma]C", "/", "\[Sigma]I"}], " ", 
+                   RowBox[{"\[Sigma]C", "/", "\[Sigma]w"}], " ", 
                    RowBox[{"t", "[", 
                     RowBox[{"[", "i", "]"}], "]"}]}], ",", "0"}], "]"}], ",", 
                 
@@ -15957,7 +15957,7 @@ Cell[BoxData[
   RowBox[{
    RowBox[{"Exp", "[", 
     RowBox[{"-", 
-     RowBox[{"HscoresGb\[Sigma]I\[Sigma]C", "[", 
+     RowBox[{"HscoresGb\[Sigma]w\[Sigma]C", "[", 
       RowBox[{
        RowBox[{"{", 
         RowBox[{
@@ -16013,9 +16013,9 @@ Cell["Parameters", "Subsubsection",
 
 Cell[BoxData[
  RowBox[{
-  RowBox[{"H\[Sigma]I", "[", "\[Sigma]I_", "]"}], ":=", 
+  RowBox[{"H\[Sigma]w", "[", "\[Sigma]w_", "]"}], ":=", 
   RowBox[{"HhalfCauchy", "[", 
-   RowBox[{"\[Sigma]I", ",", "4"}], "]"}]}]], "Input",
+   RowBox[{"\[Sigma]w", ",", "4"}], "]"}]}]], "Input",
  CellChangeTimes->{
   3.9792274071065025`*^9, {3.9792274792199097`*^9, 3.9792274906223183`*^9}, {
    3.9792278509131336`*^9, 3.9792278562002163`*^9}},
@@ -16049,11 +16049,11 @@ Cell[BoxData[
  RowBox[{
   RowBox[{
   "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\[Nu]\
-\[Sigma]I\[Sigma]CParts", "[", 
+\[Sigma]w\[Sigma]CParts", "[", 
    RowBox[{
    "Awins_", ",", "Aties_", ",", "scores_", ",", "b_", ",", "\[Rho]In_", ",", 
     "\[Rho]Out_", ",", "\[Lambda]In_", ",", "\[Lambda]Out_", ",", "\[Alpha]_",
-     ",", "\[Nu]_", ",", "\[Sigma]I_", ",", "\[Sigma]C_"}], "]"}], ":=", 
+     ",", "\[Nu]_", ",", "\[Sigma]w_", ",", "\[Sigma]C_"}], "]"}], ":=", 
   RowBox[{"Module", "[", 
    RowBox[{
     RowBox[{"{", "Aun", "}"}], ",", 
@@ -16073,11 +16073,11 @@ Cell[BoxData[
         RowBox[{
         "Awins", ",", "Aties", ",", "Aun", ",", "scores", ",", "\[Nu]"}], 
         "]"}], ",", 
-       RowBox[{"HscoresGb\[Sigma]I\[Sigma]C", "[", 
-        RowBox[{"scores", ",", "b", ",", "\[Sigma]I", ",", "\[Sigma]C"}], 
+       RowBox[{"HscoresGb\[Sigma]w\[Sigma]C", "[", 
+        RowBox[{"scores", ",", "b", ",", "\[Sigma]w", ",", "\[Sigma]C"}], 
         "]"}], ",", 
        RowBox[{"H\[Nu]", "[", "\[Nu]", "]"}], ",", 
-       RowBox[{"H\[Sigma]I", "[", "\[Sigma]I", "]"}], ",", 
+       RowBox[{"H\[Sigma]w", "[", "\[Sigma]w", "]"}], ",", 
        RowBox[{"H\[Sigma]C", "[", "\[Sigma]C", "]"}]}], "}"}]}]}], 
    "\[IndentingNewLine]", "]"}]}]], "Input",
  CellChangeTimes->{{3.990752277029993*^9, 3.9907522863927307`*^9}, {
@@ -16091,19 +16091,19 @@ Cell[BoxData[
  RowBox[{
   RowBox[{
   "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\[Nu]\
-\[Sigma]I\[Sigma]C", "[", 
+\[Sigma]w\[Sigma]C", "[", 
    RowBox[{
    "Awins_", ",", "Aties_", ",", "scores_", ",", "b_", ",", "\[Rho]In_", ",", 
     "\[Rho]Out_", ",", "\[Lambda]In_", ",", "\[Lambda]Out_", ",", "\[Alpha]_",
-     ",", "\[Nu]_", ",", "\[Sigma]I_", ",", "\[Sigma]C_"}], "]"}], ":=", 
+     ",", "\[Nu]_", ",", "\[Sigma]w_", ",", "\[Sigma]C_"}], "]"}], ":=", 
   RowBox[{"Total", "[", 
    RowBox[{
    "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\[Nu]\
-\[Sigma]I\[Sigma]CParts", "[", 
+\[Sigma]w\[Sigma]CParts", "[", 
     RowBox[{
     "Awins", ",", "Aties", ",", "scores", ",", "b", ",", "\[Rho]In", ",", 
      "\[Rho]Out", ",", "\[Lambda]In", ",", "\[Lambda]Out", ",", "\[Alpha]", ",",
-      "\[Nu]", ",", "\[Sigma]I", ",", "\[Sigma]C"}], "]"}], "]"}]}]], "Input",\
+      "\[Nu]", ",", "\[Sigma]w", ",", "\[Sigma]C"}], "]"}], "]"}]}]], "Input",\
 
  CellChangeTimes->{{3.990754397377531*^9, 3.9907544440937157`*^9}},
  CellLabel->"In[56]:=",ExpressionUUID->"c190981e-7e03-2c42-808c-fed7961a57aa"]
@@ -16224,7 +16224,7 @@ Cell[BoxData[
  RowBox[{
   RowBox[{
   "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\[Nu]\
-\[Sigma]I\[Sigma]CParts", "[", 
+\[Sigma]w\[Sigma]CParts", "[", 
    RowBox[{"Awins", ",", "Aties", ",", 
     RowBox[{"{", 
      RowBox[{"1", ",", "2", ",", "3"}], "}"}], ",", 
@@ -16418,7 +16418,7 @@ Cell[BoxData[
         RowBox[{"-", 
          RowBox[{
          "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
           RowBox[{"Awins", ",", "Aties", ",", 
            RowBox[{"{", 
             RowBox[{
@@ -16455,7 +16455,7 @@ Cell[BoxData[
        RowBox[{"-", 
         RowBox[{
         "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
          RowBox[{"Awins", ",", "Aties", ",", 
           RowBox[{"{", 
            RowBox[{
@@ -16710,7 +16710,7 @@ Cell[BoxData[
         RowBox[{"-", 
          RowBox[{
          "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
           RowBox[{"Awins", ",", "Aties", ",", 
            RowBox[{"{", 
             RowBox[{
@@ -16747,7 +16747,7 @@ Cell[BoxData[
        RowBox[{"-", 
         RowBox[{
         "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
          RowBox[{"Awins", ",", "Aties", ",", 
           RowBox[{"{", 
            RowBox[{
@@ -17054,7 +17054,7 @@ Cell[BoxData[
         RowBox[{"-", 
          RowBox[{
          "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
           RowBox[{"Awins", ",", "Aties", ",", 
            RowBox[{"{", 
             RowBox[{
@@ -17091,7 +17091,7 @@ Cell[BoxData[
        RowBox[{"-", 
         RowBox[{
         "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
          RowBox[{"Awins", ",", "Aties", ",", 
           RowBox[{"{", 
            RowBox[{
@@ -19290,7 +19290,7 @@ Cell[BoxData[
         RowBox[{"-", 
          RowBox[{
          "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
           RowBox[{"Awins", ",", "Aties", ",", 
            RowBox[{"{", 
             RowBox[{
@@ -19327,7 +19327,7 @@ Cell[BoxData[
        RowBox[{"-", 
         RowBox[{
         "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
          RowBox[{"Awins", ",", "Aties", ",", 
           RowBox[{"{", 
            RowBox[{
@@ -19417,7 +19417,7 @@ Cell[BoxData[
         RowBox[{"-", 
          RowBox[{
          "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
           RowBox[{"Awins", ",", "Aties", ",", 
            RowBox[{"{", 
             RowBox[{
@@ -19454,7 +19454,7 @@ Cell[BoxData[
        RowBox[{"-", 
         RowBox[{
         "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
          RowBox[{"Awins", ",", "Aties", ",", 
           RowBox[{"{", 
            RowBox[{
@@ -19742,7 +19742,7 @@ Cell[BoxData[
         RowBox[{"-", 
          RowBox[{
          "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
           RowBox[{"Awins", ",", "Aties", ",", 
            RowBox[{"{", 
             RowBox[{
@@ -19779,7 +19779,7 @@ Cell[BoxData[
        RowBox[{"-", 
         RowBox[{
         "HAwinsAtiesscoresb\[Rho]In\[Rho]Out\[Lambda]In\[Lambda]Out\[Alpha]\
-\[Nu]\[Sigma]I\[Sigma]C", "[", 
+\[Nu]\[Sigma]w\[Sigma]C", "[", 
          RowBox[{"Awins", ",", "Aties", ",", 
           RowBox[{"{", 
            RowBox[{
@@ -20028,10 +20028,10 @@ Cell[BoxData[
        RowBox[{"s", "[", "1", "]"}], ",", 
        RowBox[{"s", "[", "2", "]"}], ",", 
        RowBox[{"s", "[", "3", "]"}]}], "}"}], ",", "0.000001"}], "]"}], ",", 
-   RowBox[{"HscoresGb\[Sigma]I\[Sigma]C", "[", 
-    RowBox[{"scores", ",", "b", ",", "\[Sigma]I", ",", "\[Sigma]C"}], "]"}], ",", 
+   RowBox[{"HscoresGb\[Sigma]w\[Sigma]C", "[", 
+    RowBox[{"scores", ",", "b", ",", "\[Sigma]w", ",", "\[Sigma]C"}], "]"}], ",", 
    RowBox[{"H\[Nu]", "[", "\[Nu]", "]"}], ",", 
-   RowBox[{"H\[Sigma]I", "[", "\[Sigma]I", "]"}], ",", 
+   RowBox[{"H\[Sigma]w", "[", "\[Sigma]w", "]"}], ",", 
    RowBox[{"H\[Sigma]C", "[", "\[Sigma]C", "]"}]}], "}"}]], "Input",
  CellChangeTimes->{{3.9907546732472935`*^9, 3.9907547048712406`*^9}, {
   3.990754781373699*^9, 3.9907547819937897`*^9}, {3.9907549031181755`*^9, 
@@ -20155,7 +20155,7 @@ Cell[BoxData[
               TemplateBox[{"b"}, "ImplicitList"]},
              "SymbolicZerosArray"], "\[LeftDoubleBracket]", "r", 
             "\[RightDoubleBracket]"}]}], 
-          SuperscriptBox["\[Sigma]I", "2"]]}]]], "]"}]}]}], ",", 
+          SuperscriptBox["\[Sigma]w", "2"]]}]]], "]"}]}]}], ",", 
    RowBox[{"Log", "[", 
     RowBox[{"2", " ", "\[Pi]", " ", 
      RowBox[{"(", 
@@ -20167,7 +20167,7 @@ Cell[BoxData[
      RowBox[{"(", 
       RowBox[{"1", "+", 
        FractionBox[
-        SuperscriptBox["\[Sigma]I", "2"], "16"]}], ")"}]}], "]"}], ",", 
+        SuperscriptBox["\[Sigma]w", "2"], "16"]}], ")"}]}], "]"}], ",", 
    RowBox[{"Log", "[", 
     RowBox[{"2", " ", "\[Pi]", " ", 
      RowBox[{"(", 
@@ -20299,7 +20299,7 @@ Cell[BoxData[
            RowBox[{"s", "[", "2", "]"}], ",", 
            RowBox[{"s", "[", "3", "]"}]}], "}"}], ",", "\[Nu]"}], "]"}], "+", 
        
-       RowBox[{"HscoresGb\[Sigma]I\[Sigma]C", "[", 
+       RowBox[{"HscoresGb\[Sigma]w\[Sigma]C", "[", 
         RowBox[{
          RowBox[{"{", 
           RowBox[{
@@ -20307,7 +20307,7 @@ Cell[BoxData[
            RowBox[{"s", "[", "2", "]"}], ",", 
            RowBox[{"s", "[", "3", "]"}]}], "}"}], ",", 
          RowBox[{"{", 
-          RowBox[{"1", ",", "1", ",", "2"}], "}"}], ",", "\[Sigma]I", ",", 
+          RowBox[{"1", ",", "1", ",", "2"}], "}"}], ",", "\[Sigma]w", ",", 
          "\[Sigma]C"}], "]"}]}], ")"}]}], "]"}], ",", 
    RowBox[{"{", 
     RowBox[{
@@ -20335,9 +20335,9 @@ Cell[BoxData[
 SuperscriptBox[\\\"\[ExponentialE]\\\", RowBox[{RowBox[{\\\"s\\\", \\\"[\\\", \
 \\\"1\\\", \\\"]\\\"}], \\\"-\\\", FractionBox[SuperscriptBox[RowBox[{\\\"s\\\
 \", \\\"[\\\", \\\"1\\\", \\\"]\\\"}], \\\"2\\\"], \
-SuperscriptBox[\\\"\[Sigma]I\\\", \\\"2\\\"]], \\\"-\\\", \
+SuperscriptBox[\\\"\[Sigma]w\\\", \\\"2\\\"]], \\\"-\\\", \
 FractionBox[SuperscriptBox[RowBox[{\\\"s\\\", \\\"[\\\", \\\"2\\\", \
-\\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]I\\\", \\\"2\\\"]], \\\"+\
+\\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]w\\\", \\\"2\\\"]], \\\"+\
 \\\", FractionBox[RowBox[{SuperscriptBox[\\\"\[Sigma]C\\\", \\\"2\\\"], \\\" \
 \\\", SuperscriptBox[RowBox[{\\\"(\\\", RowBox[{RowBox[{\\\"s\\\", \\\"[\\\", \
 \\\"1\\\", \\\"]\\\"}], \\\"+\\\", RowBox[{\\\"s\\\", \\\"[\\\", \\\"2\\\", \
@@ -20346,16 +20346,16 @@ FractionBox[SuperscriptBox[RowBox[{\\\"s\\\", \\\"[\\\", \\\"2\\\", \
 \\\"2\\\", \\\"\[RightSkeleton]\\\"}], \\\"]\\\"}], \\\" \\\", \
 RowBox[{\\\"Power\\\", \\\"[\\\", RowBox[{\\\"\[LeftSkeleton]\\\", \\\"2\\\", \
 \\\"\[RightSkeleton]\\\"}], \\\"]\\\"}]}], \\\"+\\\", SuperscriptBox[\\\"\
-\[Sigma]I\\\", \\\"4\\\"]}]], \\\"-\\\", \
+\[Sigma]w\\\", \\\"4\\\"]}]], \\\"-\\\", \
 FractionBox[SuperscriptBox[RowBox[{\\\"s\\\", \\\"[\\\", \\\"3\\\", \
-\\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]I\\\", \\\"2\\\"]], \\\"+\
+\\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]w\\\", \\\"2\\\"]], \\\"+\
 \\\", FractionBox[RowBox[{SuperscriptBox[\\\"\[Sigma]C\\\", \\\"2\\\"], \\\" \
 \\\", SuperscriptBox[RowBox[{\\\"s\\\", \\\"[\\\", \\\"3\\\", \\\"]\\\"}], \\\
 \"2\\\"]}], RowBox[{RowBox[{RowBox[{\\\"Power\\\", \\\"[\\\", RowBox[{\\\"\
 \[LeftSkeleton]\\\", \\\"2\\\", \\\"\[RightSkeleton]\\\"}], \\\"]\\\"}], \\\" \
 \\\", RowBox[{\\\"Power\\\", \\\"[\\\", RowBox[{\\\"\[LeftSkeleton]\\\", \
 \\\"2\\\", \\\"\[RightSkeleton]\\\"}], \\\"]\\\"}]}], \\\"+\\\", \
-SuperscriptBox[\\\"\[Sigma]I\\\", \\\"4\\\"]}]]}]], \\\" \\\", \
+SuperscriptBox[\\\"\[Sigma]w\\\", \\\"4\\\"]}]]}]], \\\" \\\", \
 \\\"\[Nu]\\\"}], RowBox[{SuperscriptBox[\\\"\[Pi]\\\", RowBox[{\\\"3\\\", \
 \\\"/\\\", \\\"2\\\"}]], \\\" \\\", SuperscriptBox[RowBox[{\\\"(\\\", \
 RowBox[{SuperscriptBox[\\\"\[ExponentialE]\\\", RowBox[{\\\"s\\\", \\\"[\\\", \
@@ -20363,10 +20363,10 @@ RowBox[{SuperscriptBox[\\\"\[ExponentialE]\\\", RowBox[{\\\"s\\\", \\\"[\\\", \
 RowBox[{\\\"s\\\", \\\"[\\\", \\\"2\\\", \\\"]\\\"}]], \\\"+\\\", \\\"\[Nu]\\\
 \"}], \\\")\\\"}], \\\"2\\\"], \\\" \\\", SqrtBox[RowBox[{\\\"1\\\", \
 \\\"+\\\", FractionBox[SuperscriptBox[\\\"\[Sigma]C\\\", \\\"2\\\"], \
-SuperscriptBox[\\\"\[Sigma]I\\\", \\\"2\\\"]]}]], \\\" \\\", SqrtBox[RowBox[{\
+SuperscriptBox[\\\"\[Sigma]w\\\", \\\"2\\\"]]}]], \\\" \\\", SqrtBox[RowBox[{\
 \\\"1\\\", \\\"+\\\", FractionBox[RowBox[{\\\"2\\\", \\\" \\\", \
 SuperscriptBox[\\\"\[Sigma]C\\\", \\\"2\\\"]}], \
-SuperscriptBox[\\\"\[Sigma]I\\\", \\\"2\\\"]]}]]}]]\\) does not converge on \
+SuperscriptBox[\\\"\[Sigma]w\\\", \\\"2\\\"]]}]]}]]\\) does not converge on \
 \\!\\(\\*RowBox[{\\\"{\\\", RowBox[{RowBox[{\\\"-\\\", \\\"\[Infinity]\\\"}], \
 \\\",\\\", \\\"\[Infinity]\\\"}], \\\"}\\\"}]\\).\"", 2, 297, 30, 
    24239084772194248617, "Local"},
@@ -20383,9 +20383,9 @@ Cell[BoxData[
    "\"Integral of \\!\\(\\*FractionBox[RowBox[{SuperscriptBox[\\\"\
 \[ExponentialE]\\\", RowBox[{RowBox[{\\\"s\\\", \\\"[\\\", \\\"1\\\", \\\"]\\\
 \"}], \\\"-\\\", FractionBox[SuperscriptBox[RowBox[{\\\"s\\\", \\\"[\\\", \
-\\\"1\\\", \\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]I\\\", \\\"2\\\
+\\\"1\\\", \\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]w\\\", \\\"2\\\
 \"]], \\\"-\\\", FractionBox[SuperscriptBox[RowBox[{\\\"s\\\", \\\"[\\\", \
-\\\"2\\\", \\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]I\\\", \\\"2\\\
+\\\"2\\\", \\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]w\\\", \\\"2\\\
 \"]], \\\"+\\\", FractionBox[RowBox[{SuperscriptBox[\\\"\[Sigma]C\\\", \
 \\\"2\\\"], \\\" \\\", SuperscriptBox[RowBox[{\\\"(\\\", \
 RowBox[{RowBox[{\\\"s\\\", \\\"[\\\", \\\"1\\\", \\\"]\\\"}], \\\"+\\\", \
@@ -20395,16 +20395,16 @@ RowBox[{\\\"s\\\", \\\"[\\\", \\\"2\\\", \\\"]\\\"}]}], \\\")\\\"}], \
 \\\"\[RightSkeleton]\\\"}], \\\"]\\\"}], \\\" \\\", RowBox[{\\\"Power\\\", \\\
 \"[\\\", RowBox[{\\\"\[LeftSkeleton]\\\", \\\"2\\\", \
 \\\"\[RightSkeleton]\\\"}], \\\"]\\\"}]}], \\\"+\\\", SuperscriptBox[\\\"\
-\[Sigma]I\\\", \\\"4\\\"]}]], \\\"-\\\", \
+\[Sigma]w\\\", \\\"4\\\"]}]], \\\"-\\\", \
 FractionBox[SuperscriptBox[RowBox[{\\\"s\\\", \\\"[\\\", \\\"3\\\", \
-\\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]I\\\", \\\"2\\\"]], \\\"+\
+\\\"]\\\"}], \\\"2\\\"], SuperscriptBox[\\\"\[Sigma]w\\\", \\\"2\\\"]], \\\"+\
 \\\", FractionBox[RowBox[{SuperscriptBox[\\\"\[Sigma]C\\\", \\\"2\\\"], \\\" \
 \\\", SuperscriptBox[RowBox[{\\\"s\\\", \\\"[\\\", \\\"3\\\", \\\"]\\\"}], \\\
 \"2\\\"]}], RowBox[{RowBox[{RowBox[{\\\"Power\\\", \\\"[\\\", RowBox[{\\\"\
 \[LeftSkeleton]\\\", \\\"2\\\", \\\"\[RightSkeleton]\\\"}], \\\"]\\\"}], \\\" \
 \\\", RowBox[{\\\"Power\\\", \\\"[\\\", RowBox[{\\\"\[LeftSkeleton]\\\", \
 \\\"2\\\", \\\"\[RightSkeleton]\\\"}], \\\"]\\\"}]}], \\\"+\\\", \
-SuperscriptBox[\\\"\[Sigma]I\\\", \\\"4\\\"]}]]}]], \\\" \\\", \
+SuperscriptBox[\\\"\[Sigma]w\\\", \\\"4\\\"]}]]}]], \\\" \\\", \
 \\\"\[Nu]\\\"}], SuperscriptBox[RowBox[{\\\"(\\\", \
 RowBox[{SuperscriptBox[\\\"\[ExponentialE]\\\", RowBox[{\\\"s\\\", \\\"[\\\", \
 \\\"1\\\", \\\"]\\\"}]], \\\"+\\\", SuperscriptBox[\\\"\[ExponentialE]\\\", \
@@ -20444,11 +20444,11 @@ Cell[BoxData[
             FractionBox[
              SuperscriptBox[
               RowBox[{"s", "[", "1", "]"}], "2"], 
-             SuperscriptBox["\[Sigma]I", "2"]], "-", 
+             SuperscriptBox["\[Sigma]w", "2"]], "-", 
             FractionBox[
              SuperscriptBox[
               RowBox[{"s", "[", "2", "]"}], "2"], 
-             SuperscriptBox["\[Sigma]I", "2"]], "+", 
+             SuperscriptBox["\[Sigma]w", "2"]], "+", 
             SuperscriptBox[
              RowBox[{"(", 
               RowBox[{
@@ -20461,8 +20461,8 @@ Cell[BoxData[
                    FractionBox[
                     RowBox[{"2", " ", 
                     SuperscriptBox["\[Sigma]C", "2"]}], 
-                    SuperscriptBox["\[Sigma]I", "2"]]}]], " ", 
-                 SuperscriptBox["\[Sigma]I", "2"]}]], "+", 
+                    SuperscriptBox["\[Sigma]w", "2"]]}]], " ", 
+                 SuperscriptBox["\[Sigma]w", "2"]}]], "+", 
                FractionBox[
                 RowBox[{"\[Sigma]C", " ", 
                  RowBox[{"s", "[", "2", "]"}]}], 
@@ -20472,8 +20472,8 @@ Cell[BoxData[
                    FractionBox[
                     RowBox[{"2", " ", 
                     SuperscriptBox["\[Sigma]C", "2"]}], 
-                    SuperscriptBox["\[Sigma]I", "2"]]}]], " ", 
-                 SuperscriptBox["\[Sigma]I", "2"]}]]}], ")"}], "2"], "+", 
+                    SuperscriptBox["\[Sigma]w", "2"]]}]], " ", 
+                 SuperscriptBox["\[Sigma]w", "2"]}]]}], ")"}], "2"], "+", 
             FractionBox[
              RowBox[{
               SuperscriptBox["\[Sigma]C", "2"], " ", 
@@ -20484,12 +20484,12 @@ Cell[BoxData[
                RowBox[{"1", "+", 
                 FractionBox[
                  SuperscriptBox["\[Sigma]C", "2"], 
-                 SuperscriptBox["\[Sigma]I", "2"]]}], ")"}], " ", 
-              SuperscriptBox["\[Sigma]I", "4"]}]], "-", 
+                 SuperscriptBox["\[Sigma]w", "2"]]}], ")"}], " ", 
+              SuperscriptBox["\[Sigma]w", "4"]}]], "-", 
             FractionBox[
              SuperscriptBox[
               RowBox[{"s", "[", "3", "]"}], "2"], 
-             SuperscriptBox["\[Sigma]I", "2"]]}]], " ", "\[Nu]"}], 
+             SuperscriptBox["\[Sigma]w", "2"]]}]], " ", "\[Nu]"}], 
          SuperscriptBox[
           RowBox[{"(", 
            RowBox[{
@@ -20511,13 +20511,13 @@ Cell[BoxData[
     RowBox[{"1", "+", 
      FractionBox[
       SuperscriptBox["\[Sigma]C", "2"], 
-      SuperscriptBox["\[Sigma]I", "2"]]}]], " ", 
+      SuperscriptBox["\[Sigma]w", "2"]]}]], " ", 
    SqrtBox[
     RowBox[{"1", "+", 
      FractionBox[
       RowBox[{"2", " ", 
        SuperscriptBox["\[Sigma]C", "2"]}], 
-      SuperscriptBox["\[Sigma]I", "2"]]}]]}]]], "Output",
+      SuperscriptBox["\[Sigma]w", "2"]]}]]}]]], "Output",
  CellChangeTimes->{3.982065304562765*^9},
  CellLabel->
   "Out[297]=",ExpressionUUID->"305002d3-0b66-7b4f-a9d5-060b85705342"]
@@ -20671,7 +20671,7 @@ Cell[BoxData[{
     RowBox[{"1", ",", "1", ",", "2"}], "}"}]}], 
   ";"}], "\[IndentingNewLine]", 
  RowBox[{
-  RowBox[{"temp\[Sigma]I", "=", "0.981702"}], ";"}], "\[IndentingNewLine]", 
+  RowBox[{"temp\[Sigma]w", "=", "0.981702"}], ";"}], "\[IndentingNewLine]", 
  RowBox[{
   RowBox[{"temp\[Sigma]C", "=", "0.00297721"}], ";"}]}], "Input",
  CellChangeTimes->{{3.9821094487635975`*^9, 3.9821094739668446`*^9}, {
@@ -20754,9 +20754,9 @@ Cell[BoxData[
 Cell[CellGroupData[{
 
 Cell[BoxData[
- RowBox[{"HscoresGb\[Sigma]I\[Sigma]C", "[", 
+ RowBox[{"HscoresGb\[Sigma]w\[Sigma]C", "[", 
   RowBox[{
-  "tempScores", ",", "tempB", ",", "temp\[Sigma]I", ",", "temp\[Sigma]C"}], 
+  "tempScores", ",", "tempB", ",", "temp\[Sigma]w", ",", "temp\[Sigma]C"}], 
   "]"}]], "Input",
  CellChangeTimes->{
   3.982109570666523*^9, {3.9821096083531227`*^9, 3.9821096140581684`*^9}},
@@ -20783,8 +20783,8 @@ concentration_in: inf
 concentration_out: inf
 degree_correction_concentration: inf
 mean_degree_scaling: 0
-individual_depth: 0.981702
-group_depth: 0.00297721
+within_group_depth: 0.981702
+between_group_depth: 0.00297721
 ties_parameter: 0.497301
 H_A_b: 27.2856
 H_b: 2.89037
@@ -21050,7 +21050,7 @@ Cell[BoxData[
    RowBox[{
    "Awins_", ",", "Aties_", ",", "scores_", ",", "b_", ",", "\[Rho]In_", ",", 
     "\[Rho]Out_", ",", "cIn_", ",", "cOut_", ",", "\[Alpha]_", ",", "\[Nu]_", 
-    ",", "\[Sigma]I_", ",", "\[Sigma]C_"}], "]"}], ":=", 
+    ",", "\[Sigma]w_", ",", "\[Sigma]C_"}], "]"}], ":=", 
   RowBox[{"Module", "[", 
    RowBox[{
     RowBox[{"{", 
@@ -21075,8 +21075,8 @@ Cell[BoxData[
          "Awins", ",", "Aties", ",", "A", ",", "scores", ",", "\[Nu]"}], 
          "]"}]}], ",", 
        RowBox[{"\"\<H_s\>\"", "\[Rule]", 
-        RowBox[{"HscoresGb\[Sigma]I\[Sigma]C", "[", 
-         RowBox[{"scores", ",", "b", ",", "\[Sigma]I", ",", "\[Sigma]C"}], 
+        RowBox[{"HscoresGb\[Sigma]w\[Sigma]C", "[", 
+         RowBox[{"scores", ",", "b", ",", "\[Sigma]w", ",", "\[Sigma]C"}], 
          "]"}]}], ",", 
        RowBox[{"\"\<H_b\>\"", "\[Rule]", 
         RowBox[{"Hb", "[", "b", "]"}]}], ",", 
@@ -21093,8 +21093,8 @@ Cell[BoxData[
          RowBox[{"A", ",", "M", ",", "k", ",", "b"}], "]"}]}], ",", 
        RowBox[{"\"\<H_nu\>\"", "\[Rule]", 
         RowBox[{"H\[Nu]", "[", "\[Nu]", "]"}]}], ",", 
-       RowBox[{"\"\<H_sigmaI\>\"", "\[Rule]", 
-        RowBox[{"H\[Sigma]I", "[", "\[Sigma]I", "]"}]}], ",", 
+       RowBox[{"\"\<H_sigmaw\>\"", "\[Rule]", 
+        RowBox[{"H\[Sigma]w", "[", "\[Sigma]w", "]"}]}], ",", 
        RowBox[{"\"\<H_sigmaC\>\"", "\[Rule]", 
         RowBox[{"H\[Sigma]C", "[", "\[Sigma]C", "]"}]}]}], "}"}]}]}], 
    "]"}]}]], "Input",
@@ -21311,7 +21311,7 @@ Cell[BoxData[
            RowBox[{"(", 
             RowBox[{
              RowBox[{"Hb", "[", "b", "]"}], "+", 
-             RowBox[{"HscoresGb\[Sigma]I\[Sigma]C", "[", 
+             RowBox[{"HscoresGb\[Sigma]w\[Sigma]C", "[", 
               RowBox[{"scores", ",", "b", ",", "1", ",", "1"}], "]"}], "+", 
              RowBox[{"HMGnbwInwOutcIncOut\[Gamma]", "[", 
               RowBox[{

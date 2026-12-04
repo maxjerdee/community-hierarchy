@@ -104,8 +104,8 @@ def _check_fit_arguments(
     num_groups: Optional[int],
     initial_partition: Optional[Iterable[int]],
     initial_scores: Optional[Iterable[float]],
-    initial_individual_depth: Optional[float],
-    initial_group_depth: Optional[float],
+    initial_within_group_depth: Optional[float],
+    initial_between_group_depth: Optional[float],
     seed: Optional[int],
     num_chains: int,
     num_samples: int,
@@ -127,8 +127,8 @@ def _check_fit_arguments(
         raise ValueError("Graph G must have at least one node.")
 
     for name, val, positive in (
-        ("initial_individual_depth", initial_individual_depth, True),
-        ("initial_group_depth", initial_group_depth, False),
+        ("initial_within_group_depth", initial_within_group_depth, True),
+        ("initial_between_group_depth", initial_between_group_depth, False),
     ):
         if val is None:
             continue

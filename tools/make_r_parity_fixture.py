@@ -37,8 +37,8 @@ res = ch.fit(
 cols = [
     "chain_id",
     "num_groups",
-    "individual_depth",
-    "group_depth",
+    "within_group_depth",
+    "between_group_depth",
     "draws_parameter",
     "H_A_b",
     "H_Adir_G_A_s_nu",

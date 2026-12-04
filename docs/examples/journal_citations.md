@@ -1,4 +1,4 @@
-# Example: journal citations
+# Example: Journal citations
 
 Citations between 80 journals from 2019-2023. Run from the repository root (takes about 30 seconds):
 

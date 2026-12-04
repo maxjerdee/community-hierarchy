@@ -227,8 +227,8 @@ PYBIND11_MODULE(MCMC_core, m) {
             d["variation_in"] = r.variation_in;
             d["variation_out"] = r.variation_out;
             d["degree_correction"] = r.degree_correction;
-            d["individual_depth"] = r.individual_depth;
-            d["group_depth"] = r.group_depth;
+            d["within_group_depth"] = r.within_group_depth;
+            d["between_group_depth"] = r.between_group_depth;
             d["draws_parameter"] = r.draws_parameter;
             d["num_groups"] = r.num_groups;
             return d;
@@ -259,8 +259,8 @@ PYBIND11_MODULE(MCMC_core, m) {
              py::arg("variation_in") = 1.0, py::arg("variation_in_fixed") = false,
              py::arg("variation_out") = 1.0, py::arg("variation_out_fixed") = false,
              py::arg("degree_correction") = 0.5, py::arg("degree_correction_fixed") = false,
-             py::arg("individual_depth") = 1.0, py::arg("individual_depth_fixed") = false,
-             py::arg("group_depth") = 1.0, py::arg("group_depth_fixed") = false,
+             py::arg("within_group_depth") = 1.0, py::arg("within_group_depth_fixed") = false,
+             py::arg("between_group_depth") = 1.0, py::arg("between_group_depth_fixed") = false,
              py::arg("draws_parameter") = 1.0, py::arg("draws_parameter_fixed") = false,
              py::arg("seed") = 0, py::arg("density_in") = -1.0, py::arg("density_out") = -1.0,
              py::arg("weighted_SBM") = false)
@@ -272,8 +272,8 @@ PYBIND11_MODULE(MCMC_core, m) {
         .def_readonly("variation_in", &MCMC::variation_in)
         .def_readonly("variation_out", &MCMC::variation_out)
         .def_readonly("degree_correction", &MCMC::degree_correction)
-        .def_readonly("individual_depth", &MCMC::individual_depth)
-        .def_readonly("group_depth", &MCMC::group_depth)
+        .def_readonly("within_group_depth", &MCMC::within_group_depth)
+        .def_readonly("between_group_depth", &MCMC::between_group_depth)
         .def_readonly("draws_parameter", &MCMC::draws_parameter)
         .def_readonly("H_A_b", &MCMC::H_A_b)
         .def_readonly("H_b", &MCMC::H_b)
@@ -288,10 +288,10 @@ PYBIND11_MODULE(MCMC_core, m) {
         .def_readwrite("adapting", &MCMC::adapting)
         // Step sizes and counts of the continuous moves (MCMC::Kernel), for tests.
         .def_property_readonly("step_score", [](const MCMC& m) { return m.score_kernel.step; })
-        .def_property_readonly("step_individual_depth",
-                               [](const MCMC& m) { return m.individual_depth_residual_kernel.step; })
-        .def_property_readonly("step_group_depth",
-                               [](const MCMC& m) { return m.group_depth_kernel.step; })
+        .def_property_readonly("step_within_group_depth",
+                               [](const MCMC& m) { return m.within_group_depth_residual_kernel.step; })
+        .def_property_readonly("step_between_group_depth",
+                               [](const MCMC& m) { return m.between_group_depth_kernel.step; })
         .def_property_readonly("step_group_score",
                                [](const MCMC& m) { return m.group_score_kernel.step; })
         .def_property_readonly("accepted_group_score_proposals",
@@ -345,7 +345,6 @@ PYBIND11_MODULE(MCMC_core, m) {
                 d["quantity"] = r.quantity;
                 d["num_samples"] = std::vector<int>(r.quantity.size(), r.num_samples);
                 d["ess_bulk"] = r.ess_bulk;
-                d["ess_tail"] = r.ess_tail;
                 d["rhat"] = r.rhat;
                 return d;
             },
@@ -370,8 +369,8 @@ PYBIND11_MODULE(MCMC_core, m) {
            std::vector<int> initial_partition, bool partition_fixed,
            std::vector<double> initial_scores, bool scores_fixed, bool assortative,
            py::object variation_in_py, py::object variation_out_py, py::object degree_correction_py,
-           py::object individual_depth_py, py::object individual_depth_init_py,
-           py::object group_depth_py, py::object group_depth_init_py, py::object draws_parameter_py,
+           py::object within_group_depth_py, py::object within_group_depth_init_py,
+           py::object between_group_depth_py, py::object between_group_depth_init_py, py::object draws_parameter_py,
            py::object num_groups_py, bool num_groups_fixed, int num_chains, int num_samples,
            int num_warmup, int sweeps_per_sample,
            int num_tempering_chains, bool merge_split_enabled, int seed, double timeout,
@@ -395,10 +394,10 @@ PYBIND11_MODULE(MCMC_core, m) {
             params.variation_in = to_opt_d(variation_in_py);
             params.variation_out = to_opt_d(variation_out_py);
             params.degree_correction = to_opt_d(degree_correction_py);
-            params.individual_depth = to_opt_d(individual_depth_py);
-            params.individual_depth_init = to_opt_d(individual_depth_init_py);
-            params.group_depth = to_opt_d(group_depth_py);
-            params.group_depth_init = to_opt_d(group_depth_init_py);
+            params.within_group_depth = to_opt_d(within_group_depth_py);
+            params.within_group_depth_init = to_opt_d(within_group_depth_init_py);
+            params.between_group_depth = to_opt_d(between_group_depth_py);
+            params.between_group_depth_init = to_opt_d(between_group_depth_init_py);
             params.draws_parameter = to_opt_d(draws_parameter_py);
             params.num_groups = to_opt_i(num_groups_py);
             params.num_groups_fixed = num_groups_fixed;
@@ -511,9 +510,9 @@ PYBIND11_MODULE(MCMC_core, m) {
         py::arg("initial_partition"), py::arg("partition_fixed") = false, py::arg("initial_scores"),
         py::arg("scores_fixed") = false, py::arg("assortative") = true,
         py::arg("variation_in") = py::none(), py::arg("variation_out") = py::none(),
-        py::arg("degree_correction") = py::none(), py::arg("individual_depth") = py::none(),
-        py::arg("initial_individual_depth") = py::none(), py::arg("group_depth") = py::none(),
-        py::arg("initial_group_depth") = py::none(), py::arg("draws_parameter") = py::none(),
+        py::arg("degree_correction") = py::none(), py::arg("within_group_depth") = py::none(),
+        py::arg("initial_within_group_depth") = py::none(), py::arg("between_group_depth") = py::none(),
+        py::arg("initial_between_group_depth") = py::none(), py::arg("draws_parameter") = py::none(),
         py::arg("num_groups") = py::none(), py::arg("num_groups_fixed") = false,
         py::arg("num_chains") = 4, py::arg("num_samples") = 1000,
         py::arg("num_warmup") = 500,

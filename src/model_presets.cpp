@@ -59,10 +59,10 @@ ResolvedModel resolve_model(const ModelChoice& m, bool has_neutral) {
 
     r.assortative = m.assortative == -1 ? m.groups_model != "traditional_SBM" : m.assortative == 1;
     r.degree_correction = m.degree_correction ? 0.5 : 0.0;
-    if (auto s = setting(m, "individual_depth")) r.individual_depth = *s;
-    if (auto s = setting(m, "group_depth")) r.group_depth = *s;
+    if (auto s = setting(m, "within_group_depth")) r.within_group_depth = *s;
+    if (auto s = setting(m, "between_group_depth")) r.between_group_depth = *s;
     if (auto s = setting(m, "draws_parameter")) r.draws_parameter = *s;
-    if (m.interaction == "independent") r.group_depth = 0.0;
+    if (m.interaction == "independent") r.between_group_depth = 0.0;
     if (r.hierarchy_model == "bradley_terry") r.draws_parameter = 0.0;
     if (auto s = setting(m, "num_groups"); s && *s) r.num_groups = static_cast<int>(**s);
     return r;

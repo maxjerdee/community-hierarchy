@@ -202,7 +202,7 @@ def test_fit_has_no_time_limit_by_default():
 
 
 def test_score_move_survives_extreme_depths():
-    """sigma_G >> sigma_I with a node alone in its group: 1 - f in the score
+    """sigma_b >> sigma_w with a node alone in its group: 1 - f in the score
     proposal rounds to 0 or below in floating point (rho = 1e16).  The proposal must stay
     finite and the cached group sums free of NaN (inf - inf).  Seen on macOS arm64
     as "Bookkeeping mismatch for H_s_G_b_depths: cached=nan"."""
@@ -212,8 +212,8 @@ def test_score_move_survives_extreme_depths():
     state = native.MCMC(
         wins, draws, partition=list(range(n)), partition_fixed=True, scores=[0.0] * n,
         num_groups=n, num_groups_fixed=True,
-        individual_depth=1e-4, individual_depth_fixed=True,
-        group_depth=1e4, group_depth_fixed=True,
+        within_group_depth=1e-4, within_group_depth_fixed=True,
+        between_group_depth=1e4, between_group_depth_fixed=True,
         draws_parameter=0.0, draws_parameter_fixed=True, seed=7,
     )
     for _ in range(500):
@@ -223,7 +223,7 @@ def test_score_move_survives_extreme_depths():
 
 
 def test_score_prior_cache_stays_exact_far_in_the_depth_tails():
-    """sigma_G / sigma_I = 1e24 (shared groups, large scores): the score prior is a
+    """sigma_b / sigma_w = 1e24 (shared groups, large scores): the score prior is a
     difference of terms ~1e30 or more.  The score move must update its cache by the
     change itself; subtracting and adding the whole terms drifted by whole units (seen
     on Windows as "Bookkeeping mismatch for H_s_G_b_depths: cached=-4294978066,
@@ -234,8 +234,8 @@ def test_score_prior_cache_stays_exact_far_in_the_depth_tails():
     state = native.MCMC(
         wins, draws, partition=[0, 0, 1, 1], partition_fixed=True,
         scores=[3e6, 2e6, -1e6, -2e6], num_groups=2, num_groups_fixed=True,
-        individual_depth=1e-12, individual_depth_fixed=True,
-        group_depth=1e12, group_depth_fixed=True,
+        within_group_depth=1e-12, within_group_depth_fixed=True,
+        between_group_depth=1e12, between_group_depth_fixed=True,
         draws_parameter=0.0, draws_parameter_fixed=True, seed=3,
     )
     for _ in range(200):
@@ -245,7 +245,7 @@ def test_score_prior_cache_stays_exact_far_in_the_depth_tails():
 
 
 def test_depths_stay_within_the_truncated_prior():
-    """The sampler keeps sigma_G <= 1e6 sigma_I (MAX_DEPTH_RATIO, globals.h): beyond it
+    """The sampler keeps sigma_b <= 1e6 sigma_w (MAX_DEPTH_RATIO, globals.h): beyond it
     the scores cannot be represented next to their group means.  A start outside the
     region is moved into it, and no sample leaves it."""
     import warnings
@@ -253,9 +253,9 @@ def test_depths_stay_within_the_truncated_prior():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         r = fit(_graph(), num_chains=2, num_samples=200, num_warmup=20, seed=4,
-                initial_individual_depth=1e-3, initial_group_depth=1e5, show_progress=False)
+                initial_within_group_depth=1e-3, initial_between_group_depth=1e5, show_progress=False)
     s = r.to_frame()
-    assert (s.group_depth <= 1e6 * s.individual_depth * (1 + 1e-12)).all()
+    assert (s.between_group_depth <= 1e6 * s.within_group_depth * (1 + 1e-12)).all()
 
 
 def test_a_short_run_warns_that_the_partition_has_few_effective_samples():

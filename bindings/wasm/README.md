@@ -47,7 +47,7 @@ const result = await run.result;
 // result.mdlValue            -- smallest description length among the samples (nats)
 // result.samples             -- per-sample snapshots: chain, numGroups,
 //                               descriptionLength, hAdirGAsNu, hSGbDepths,
-//                               individualDepth, groupDepth, variationIn,
+//                               withinGroupDepth, betweenGroupDepth, variationIn,
 //                               variationOut, degreeCorrection, drawsParameter
 
 // Cancel early (run.result then resolves with the samples so far):
@@ -82,14 +82,14 @@ errors found by the core (a self-loop, a bad `initialPartition`) reject
 | `num_groups_fixed` | false | Hold K fixed (at `num_groups`, or at the K of `initialPartition`) |
 | `degree_correction_mode` | 1 | 1: degree correction (fixed at 0.5, a uniform prior over degree sequences); 0: none |
 | `weighted_sbm` | 1 if a weight other than 1 is present, else 0 | 1: weights are real-valued strengths, with a uniform simplex prior (the H_W term); 0: a weight is a number of interactions |
-| `independent_coupling` | 0 | 1: `group_depth` fixed at 0 (scores independent of the groups) |
+| `independent_coupling` | 0 | 1: `between_group_depth` fixed at 0 (scores independent of the groups) |
 | `merge_split_enabled` | true | Collective merge/split moves |
 | `num_warmup` | 200 | Warm-up iterations (step sizes adapt); one iteration is `sweeps_per_sample` sweeps |
 | `num_samples` | 500 | Sampling iterations, each recorded (0: record the state after warm-up once; with `num_warmup: 0`, the starting state) |
 | `sweeps_per_sample` | 10 | MCMC sweeps per iteration (>= 1) |
 | `seed` | random | RNG seed |
 | `initialPartition` | greedy modularity | Starting labels: length `num_nodes`, using every label 0..K-1 |
-| `initialScores` | win rates | Starting scores: length `num_nodes`, used as given; their RMS is the starting `individual_depth` |
+| `initialScores` | win rates | Starting scores: length `num_nodes`, used as given; their RMS is the starting `within_group_depth` |
 
 The draw rate (`draws_parameter`) is inferred when there is a draw edge and
 fixed at 0 (plain Bradley-Terry) otherwise.

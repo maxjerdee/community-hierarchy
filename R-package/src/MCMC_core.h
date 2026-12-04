@@ -37,9 +37,9 @@ public:
          const bool& num_groups_fixed, const bool& assortative, const double& variation_in,
          const bool& variation_in_fixed, const double& variation_out,
          const bool& variation_out_fixed, const double& degree_correction,
-         const bool& degree_correction_fixed, const double& individual_depth,
-         const bool& individual_depth_fixed, const double& group_depth,
-         const bool& group_depth_fixed, const double& draws_parameter,
+         const bool& degree_correction_fixed, const double& within_group_depth,
+         const bool& within_group_depth_fixed, const double& between_group_depth,
+         const bool& between_group_depth_fixed, const double& draws_parameter,
          const bool& draws_parameter_fixed, int seed = 0, double density_in_initial = -1.0,
          double density_out_initial = -1.0, bool weighted_SBM = false);
 
@@ -95,8 +95,8 @@ public:
     double variation_out;  // Variation in out-group edge weights
     double
         degree_correction;  // Degree correction parameter (0 = non-degree corrected, 0.5 = traditional degree correction)
-    double individual_depth;  // Depth of individuals within each group
-    double group_depth;       // Depth of groups within the hierarchy
+    double within_group_depth;  // Depth of individuals within each group
+    double between_group_depth;       // Depth of groups within the hierarchy
     double draws_parameter;    // Parameter controlling the frequency of draws
 
     // Parameter controls (whether proposals change these parameters)
@@ -106,8 +106,8 @@ public:
     bool variation_out_fixed;
     bool degree_correction_fixed;
     bool num_groups_fixed;        // Fix the number of groups
-    bool individual_depth_fixed;  // Fix the individual depth parameter
-    bool group_depth_fixed;       // Fix the group depth parameter
+    bool within_group_depth_fixed;  // Fix the within-group depth parameter
+    bool between_group_depth_fixed;       // Fix the between-group depth parameter
     bool draws_parameter_fixed;    // Fix the draws parameter
     bool
         assortative;  // false indicates density_in = density_out, true allows them to vary independently
@@ -184,10 +184,10 @@ public:
     bool adapting = false;
     Kernel score_kernel{SCORE_STEP_SIZE};
     Kernel group_score_kernel{GROUP_SCORE_STEP_SIZE};
-    Kernel individual_depth_centred_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};   // scores held
-    Kernel individual_depth_residual_kernel{INDIVIDUAL_DEPTH_STEP_SIZE};  // deviations scaled
-    Kernel group_depth_kernel{GROUP_DEPTH_STEP_SIZE};            // scores held
-    Kernel group_depth_rescale_kernel{GROUP_DEPTH_STEP_SIZE};    // group means scaled
+    Kernel within_group_depth_centred_kernel{WITHIN_GROUP_DEPTH_STEP_SIZE};   // scores held
+    Kernel within_group_depth_residual_kernel{WITHIN_GROUP_DEPTH_STEP_SIZE};  // deviations scaled
+    Kernel between_group_depth_kernel{BETWEEN_GROUP_DEPTH_STEP_SIZE};            // scores held
+    Kernel between_group_depth_rescale_kernel{BETWEEN_GROUP_DEPTH_STEP_SIZE};    // group means scaled
     Kernel draws_kernel{DRAWS_PARAMETER_STEP_SIZE};
     Kernel density_in_kernel{PARAMETER_PROPOSAL_STEP_SIZE};
     Kernel density_out_kernel{PARAMETER_PROPOSAL_STEP_SIZE};
@@ -205,7 +205,7 @@ public:
     // One Metropolis-Hastings step for a continuous parameter towards new_value,
     // which the caller must have drawn from a CDF-space proposal of that
     // parameter's prior (the prior is not in the acceptance).  Not a setter: the
-    // value may be rejected.  For individual_depth the scores are rescaled with
+    // value may be rejected.  For within_group_depth the scores are rescaled with
     // it, unless scores_fixed (then the scores are held fixed).
     void change_parameter(const std::string& param_name, double new_value);
     bool metropolis_step(double& H, const std::function<double()>& apply,
@@ -221,14 +221,14 @@ public:
     // Shift all scores in group r (random if r < 0) by a common offset (moves along
     // the sigma_C ridge).  MCMC_sweep calls it once per group at the end of a sweep.
     void propose_group_score_move(int r = -1);
-    void propose_group_depth_rescale(
-        double new_group_depth);  // sigma_G move carrying the group means (Jacobian lambda^q)
+    void propose_between_group_depth_rescale(
+        double new_between_group_depth);  // sigma_b move carrying the group means (Jacobian lambda^q)
     void
-    propose_individual_depth_centred();  // sigma_I move with the scores held fixed (no Jacobian)
+    propose_within_group_depth_centred();  // sigma_w move with the scores held fixed (no Jacobian)
     void
-    propose_individual_depth_residual();  // sigma_I move scaling within-group deviations, group means fixed (Jacobian lambda^(n-q))
-    // Group r's term of H_s_G_b_depths: -[log f_r + f_r^2 sigma_G^2 S_r^2 / sigma_I^4],
-    // f_r = (1 + n_r sigma_G^2 / sigma_I^2)^(-1/2), S_r = group_score_sums[r] (calculate_H_s_G_b_depths).
+    propose_within_group_depth_residual();  // sigma_w move scaling within-group deviations, group means fixed (Jacobian lambda^(n-q))
+    // Group r's term of H_s_G_b_depths: -[log f_r + f_r^2 sigma_b^2 S_r^2 / sigma_w^4],
+    // f_r = (1 + n_r sigma_b^2 / sigma_w^2)^(-1/2), S_r = group_score_sums[r] (calculate_H_s_G_b_depths).
     double score_prior_group_term(int r) const;
     double group_cross_dA(int r, double d_raw)
         const;  // exact change of H_Adir when group r's raw scores shift by d_raw
@@ -292,8 +292,8 @@ public:
                          bool draws_parameter_fixed);
     void count_edges();
     void set_free_parameters(bool variation_in_fixed, bool variation_out_fixed,
-                             bool degree_correction_fixed, bool individual_depth_fixed,
-                             bool group_depth_fixed, bool draws_parameter_fixed);
+                             bool degree_correction_fixed, bool within_group_depth_fixed,
+                             bool between_group_depth_fixed, bool draws_parameter_fixed);
 
     void check_state_bookkeeping(bool throw_error = true);
     // Its parts: the groups, the block counts, the parameters, the entropies.

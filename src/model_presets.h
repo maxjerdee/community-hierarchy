@@ -19,8 +19,8 @@ struct ModelChoice {
     std::string mixing_variation;  // "" = unset: from groups_model
     int assortative = -1;          // -1 = unset (from groups_model), 0 or 1
     bool degree_correction = true;
-    // Explicit settings of variation_in, variation_out, individual_depth,
-    // group_depth, draws_parameter and num_groups.  A missing key is unset (the
+    // Explicit settings of variation_in, variation_out, within_group_depth,
+    // between_group_depth, draws_parameter and num_groups.  A missing key is unset (the
     // preset decides); a key with no value means "infer".
     std::map<std::string, std::optional<double>> given;
 };
@@ -30,7 +30,7 @@ struct ResolvedModel {
     bool assortative = true;
     std::optional<double> variation_in, variation_out;  // nullopt = inferred
     double degree_correction = 0.5;                     // variation of the degree prior
-    std::optional<double> individual_depth, group_depth, draws_parameter;
+    std::optional<double> within_group_depth, between_group_depth, draws_parameter;
     std::optional<int> num_groups;
 };
 
@@ -53,7 +53,7 @@ struct ResolvedModel {
 //
 // Explicit values take precedence over both tables, except that hierarchy_model
 // "bradley_terry" fixes draws_parameter at 0 and interaction "independent" fixes
-// group_depth at 0.  degree_correction true is the variation 0.5 (Dirichlet
+// between_group_depth at 0.  degree_correction true is the variation 0.5 (Dirichlet
 // concentration 1: uniform over degree sequences).  Throws std::invalid_argument
 // for an unknown preset name.
 ResolvedModel resolve_model(const ModelChoice& m, bool has_neutral);

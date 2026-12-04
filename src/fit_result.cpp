@@ -1,6 +1,7 @@
 #include "fit_result.h"
 
 #include "diagnostics.h"
+#include "distributions.h"
 #include "helpers.h"
 
 #include <algorithm>
@@ -64,8 +65,8 @@ const std::vector<SampleField>& sample_fields() {
         CH_SAMPLE_FIELD(variation_in, Double),
         CH_SAMPLE_FIELD(variation_out, Double),
         CH_SAMPLE_FIELD(degree_correction, Double),
-        CH_SAMPLE_FIELD(individual_depth, Double),
-        CH_SAMPLE_FIELD(group_depth, Double),
+        CH_SAMPLE_FIELD(within_group_depth, Double),
+        CH_SAMPLE_FIELD(between_group_depth, Double),
         CH_SAMPLE_FIELD(draws_parameter, Double),
         CH_SAMPLE_FIELD(H_A_b, Double),
         CH_SAMPLE_FIELD(H_b, Double),
@@ -330,8 +331,8 @@ const std::vector<NetworkParameter>& network_parameters() {
         {"num_groups", [](const SampleState& s) { return static_cast<double>(s.num_groups); }},
         {"total_depth", [](const SampleState& s) { return sigma_T(s); }},
         {"alignment", [](const SampleState& s) { return alignment(s); }},
-        {"individual_depth", [](const SampleState& s) { return s.individual_depth; }},
-        {"group_depth", [](const SampleState& s) { return s.group_depth; }},
+        {"within_group_depth", [](const SampleState& s) { return s.within_group_depth; }},
+        {"between_group_depth", [](const SampleState& s) { return s.between_group_depth; }},
         {"draws_parameter", [](const SampleState& s) { return s.draws_parameter; }},
         {"density_in", [](const SampleState& s) { return s.density_in; }},
         {"density_out", [](const SampleState& s) { return s.density_out; }},
@@ -343,12 +344,12 @@ const std::vector<NetworkParameter>& network_parameters() {
 }
 
 double sigma_T(const SampleState& s) {
-    return std::sqrt(s.group_depth * s.group_depth + s.individual_depth * s.individual_depth);
+    return std::sqrt(s.between_group_depth * s.between_group_depth + s.within_group_depth * s.within_group_depth);
 }
 
 double alignment(const SampleState& s) {
     const double t = sigma_T(s);
-    return t > 0.0 ? s.group_depth * s.group_depth / (t * t) : 0.0;
+    return t > 0.0 ? s.between_group_depth * s.between_group_depth / (t * t) : 0.0;
 }
 
 // ---------------------------------------------------------------------------

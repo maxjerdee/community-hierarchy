@@ -28,12 +28,15 @@ set(DS_CORE_SOURCES
     src/MCMC_merge_split.cpp
     src/MCMC_bookkeeping.cpp
     src/helpers.cpp
+    src/distributions.cpp
     src/globals.cpp
     src/diagnostics.cpp
+    src/mcmc_diagnostics.cpp
     src/fit_result.cpp
     src/initial_state.cpp
     src/interactions.cpp
     src/loo.cpp
+    src/psis.cpp
     src/model_presets.cpp
     src/modularity.cpp)
 
@@ -91,7 +94,7 @@ if(BUILD_TESTING)
   foreach(t mcmc_core_test weighted_bookkeeping_test flip_nodes_multi_test merge_split_test)
     add_executable(${t} tests/${t}.cpp
       src/MCMC_core.cpp src/MCMC_proposals.cpp src/MCMC_merge_split.cpp
-      src/MCMC_bookkeeping.cpp src/helpers.cpp src/globals.cpp)
+      src/MCMC_bookkeeping.cpp src/helpers.cpp src/distributions.cpp src/globals.cpp)
     target_include_directories(${t} PRIVATE src)
     target_compile_features(${t} PRIVATE cxx_std_17)
     if(NOT MSVC)

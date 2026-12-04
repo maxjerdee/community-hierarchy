@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <string>
 #include "globals.h"
-#include "helpers.h"
+#include "distributions.h"
 
 /**
  * MCMC Constructor
@@ -36,7 +36,7 @@
  *                   changes.
  * @param variation_in/out: Overdispersion of within/between-group edge counts
  * @param degree_correction: Degree correction (0 = none, 0.5 = uniform over degree sequences)
- * @param individual_depth, group_depth: spread of scores within groups / of group means
+ * @param within_group_depth, between_group_depth: spread of scores within groups / of group means
  * @param draws_parameter: frequency of draws in the direction model.  Fixed at 0 means
  *        plain Bradley-Terry: neutral edges still count in the SBM (H_A_G_b), but are
  *        left out of the direction likelihood H_Adir_G_A_s_nu, where a draw would have
@@ -67,9 +67,9 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
            const bool& num_groups_fixed, const bool& assortative, const double& variation_in,
            const bool& variation_in_fixed, const double& variation_out,
            const bool& variation_out_fixed, const double& degree_correction,
-           const bool& degree_correction_fixed, const double& individual_depth,
-           const bool& individual_depth_fixed, const double& group_depth,
-           const bool& group_depth_fixed, const double& draws_parameter,
+           const bool& degree_correction_fixed, const double& within_group_depth,
+           const bool& within_group_depth_fixed, const double& between_group_depth,
+           const bool& between_group_depth_fixed, const double& draws_parameter,
            const bool& draws_parameter_fixed, int seed, double density_in_initial,
            double density_out_initial, bool weighted_SBM)
     : n(0),
@@ -89,8 +89,8 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
       variation_in(variation_in),  // Copy variation parameters (stored as values)
       variation_out(variation_out),
       degree_correction(degree_correction),
-      individual_depth(individual_depth),
-      group_depth(group_depth),
+      within_group_depth(within_group_depth),
+      between_group_depth(between_group_depth),
       draws_parameter(draws_parameter),
       partition_fixed(partition_fixed),
       scores_fixed(scores_fixed),
@@ -98,8 +98,8 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
       variation_out_fixed(variation_out_fixed),
       degree_correction_fixed(degree_correction_fixed),
       num_groups_fixed(num_groups_fixed),
-      individual_depth_fixed(individual_depth_fixed),
-      group_depth_fixed(group_depth_fixed),
+      within_group_depth_fixed(within_group_depth_fixed),
+      between_group_depth_fixed(between_group_depth_fixed),
       draws_parameter_fixed(draws_parameter_fixed),
       assortative(assortative),
       H_b(0.0),
@@ -169,7 +169,7 @@ MCMC::MCMC(const std::vector<std::unordered_map<int, double>>& wins_in,
     edge_counts_sum.resize(num_groups);  // edge_counts_sum[r] = total degree of group r
 
     set_free_parameters(variation_in_fixed, variation_out_fixed, degree_correction_fixed,
-                        individual_depth_fixed, group_depth_fixed, draws_parameter_fixed);
+                        within_group_depth_fixed, between_group_depth_fixed, draws_parameter_fixed);
 
     // Sentinel: -1 means "initialize from data"; use explicit values if provided.
     density_in = density_in_initial;
@@ -370,8 +370,8 @@ void MCMC::count_edges() {
 
 // The continuous parameters the moves update, in the order they are proposed.
 void MCMC::set_free_parameters(bool variation_in_fixed, bool variation_out_fixed,
-                               bool degree_correction_fixed, bool individual_depth_fixed,
-                               bool group_depth_fixed, bool draws_parameter_fixed) {
+                               bool degree_correction_fixed, bool within_group_depth_fixed,
+                               bool between_group_depth_fixed, bool draws_parameter_fixed) {
     // Collect names of free (inferred) parameters
     free_parameters.clear();
     if (!variation_in_fixed) {
@@ -383,11 +383,11 @@ void MCMC::set_free_parameters(bool variation_in_fixed, bool variation_out_fixed
     if (!degree_correction_fixed) {
         free_parameters.push_back("degree_correction");
     }
-    if (!individual_depth_fixed) {
-        free_parameters.push_back("individual_depth");
+    if (!within_group_depth_fixed) {
+        free_parameters.push_back("within_group_depth");
     }
-    if (!group_depth_fixed) {
-        free_parameters.push_back("group_depth");
+    if (!between_group_depth_fixed) {
+        free_parameters.push_back("between_group_depth");
     }
     if (!draws_parameter_fixed) {
         free_parameters.push_back("draws_parameter");
@@ -426,8 +426,8 @@ SampleState MCMC::snapshot(int chain_id) const {
     s.variation_in = variation_in;
     s.variation_out = variation_out;
     s.degree_correction = degree_correction;
-    s.individual_depth = individual_depth;
-    s.group_depth = group_depth;
+    s.within_group_depth = within_group_depth;
+    s.between_group_depth = between_group_depth;
     s.draws_parameter = draws_parameter;
     s.H_A_b = H_A_b;
     s.H_b = H_b;
@@ -442,9 +442,9 @@ void MCMC::MCMC_sweep(double beta, int num_sweeps, bool merge_split_enabled) {
     // Set proposal weights.
     // NB: a sqrt(n) boost here was tried (to propose depths more often) and removed:
     // it broke synthetic recoverability (steals proposals from free-partition moves)
-    // and does NOT help group_depth mixing -- the bottleneck is ridge traversal, not
-    // proposal frequency (single-variable depth moves can't climb the sigma_I/sigma_C
-    // ridge). The real fix is a joint (sigma_I, sigma_C) block proposal.
+    // and does NOT help between_group_depth mixing -- the bottleneck is ridge traversal, not
+    // proposal frequency (single-variable depth moves can't climb the sigma_w/sigma_C
+    // ridge). The real fix is a joint (sigma_w, sigma_C) block proposal.
     proposal_weights.clear();
     // Each free parameter at weight PARAMETER_MOVE_WEIGHT (globals.h): about
     // 10 proposals per parameter per sweep, cheap next to the n node moves.
@@ -496,12 +496,12 @@ void MCMC::MCMC_sweep(double beta, int num_sweeps, bool merge_split_enabled) {
  * the acceptance.  The value may be rejected: this is not a setter.
  *
  * Each parameter enters some of the description-length terms; all but
- * individual_depth enter one, and take one metropolis_step on it:
+ * within_group_depth enter one, and take one metropolis_step on it:
  * - degree_correction -> H_k (degree sequence)
  * - variation_in, variation_out, density_in, density_out -> H_M (edge counts)
- * - individual_depth -> H_s_G_b_depths and H_Adir_G_A_s_nu (every score scales with
- *   sigma_I); with scores_fixed, H_s_G_b_depths only (the scores are held fixed)
- * - group_depth -> H_s_G_b_depths
+ * - within_group_depth -> H_s_G_b_depths and H_Adir_G_A_s_nu (every score scales with
+ *   sigma_w); with scores_fixed, H_s_G_b_depths only (the scores are held fixed)
+ * - between_group_depth -> H_s_G_b_depths
  * - draws_parameter -> H_Adir_G_A_s_nu
  * Tempering: only the likelihood terms are multiplied by beta; H_s_G_b_depths is
  * the score prior and is not (see MCMC_core.h).
@@ -577,16 +577,16 @@ void MCMC::change_parameter(const std::string& param_name, double new_value) {
                 return calculate_H_M();
             },
             [&] { density_out = old; }, /*tempered=*/true, /*sbm_term=*/true);
-    } else if (param_name == "group_depth") {
-        // group_depth enters only the score prior, which is not tempered.
-        const double old = group_depth;
+    } else if (param_name == "between_group_depth") {
+        // between_group_depth enters only the score prior, which is not tempered.
+        const double old = between_group_depth;
         metropolis_step(
             H_s_G_b_depths,
             [&] {
-                group_depth = new_value;
+                between_group_depth = new_value;
                 return calculate_H_s_G_b_depths();
             },
-            [&] { group_depth = old; }, /*tempered=*/false, /*sbm_term=*/false);
+            [&] { between_group_depth = old; }, /*tempered=*/false, /*sbm_term=*/false);
     } else if (param_name == "draws_parameter") {
         const double old = draws_parameter;
         metropolis_step(

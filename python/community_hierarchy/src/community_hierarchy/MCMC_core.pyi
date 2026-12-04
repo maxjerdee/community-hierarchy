@@ -20,7 +20,7 @@ __all__: list[str] = [
     "build_interactions",
     "fit_backend",
     "get_equal_spend_c",
-    "get_individual_depth_centred_prob",
+    "get_within_group_depth_centred_prob",
     "get_merge_split_weight",
     "get_prestage_mode",
     "get_staging_sweeps",
@@ -28,8 +28,8 @@ __all__: list[str] = [
     "psis",
     "resolve_model",
     "set_equal_spend_c",
-    "set_individual_depth_centred_prob",
-    "set_individual_depth_scale_move",
+    "set_within_group_depth_centred_prob",
+    "set_within_group_depth_scale_move",
     "set_merge_split_weight",
     "set_prestage_mode",
     "set_staging_sweeps",
@@ -77,10 +77,10 @@ class MCMC:
         variation_out_fixed: bool = False,
         degree_correction: float = 0.5,
         degree_correction_fixed: bool = False,
-        individual_depth: float = 1.0,
-        individual_depth_fixed: bool = False,
-        group_depth: float = 1.0,
-        group_depth_fixed: bool = False,
+        within_group_depth: float = 1.0,
+        within_group_depth_fixed: bool = False,
+        between_group_depth: float = 1.0,
+        between_group_depth_fixed: bool = False,
         draws_parameter: float = 1.0,
         draws_parameter_fixed: bool = False,
         seed: int = 0,
@@ -123,9 +123,9 @@ class MCMC:
     @property
     def density_out(self) -> float: ...
     @property
-    def group_depth(self) -> float: ...
+    def between_group_depth(self) -> float: ...
     @property
-    def individual_depth(self) -> float: ...
+    def within_group_depth(self) -> float: ...
     @property
     def num_groups(self) -> int: ...
     @property
@@ -133,11 +133,11 @@ class MCMC:
     @property
     def scores(self) -> list[float]: ...
     @property
-    def step_group_depth(self) -> float: ...
+    def step_between_group_depth(self) -> float: ...
     @property
     def step_group_score(self) -> float: ...
     @property
-    def step_individual_depth(self) -> float: ...
+    def step_within_group_depth(self) -> float: ...
     @property
     def step_score(self) -> float: ...
     @property
@@ -209,10 +209,10 @@ def fit_backend(
     variation_in: float | None = None,
     variation_out: float | None = None,
     degree_correction: float | None = None,
-    individual_depth: float | None = None,
-    initial_individual_depth: float | None = None,
-    group_depth: float | None = None,
-    initial_group_depth: float | None = None,
+    within_group_depth: float | None = None,
+    initial_within_group_depth: float | None = None,
+    between_group_depth: float | None = None,
+    initial_between_group_depth: float | None = None,
     draws_parameter: float | None = None,
     num_groups: int | None = None,
     num_groups_fixed: bool = False,

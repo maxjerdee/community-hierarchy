@@ -28,7 +28,7 @@ figures:
 
 - football: 4 chains, 500 warm-up and 2,500 recorded samples, 10 sweeps per
   sample, seed 1 (about 2 minutes per model); `fit_and_predict.py` also writes each
-  model's convergence diagnostics (bulk and tail ESS, R-hat) to
+  model's convergence diagnostics (bulk ESS, R-hat) to
   `results/ess_<model>.csv`;
 - journals: 4 chains, 1,000 warm-up and 5,000 recorded samples, each chain run at
   8 temperatures (parallel tempering), seed 1 (about 35 minutes). The weighted network mixes slowly
@@ -48,7 +48,7 @@ models, the journals only the coupled one):
   and the group's mean score.
 - `parameters_<model>.csv` from `Result.network_properties_df()`: posterior
   means and 90% highest-density intervals of the network-level parameters
-  (σ_G, σ_I, the alignment α, the draws parameter, densities, number of groups).
+  (σ_b, σ_w, the alignment α, the draws parameter, densities, number of groups).
 
 `<model>` is `coupled` (group mean scores and individual scores fitted jointly,
 the model of the paper) or `independent` (the community and hierarchy models

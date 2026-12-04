@@ -15,16 +15,16 @@
 #'   is then an error).  Default: `"bradley_terry_draws"` if neutral interactions
 #'   are present, else `"bradley_terry"`.
 #' @param interaction `"coupled"`: scores modeled as group score plus an
-#'   individual residual, with `group_depth` inferred.  `"independent"`:
-#'   `group_depth` is fixed at 0, so scores and groups are inferred independently
+#'   individual residual, with `between_group_depth` inferred.  `"independent"`:
+#'   `between_group_depth` is fixed at 0, so scores and groups are inferred independently
 #'   (unaligned).  Default `"coupled"`.
 #' @param assortative,mixing_variation,variation_in,variation_out Experimental;
 #'   leave out.
 #' @param degree_correction Whether to degree-correct the stochastic block model
 #'   that identifies groups.  Default `TRUE`.
-#' @param individual_depth Typical variation of individual scores, sigma_I (> 0).
+#' @param within_group_depth Typical variation of individual scores, sigma_w (> 0).
 #'   Default: inferred.
-#' @param group_depth Typical variation of group scores, sigma_G (>= 0).
+#' @param between_group_depth Typical variation of group scores, sigma_b (>= 0).
 #'   Default: inferred.
 #' @param draws_parameter Draw propensity nu (>= 0): a draw between i and j has
 #'   weight `nu * exp((s_i + s_j) / 2)` against `exp(s_i)` and `exp(s_j)` for the
@@ -50,7 +50,7 @@
 #' @export
 ch_config <- function(groups_model = "traditional_SBM", hierarchy_model, interaction = "coupled",
                       assortative, mixing_variation, variation_in, variation_out,
-                      degree_correction = TRUE, individual_depth, group_depth,
+                      degree_correction = TRUE, within_group_depth, between_group_depth,
                       draws_parameter, num_groups, group_attribute = NULL,
                       hierarchy_attribute = NULL, weighted_SBM) {
   cfg <- list(groups_model = groups_model, interaction = interaction,
@@ -63,8 +63,8 @@ ch_config <- function(groups_model = "traditional_SBM", hierarchy_model, interac
   if (!missing(mixing_variation)) cfg["mixing_variation"] <- list(mixing_variation)
   if (!missing(variation_in)) cfg["variation_in"] <- list(variation_in)
   if (!missing(variation_out)) cfg["variation_out"] <- list(variation_out)
-  if (!missing(individual_depth)) cfg["individual_depth"] <- list(individual_depth)
-  if (!missing(group_depth)) cfg["group_depth"] <- list(group_depth)
+  if (!missing(within_group_depth)) cfg["within_group_depth"] <- list(within_group_depth)
+  if (!missing(between_group_depth)) cfg["between_group_depth"] <- list(between_group_depth)
   if (!missing(draws_parameter)) cfg["draws_parameter"] <- list(draws_parameter)
   if (!missing(num_groups)) cfg["num_groups"] <- list(num_groups)
   validate_config(cfg)
@@ -76,7 +76,7 @@ is_number <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
 is_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
 given <- function(cfg, name) name %in% names(cfg)
 
-.model_settings <- c("variation_in", "variation_out", "individual_depth", "group_depth",
+.model_settings <- c("variation_in", "variation_out", "within_group_depth", "between_group_depth",
                      "draws_parameter", "num_groups")
 
 # The configuration as the C++ core's ModelChoice (src/model_presets.h).
@@ -144,10 +144,10 @@ validate_config <- function(cfg) {
     if (name %in% c("variation_in", "variation_out") && !(x >= 0 && x <= 1)) {
       stop(name, " must be in [0, 1] or NULL (inferred), got ", x, ".", call. = FALSE)
     }
-    if (name == "individual_depth" && !(x > 0)) {
-      stop("individual_depth must be positive, got ", x, ".", call. = FALSE)
+    if (name == "within_group_depth" && !(x > 0)) {
+      stop("within_group_depth must be positive, got ", x, ".", call. = FALSE)
     }
-    if (name %in% c("group_depth", "draws_parameter") && !(x >= 0)) {
+    if (name %in% c("between_group_depth", "draws_parameter") && !(x >= 0)) {
       stop(name, " must be non-negative, got ", x, ".", call. = FALSE)
     }
     if (name == "num_groups" && !(x >= 1 && x == round(x))) {
@@ -163,9 +163,9 @@ validate_config <- function(cfg) {
          format(cfg$draws_parameter), " was given. Use hierarchy_model \"bradley_terry_draws\" ",
          "to model draws.", call. = FALSE)
   }
-  if (cfg$interaction == "independent" && nonzero("group_depth")) {
-    stop("interaction \"independent\" fixes group_depth at 0, but group_depth = ",
-         format(cfg$group_depth), " was given. Use interaction \"coupled\" to fit group_depth.",
+  if (cfg$interaction == "independent" && nonzero("between_group_depth")) {
+    stop("interaction \"independent\" fixes between_group_depth at 0, but between_group_depth = ",
+         format(cfg$between_group_depth), " was given. Use interaction \"coupled\" to fit between_group_depth.",
          call. = FALSE)
   }
   invisible(cfg)

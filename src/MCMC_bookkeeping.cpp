@@ -1,6 +1,7 @@
 #define _USE_MATH_DEFINES
 #include "MCMC_core.h"
 #include "globals.h"
+#include "distributions.h"
 #include "helpers.h"
 
 #include <algorithm>
@@ -81,7 +82,7 @@ void MCMC::check_groups(bool throw_error) {
     node_indices_in_groups = positions;
     // Score sums accumulate += / -= round-off, relative to the size of the scores
     // summed, not of the sum: far in the depth priors' tails the scores of a group
-    // are huge and nearly cancel (sigma_G >> sigma_I), so a sum of ~1 drifts by
+    // are huge and nearly cancel (sigma_b >> sigma_w), so a sum of ~1 drifts by
     // ~1e-16 of scores ~1e12.
     if (throw_error) {
         if (group_score_sums.size() != score_sums.size())
@@ -245,15 +246,15 @@ void MCMC::check_entropies(bool throw_error) {
     // Entropy of the scores given the partition and depth parameters
     double H_s_G_b_depths_actual = calculate_H_s_G_b_depths();
     // H_s is a difference of sums of s_hat^2-sized terms; far in the depth priors'
-    // tails (e.g. sigma_G ~ 1e5 on an edgeless graph, s_hat^2 ~ 1e10) rounding
+    // tails (e.g. sigma_b ~ 1e5 on an edgeless graph, s_hat^2 ~ 1e10) rounding
     // alone exceeds an absolute 1e-6, so scale the tolerance with those terms.
     // One sweep of incremental updates was measured to drift by up to 1.4e-12
-    // s_hat^2 (150 nodes, sigma_I ~ 0.02 << sigma_G, the terms ~ 1e6 cancelling
+    // s_hat^2 (150 nodes, sigma_w ~ 0.02 << sigma_b, the terms ~ 1e6 cancelling
     // to H_s ~ -400); 1e-10 leaves a margin, and a real bookkeeping error is of the
     // order of a whole term.
     double s_hat_sq = 0.0;
     for (int i = 0; i < n; i++)
-        s_hat_sq += scores[i] * scores[i] / (individual_depth * individual_depth);
+        s_hat_sq += scores[i] * scores[i] / (within_group_depth * within_group_depth);
     H_s_G_b_depths = value_check(H_s_G_b_depths_actual, H_s_G_b_depths,
                                  std::max(NUMERICAL_CHECK_EPSILON, 1e-10 * s_hat_sq), throw_error,
                                  "H_s_G_b_depths");
@@ -490,27 +491,27 @@ double MCMC::calculate_H_Adir_G_A_s_nu() {
 /*
 * calculate_H_s_G_b_depths: Compute score entropy H(s|b,depths)
 *
-* s_i = m_{b_i} + e_i with independent group means m_r ~ N(0, sigma_G^2/2) and
-* deviations e_i ~ N(0, sigma_I^2/2); the group means are integrated out
+* s_i = m_{b_i} + e_i with independent group means m_r ~ N(0, sigma_b^2/2) and
+* deviations e_i ~ N(0, sigma_w^2/2); the group means are integrated out
 * analytically, leaving a Gaussian density over the scores themselves (below).
 *
 * @return H_s_G_b_depths entropy value
 */
 double MCMC::calculate_H_s_G_b_depths() {
-    // -log P(s | b, sigma_I, sigma_G), a density over the scores themselves:
-    // s ~ N(0, sigma_I^2/2 I + sigma_G^2/2 B), B the same-group indicator, with each
-    // group's mean integrated out.  Per node log(sqrt(pi) sigma_I) + s_i^2 / sigma_I^2,
+    // -log P(s | b, sigma_w, sigma_b), a density over the scores themselves:
+    // s ~ N(0, sigma_w^2/2 I + sigma_b^2/2 B), B the same-group indicator, with each
+    // group's mean integrated out.  Per node log(sqrt(pi) sigma_w) + s_i^2 / sigma_w^2,
     // per group score_prior_group_term(r).
-    double H = n * (std::log(std::sqrt(M_PI)) + std::log(individual_depth));
-    const double inv_var = 1.0 / (individual_depth * individual_depth);
+    double H = n * (std::log(std::sqrt(M_PI)) + std::log(within_group_depth));
+    const double inv_var = 1.0 / (within_group_depth * within_group_depth);
     for (int i = 0; i < n; i++) H += scores[i] * scores[i] * inv_var;
     for (int r = 0; r < num_groups; r++) H += score_prior_group_term(r);
     return H;
 }
 
 double MCMC::score_prior_group_term(int r) const {
-    const double rho = group_depth * group_depth / (individual_depth * individual_depth);
+    const double rho = between_group_depth * between_group_depth / (within_group_depth * within_group_depth);
     const double f2 = 1.0 / (1.0 + node_counts[r] * rho);
     const double S = group_score_sums[r];
-    return -(0.5 * std::log(f2) + f2 * rho * S * S / (individual_depth * individual_depth));
+    return -(0.5 * std::log(f2) + f2 * rho * S * S / (within_group_depth * within_group_depth));
 }

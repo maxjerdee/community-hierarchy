@@ -25,7 +25,7 @@
 
 *Maximilian Jerdee*
 
-This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of Jerdee, Bruch, and Newman (add arxiv) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) that analyze public networks of sports matches and and citation flows.
+This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of Jerdee, Bruch, and Newman (link forthcoming) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) that analyze public networks of sports matches and and citation flows.
 
 ## Installation
 ### Python
@@ -70,8 +70,9 @@ Networks are loaded with [NetworkX](https://networkx.org), here from a GML (Grap
 ```python
 import networkx as nx
 
-# International football 2023-2026, before World Cup bracket
-G = nx.read_gml("examples/data/international_football.gml")
+# English football 2024-25: the Premier League, the Championship and League One.
+# An edge runs from the winner to the loser of each match, or is a draw (type="neutral").
+G = nx.read_gml("examples/data/english_football.gml")
 ```
 
 ### Fit
@@ -79,34 +80,39 @@ G = nx.read_gml("examples/data/international_football.gml")
 ```python
 result = ch.fit(G, seed=1) # seed set for reproducibility, random MCMC
 print(result)
-# Result, 2000 samples: num_groups 12.1 [11, 13], total_depth 4.39 [3.18, 5.59], alignment 0.64 [0.47, 0.85]
+# Result, 2000 samples: num_groups 3.0 [3, 3], total_depth 4.13 [1.22, 7.24], alignment 0.85 [0.66, 1.00]
 ```
 
-This runs the default model configuration, 4 chains of 500 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws.  These defaults are enough to see how the model works: the fit warns that the effective sample size of the partition is below 100, and results to report need a longer run (e.g. `num_samples=2500`).
+This runs the default model configuration, 4 chains of 500 posterior samples from the degree-corrected SBM coupled to the Davidson model of wins, losses and draws, in about 10 seconds.  The fit warns when the effective sample size of the partition is below 100, in which case results to report need a longer run (e.g. `num_samples=2500`).
 
 Returns a `ch.Result()` object which prints the number of inferred groups, the `alignment` (the fraction of the variance in scores explained by the groups), the depth
-`total_depth` that counts hierarchical tiers, and 90% uncertainities on these.
+`total_depth` that counts hierarchical tiers, and 90% uncertainities on these.  Here the three groups are the three leagues, which explain 85% of the variation in the clubs' scores.
 
 ### Summaries
 We can further explore the model fit through functions on the `ch.Result()` object
 ```python
 print(result.network_properties_df())   
-#          parameter    mean    std  hdi_lo  hdi_hi
-# 0       num_groups  12.102  0.616  11.000  13.000
-# 1      total_depth   4.390  0.813   3.181   5.587
-# 2        alignment   0.639  0.113   0.475   0.848
-# ..             ...     ...    ...     ...     ...
+#             parameter   mean    std  hdi_lo  hdi_hi
+# 0          num_groups  3.020  0.138   3.000   3.000
+# 1         total_depth  4.131  3.596   1.217   7.243
+# 2           alignment  0.851  0.135   0.660   1.000
+# ..                ...    ...    ...     ...     ...
 
 print(result.node_properties_df())      
-#                              node  score_mean  ...  group  group_score_mean
-# 0                           Spain       6.010  ...      9             1.574
-# 1                       Argentina       4.761  ...     11             2.987
-# 2                          France       4.441  ...      8             1.572
-# ..                            ...         ...  ...    ...               ...
-# 215      Turks_and_Caicos_Islands      -7.166  ...      0            -4.018
+#                 node  score_mean  score_std  group  group_score_mean
+# 0          Liverpool       2.981      2.419      2             1.823
+# 1            Arsenal       2.797      2.415      2             1.823
+# 2    Manchester City       2.629      2.420      2             1.823
+# ..               ...         ...        ...    ...               ...
+# 67   Shrewsbury Town      -2.429      2.373      0            -1.315
+```
 
-print(result.direction_probabilities("Spain", "Argentina", draws_allowed=False)) # Predicted outcome, here excluding draws
-# {'Spain': 0.74, 'Argentina': 0.26}
+The groups are numbered from weakest to strongest, and model groups exactly recover the leagues: 0 is League One, 1 is the Championship, and 2 is the Premier league.
+
+```python
+# Predicted outcome of a match between the Premier League and Championship winners
+print(result.direction_probabilities("Liverpool", "Leeds United"))
+# {'Liverpool': 0.74, 'draw': 0.17, 'Leeds United': 0.08}
 
 samples = result.to_frame()             # one row per sample
 ```
@@ -114,10 +120,10 @@ samples = result.to_frame()             # one row per sample
 ### Plots and export
 Results can also be visualized and exported
 ```python
-ch.plot_node_properties(result)         # scatter plot of scores and groups
+ch.plot_node_properties(result, node_labels="all") # scatter plot of scores and groups, labelling every club
 ch.plot_adjacency_matrix(G, result)     # network's adjacency matrix ordered by ranked groups
 ch.plot_MCMC_entropy(result)            # description lengths across samples to observe MCMC mixing
-ch.write_gml_with_inferences(G, "football_inferred.gml", result) # Save the graph as gml including fit results
+ch.write_gml_with_inferences(G, "english_football_inferred.gml", result) # Save the graph as gml including fit results
 ```
 
 ### Model options
@@ -128,7 +134,7 @@ result = ch.fit(G, ch.Config(interaction="independent"))
 ch.Config(interaction="independent")         # separately infer groups and ranks
 ch.Config(groups_model="planted_partition")  # one density within groups, one between
 ch.Config(degree_correction=False)           # remove degree-correction
-ch.Config(group_attribute="confederation")   # groups fixed to a node attribute
+ch.Config(group_attribute="league")          # groups fixed to a node attribute
 ch.Config(num_groups=4)                      # fixed number of groups
 ch.Config(weighted_SBM=False)                # weights as interaction counts, not strengths
 ```

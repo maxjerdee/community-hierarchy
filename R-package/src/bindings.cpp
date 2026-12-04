@@ -21,7 +21,7 @@
 #include <vector>
 
 #include "diagnostics.h"
-#include "helpers.h"
+#include "distributions.h"  // release_thread_caches
 #include "fit.h"
 #include "fit_result.h"
 #include "interactions.h"
@@ -139,10 +139,10 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
     p.variation_in = opt_double(opts, "variation_in");
     p.variation_out = opt_double(opts, "variation_out");
     p.degree_correction = opt_double(opts, "degree_correction");
-    p.individual_depth = opt_double(opts, "individual_depth");
-    p.individual_depth_init = opt_double(opts, "initial_individual_depth");
-    p.group_depth = opt_double(opts, "group_depth");
-    p.group_depth_init = opt_double(opts, "initial_group_depth");
+    p.within_group_depth = opt_double(opts, "within_group_depth");
+    p.within_group_depth_init = opt_double(opts, "initial_within_group_depth");
+    p.between_group_depth = opt_double(opts, "between_group_depth");
+    p.between_group_depth_init = opt_double(opts, "initial_between_group_depth");
     p.draws_parameter = opt_double(opts, "draws_parameter");
     p.num_groups = opt_int(opts, "num_groups");
     p.num_groups_fixed = as<bool>(opts["num_groups_fixed"]);
@@ -173,7 +173,7 @@ List ch_fit_native(int n, IntegerVector from, IntegerVector to, LogicalVector dr
     std::future<FitResult> job = std::async(
         std::launch::async, [params = std::move(p)]() mutable {
             FitResult r = fit(std::move(params));
-            release_thread_caches();  // before the thread exits (helpers.cpp)
+            release_thread_caches();  // before the thread exits (distributions.cpp)
             return r;
         });
     bool interrupted = false;
@@ -278,7 +278,7 @@ List ch_diagnostics(XPtr<FitResult> res) {
     const DiagnosticsResult r = network_diagnostics(*res);
     return List::create(_["quantity"] = r.quantity,
                         _["num_samples"] = IntegerVector(r.quantity.size(), r.num_samples),
-                        _["ess_bulk"] = r.ess_bulk, _["ess_tail"] = r.ess_tail,
+                        _["ess_bulk"] = r.ess_bulk,
                         _["rhat"] = r.rhat);
 }
 
@@ -326,7 +326,7 @@ List ch_resolve_model(std::string groups_model, std::string hierarchy_model,
         _["hierarchy_model"] = r.hierarchy_model, _["assortative"] = r.assortative,
         _["variation_in"] = opt(r.variation_in), _["variation_out"] = opt(r.variation_out),
         _["degree_correction"] = r.degree_correction,
-        _["individual_depth"] = opt(r.individual_depth), _["group_depth"] = opt(r.group_depth),
+        _["within_group_depth"] = opt(r.within_group_depth), _["between_group_depth"] = opt(r.between_group_depth),
         _["draws_parameter"] = opt(r.draws_parameter),
         _["num_groups"] = r.num_groups ? wrap(*r.num_groups) : R_NilValue);
     return out;

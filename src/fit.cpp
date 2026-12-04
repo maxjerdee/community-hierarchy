@@ -1,6 +1,6 @@
 #include "fit.h"
 #include "globals.h"
-#include "helpers.h"
+#include "distributions.h"
 #include "initial_state.h"
 #include "rng.h"
 
@@ -149,7 +149,7 @@ FitResult fit(FitParams p) {
         futures.emplace_back(std::async(
             std::launch::async, [&p, &progress, c] {
                 auto draws = ChainRun(p, c, progress).run();
-                release_thread_caches();  // before the thread exits (helpers.cpp)
+                release_thread_caches();  // before the thread exits (distributions.cpp)
                 return draws;
             }));
 

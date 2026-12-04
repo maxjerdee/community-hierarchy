@@ -16,7 +16,7 @@ struct SampleState {
     double density_in, density_out;
     double variation_in, variation_out;
     double degree_correction;
-    double individual_depth, group_depth;
+    double within_group_depth, between_group_depth;
     double draws_parameter;
     double H_A_b;
     double H_b;
@@ -59,8 +59,8 @@ struct NodePropertiesResult {
     std::vector<double> group_score_mean;
 };
 
-// sigma_T = sqrt(sigma_G^2 + sigma_I^2), the spread of the scores, and
-// alignment = sigma_G^2 / sigma_T^2, the share of it that the groups explain (0 if
+// sigma_T = sqrt(sigma_b^2 + sigma_w^2), the spread of the scores, and
+// alignment = sigma_b^2 / sigma_T^2, the share of it that the groups explain (0 if
 // sigma_T = 0).
 double sigma_T(const SampleState& s);
 double alignment(const SampleState& s);

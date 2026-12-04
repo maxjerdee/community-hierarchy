@@ -3,10 +3,10 @@
 //  1. BOOKKEEPING -- check_state_bookkeeping(true) after every move, so any
 //     incremental-update error aborts immediately.
 //  2. PRIOR (beta=0) -- with no data and a partition-independent score prior
-//     (group_depth = 0) the target is exp(-H_b), whose q-marginal is exactly
+//     (between_group_depth = 0) the target is exp(-H_b), whose q-marginal is exactly
 //     uniform on 1..n.  Run from BOTH extremes (B=1 and B=N) so a non-mixing
 //     config shows up as disagreement between chains.
-//  2b. SCORE PRIOR (beta=0, exact) -- with fixed scores and group_depth > 0 the
+//  2b. SCORE PRIOR (beta=0, exact) -- with fixed scores and between_group_depth > 0 the
 //     partition target is exp(-H_b - H_s_G_b_depths): the score prior is NOT
 //     tempered (MCMC_core.h).  Enumerate all partitions of n=5 and compare.
 //  3. AGREEMENT (beta=1) -- on a real tournament, single-site and merge/split
@@ -30,12 +30,12 @@ int failures = 0;
 
 MCMC build(const std::vector<std::unordered_map<int, double>>& wins,
            const std::vector<std::unordered_map<int, double>>& draws, int N,
-           const std::vector<int>& partition, int q, int seed, double group_depth = 0.5) {
+           const std::vector<int>& partition, int q, int seed, double between_group_depth = 0.5) {
     std::vector<std::unordered_map<int, double>> gadj;
     std::vector<double> scores(N);
     for (int i = 0; i < N; ++i) scores[i] = (i - N / 2) / static_cast<double>(N);
     return MCMC(wins, draws, gadj, partition, false, scores, /*scores_fixed=*/true, q, false, false,
-                0.5, true, 0.5, true, 0.0, true, 0.5, true, group_depth, true, 0.5, true, seed, 0.4,
+                0.5, true, 0.5, true, 0.0, true, 0.5, true, between_group_depth, true, 0.5, true, seed, 0.4,
                 0.4, false);
 }
 
@@ -54,7 +54,7 @@ std::vector<int> canon(const std::vector<int>& p) {
 // ---- 2b. exact partition target at beta = 0 with a partition-DEPENDENT score prior ----
 void score_prior_check(bool enabled, int moves, const char* label, int sweeps = 60000) {
     const int N = 5;
-    const double GD = 0.8;  // group_depth > 0: H_s depends on b
+    const double GD = 0.8;  // between_group_depth > 0: H_s depends on b
     MERGE_SPLIT_MOVES = moves;
     std::vector<std::unordered_map<int, double>> wins(N), draws(N);  // NO data
     // exact: all set partitions (restricted growth strings), weight q! exp(-H_b - H_s)
@@ -126,7 +126,7 @@ void prior_check(int N, bool enabled, int moves, const char* label, int sweeps =
             for (int i = 0; i < N; ++i) part[i] = i;
             q = N;
         }
-        MCMC st = build(wins, draws, N, part, q, 3001 + c, /*group_depth=*/0.0);
+        MCMC st = build(wins, draws, N, part, q, 3001 + c, /*between_group_depth=*/0.0);
         for (int i = 0; i < sweeps / 10; ++i) st.MCMC_sweep(0.0, 1, enabled);
         std::vector<double> cnt(N + 1, 0.0);
         for (int i = 0; i < sweeps; ++i) {
@@ -220,7 +220,7 @@ int main() {
     }
 
     // 2b. beta=0 with a partition-dependent score prior: exact enumeration
-    std::printf("\n2b. beta=0, fixed scores, group_depth > 0: exact target exp(-H_b - H_s)\n");
+    std::printf("\n2b. beta=0, fixed scores, between_group_depth > 0: exact target exp(-H_b - H_s)\n");
     score_prior_check(false, 7, "single-site only", 600000);  // slow q mixing alone, see above
     score_prior_check(true, 3, "+ merge/split");
     score_prior_check(true, 7, "+ merge/split + joint");

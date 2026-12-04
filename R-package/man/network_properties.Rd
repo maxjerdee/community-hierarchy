@@ -17,8 +17,8 @@ Default 0.90.}
 A data frame with columns \code{parameter}, \code{mean}, \code{std} (sample standard
 deviation), \code{hdi_lo} and \code{hdi_hi} (the highest-density interval).  One row
 for each of, in order, \code{num_groups}, \code{total_depth} (sigma_T), \code{alignment}
-(the fraction of score variance explained by the groups), \code{individual_depth}
-(sigma_I), \code{group_depth} (sigma_G), \code{draws_parameter}, \code{density_in},
+(the fraction of score variance explained by the groups), \code{within_group_depth}
+(sigma_w), \code{between_group_depth} (sigma_b), \code{draws_parameter}, \code{density_in},
 \code{density_out}, \code{variation_in}, \code{variation_out} and \code{degree_correction}.
 }
 \description{

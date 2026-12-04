@@ -46,7 +46,7 @@
 
 #include "MCMC_core.h"
 #include "globals.h"
-#include "helpers.h"
+#include "distributions.h"
 
 #include <algorithm>
 #include <cmath>

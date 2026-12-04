@@ -42,8 +42,8 @@ def fit(
     merge_split_enabled: bool = True,
     initial_partition: Optional[list] = None,
     initial_scores: Optional[list] = None,
-    initial_individual_depth: Optional[float] = None,
-    initial_group_depth: Optional[float] = None,
+    initial_within_group_depth: Optional[float] = None,
+    initial_between_group_depth: Optional[float] = None,
     num_groups_fixed: bool = False,
     seed: Optional[int] = None,
     timeout: Optional[float] = None,
@@ -77,10 +77,10 @@ def fit(
         Starting community labels in ``G.nodes()`` order, using every label 0..q-1 if q groups are present.  Default: greedy modularity (Clauset, Newman and Moore 2004) on the undirected network (or on ``group_graph``).
     initial_scores : sequence of float, optional
         Starting scores in ``G.nodes()`` order, used as given.  Default: ``(wins - losses) / (wins + losses + draws)`` over distinct opponents.
-    initial_individual_depth : float, optional
-        Starting value of the inferred sigma_I (> 0).  Default: drawn from the hyperprior.
-    initial_group_depth : float, optional
-        Starting value of the inferred sigma_G (>= 0).  Default: drawn from the hyperprior.
+    initial_within_group_depth : float, optional
+        Starting value of the inferred sigma_w (> 0).  Default: drawn from the hyperprior.
+    initial_between_group_depth : float, optional
+        Starting value of the inferred sigma_b (>= 0).  Default: drawn from the hyperprior.
     num_groups_fixed : bool
         Hold the number of groups at that of the initial partition (``Config(num_groups=q)`` fixes it at q).  Default False.
     seed : int, optional
@@ -124,8 +124,8 @@ def fit(
         num_groups=None if config.num_groups is _UNSET else config.num_groups,
         initial_partition=initial_partition,
         initial_scores=initial_scores,
-        initial_individual_depth=initial_individual_depth,
-        initial_group_depth=initial_group_depth,
+        initial_within_group_depth=initial_within_group_depth,
+        initial_between_group_depth=initial_between_group_depth,
         seed=seed,
         num_chains=num_chains,
         num_samples=num_samples,
@@ -193,7 +193,7 @@ def fit(
     assortative = model["assortative"]
     variation_in, variation_out = model["variation_in"], model["variation_out"]
     degree_correction = model["degree_correction"]
-    individual_depth, group_depth = model["individual_depth"], model["group_depth"]
+    within_group_depth, between_group_depth = model["within_group_depth"], model["between_group_depth"]
     draws_parameter, num_groups = model["draws_parameter"], model["num_groups"]
 
     if seed is None:
@@ -208,7 +208,7 @@ def fit(
 
     # An empty initial_partition / initial_scores asks the C++ core for the default
     # starting state (greedy modularity; win fractions), the same in every binding.
-    # Given scores that are not fixed start sigma_I at their RMS (also in C++).
+    # Given scores that are not fixed start sigma_w at their RMS (also in C++).
     if initial_partition is None:
         initial_partition = []
     if initial_scores is None:
@@ -226,12 +226,12 @@ def fit(
         variation_in=None if variation_in is None else float(variation_in),
         variation_out=None if variation_out is None else float(variation_out),
         degree_correction=None if degree_correction is None else float(degree_correction),
-        individual_depth=None if individual_depth is None else float(individual_depth),
-        initial_individual_depth=None
-        if initial_individual_depth is None
-        else float(initial_individual_depth),
-        group_depth=None if group_depth is None else float(group_depth),
-        initial_group_depth=None if initial_group_depth is None else float(initial_group_depth),
+        within_group_depth=None if within_group_depth is None else float(within_group_depth),
+        initial_within_group_depth=None
+        if initial_within_group_depth is None
+        else float(initial_within_group_depth),
+        between_group_depth=None if between_group_depth is None else float(between_group_depth),
+        initial_between_group_depth=None if initial_between_group_depth is None else float(initial_between_group_depth),
         draws_parameter=None if draws_parameter is None else float(draws_parameter),
         num_groups=None if num_groups is None else int(num_groups),
         num_groups_fixed=bool(num_groups_fixed),

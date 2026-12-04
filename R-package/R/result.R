@@ -28,8 +28,8 @@ groups_r <- function(g) as.integer(g) + 1L
 #' @return A data frame with columns `parameter`, `mean`, `std` (sample standard
 #'   deviation), `hdi_lo` and `hdi_hi` (the highest-density interval).  One row
 #'   for each of, in order, `num_groups`, `total_depth` (sigma_T), `alignment`
-#'   (the fraction of score variance explained by the groups), `individual_depth`
-#'   (sigma_I), `group_depth` (sigma_G), `draws_parameter`, `density_in`,
+#'   (the fraction of score variance explained by the groups), `within_group_depth`
+#'   (sigma_w), `between_group_depth` (sigma_b), `draws_parameter`, `density_in`,
 #'   `density_out`, `variation_in`, `variation_out` and `degree_correction`.
 #' @examples
 #' G <- igraph::graph_from_data_frame(data.frame(
@@ -243,7 +243,7 @@ direction_loo_edges <- function(fit, predict_neutral = TRUE) {
 #'   - `chain_id` (from 1) and `beta` (inverse temperature of the recorded
 #'     replica);
 #'   - the network parameters `num_groups`, `total_depth`, `alignment`,
-#'     `individual_depth`, `group_depth`, `draws_parameter`, `density_in`,
+#'     `within_group_depth`, `between_group_depth`, `draws_parameter`, `density_in`,
 #'     `density_out`, `variation_in`, `variation_out` and `degree_correction`;
 #'   - the description-length terms in nats: `H_A_b` (full SBM description
 #'     length), of which `H_b` is the partition prior; `H_Adir_G_A_s_nu` (edge
@@ -274,12 +274,18 @@ samples <- function(fit, what = c("parameters", "scores", "groups")) {
 #' MCMC convergence diagnostics
 #'
 #' MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's
-#' `ess(method = "bulk")`, `ess(method = "tail")` and `rhat()` (and the
-#' `posterior` package's `ess_bulk()`, `ess_tail()` and `rhat()`).
+#' `ess(method = "bulk")` and `rhat()` (and the `posterior` package's `ess_bulk()`
+#' and `rhat()`).
+#'
+#' The bulk effective sample size (`ess_bulk`) is the number of independent draws
+#' the correlated MCMC samples are worth, with each chain split in half so that
+#' chains which disagree, or drift, lower it too.  R-hat compares the spread
+#' between those half-chains with the spread within them, and is near 1 (below
+#' about 1.01) when they agree.
 #'
 #' @inheritParams network_properties
-#' @return A data frame with columns `quantity`, `num_samples`, `ess_bulk`,
-#'   `ess_tail` and `rhat`.  The first row is the median over the individual
+#' @return A data frame with columns `quantity`, `num_samples`, `ess_bulk` and
+#'   `rhat`.  The first row is the median over the individual
 #'   scores (each relative to the mean score of its sample), the second the SBM
 #'   description length `H_A_b`, and the rest the network-level parameters of
 #'   [network_properties()].  R-hat is `NaN` if only one chain is used or if the

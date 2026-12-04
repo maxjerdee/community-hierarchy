@@ -17,8 +17,8 @@ ch_fit(
   merge_split_enabled = TRUE,
   initial_partition = NULL,
   initial_scores = NULL,
-  initial_individual_depth = NULL,
-  initial_group_depth = NULL,
+  initial_within_group_depth = NULL,
+  initial_between_group_depth = NULL,
   num_groups_fixed = FALSE,
   seed = NULL,
   timeout = NULL,
@@ -74,10 +74,10 @@ undirected network (or on \code{group_graph}).}
 \item{initial_scores}{Starting scores, one per node, used as given.  Default:
 (wins - losses) / (wins + losses + draws) over distinct opponents.}
 
-\item{initial_individual_depth}{Starting value of the inferred sigma_I (> 0).
+\item{initial_within_group_depth}{Starting value of the inferred sigma_w (> 0).
 Default: drawn from the hyperprior.}
 
-\item{initial_group_depth}{Starting value of the inferred sigma_G (>= 0).
+\item{initial_between_group_depth}{Starting value of the inferred sigma_b (>= 0).
 Default: drawn from the hyperprior.}
 
 \item{num_groups_fixed}{Hold the number of groups at that of the initial

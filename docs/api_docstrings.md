@@ -20,13 +20,13 @@ groups_model : {"traditional_SBM", "planted_partition"}
 hierarchy_model : {"bradley_terry", "bradley_terry_draws"}, optional
     Model of the interaction outcomes: ``"bradley_terry_draws"``, the Davidson model, or the standard Bradley-Terry ``"bradley_terry"``.  Default: ``"bradley_terry_draws"`` if neutral interactions are present, else ``"bradley_terry"``.
 interaction : {"coupled", "independent"}
-    ``"coupled"``: scores modeled as group score plus an individual residual, with ``group_depth`` inferred.  ``"independent"``: ``group_depth`` is fixed at 0, so scores and groups are inferred independently (unaligned).  Default ``"coupled"``.
+    ``"coupled"``: scores modeled as group score plus an individual residual, with ``between_group_depth`` inferred.  ``"independent"``: ``between_group_depth`` is fixed at 0, so scores and groups are inferred independently (unaligned).  Default ``"coupled"``.
 degree_correction : bool
     Whether to degree-correct the stochastic block model that identifies groups.  Default True.
-individual_depth : float, optional
-    Typical variation of individual scores, sigma_I (> 0).  Default: inferred.
-group_depth : float, optional
-    Typical variation of group scores, sigma_G (>= 0).  Default: inferred.
+within_group_depth : float, optional
+    Typical variation of individual scores, sigma_w (> 0).  Default: inferred.
+between_group_depth : float, optional
+    Typical variation of group scores, sigma_b (>= 0).  Default: inferred.
 draws_parameter : float, optional
     Draw propensity nu (>= 0): a draw between i and j has weight ``nu * exp((s_i + s_j) / 2)`` against ``exp(s_i)`` and ``exp(s_j)`` for the two wins.  Default: inferred.
 num_groups : int, optional
@@ -76,10 +76,10 @@ initial_partition : sequence of int, optional
     Starting community labels in ``G.nodes()`` order, using every label 0..q-1 if q groups are present.  Default: greedy modularity (Clauset, Newman and Moore 2004) on the undirected network (or on ``group_graph``).
 initial_scores : sequence of float, optional
     Starting scores in ``G.nodes()`` order, used as given.  Default: ``(wins - losses) / (wins + losses + draws)`` over distinct opponents.
-initial_individual_depth : float, optional
-    Starting value of the inferred sigma_I (> 0).  Default: drawn from the hyperprior.
-initial_group_depth : float, optional
-    Starting value of the inferred sigma_G (>= 0).  Default: drawn from the hyperprior.
+initial_within_group_depth : float, optional
+    Starting value of the inferred sigma_w (> 0).  Default: drawn from the hyperprior.
+initial_between_group_depth : float, optional
+    Starting value of the inferred sigma_b (>= 0).  Default: drawn from the hyperprior.
 num_groups_fixed : bool
     Hold the number of groups at that of the initial partition (``Config(num_groups=q)`` fixes it at q).  Default False.
 seed : int, optional
@@ -166,7 +166,7 @@ prob : float
 Returns
 -------
 pandas.DataFrame
-    Columns ``parameter``, ``mean``, ``std`` (sample standard deviation), ``hdi_lo`` and ``hdi_hi`` (the highest-density interval).  One row for each of, in order, ``num_groups``, ``total_depth`` (sigma_T), ``alignment`` (the fraction of score variance explained by the groups), ``individual_depth`` (sigma_I), ``group_depth`` (sigma_G), ``draws_parameter``, ``density_in``, ``density_out``, ``variation_in``, ``variation_out`` and ``degree_correction``.
+    Columns ``parameter``, ``mean``, ``std`` (sample standard deviation), ``hdi_lo`` and ``hdi_hi`` (the highest-density interval).  One row for each of, in order, ``num_groups``, ``total_depth`` (sigma_T), ``alignment`` (the fraction of score variance explained by the groups), ``within_group_depth`` (sigma_w), ``between_group_depth`` (sigma_b), ``draws_parameter``, ``density_in``, ``density_out``, ``variation_in``, ``variation_out`` and ``degree_correction``.
 
 Raises
 ------
@@ -215,7 +215,7 @@ pandas.DataFrame
     One row per sample.  In order, the columns are
 
     - ``{node}_group`` and ``{node}_score`` for each node label of ``G`` (the group labels are the sampler's own: a permutation of them is meaningless);
-    - the network parameters ``num_groups``, ``total_depth``, ``alignment``, ``individual_depth``, ``group_depth``, ``draws_parameter``, ``density_in``, ``density_out``, ``variation_in``, ``variation_out`` and ``degree_correction``;
+    - the network parameters ``num_groups``, ``total_depth``, ``alignment``, ``within_group_depth``, ``between_group_depth``, ``draws_parameter``, ``density_in``, ``density_out``, ``variation_in``, ``variation_out`` and ``degree_correction``;
     - the description-length terms in nats: ``H_A_b`` (full SBM description length), of which ``H_b`` is the partition prior; ``H_Adir_G_A_s_nu`` (edge directions); ``H_s_G_b_depths`` (scores given the partition);
     - ``chain_id`` and ``beta`` (inverse temperature of the recorded replica).
 <!-- end -->
@@ -224,12 +224,14 @@ pandas.DataFrame
 ### `Result.diagnostics_df`
 
 <!-- docstring Result.diagnostics_df -->
-MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's ``ess(method="bulk")``, ``ess(method="tail")`` and ``rhat()``.
+MCMC convergence diagnostics (Vehtari et al. 2021), reproducing ArviZ's ``ess(method="bulk")`` and ``rhat()``.
+
+The bulk effective sample size (``ess_bulk``) is the number of independent draws the correlated MCMC samples are worth, with each chain split in half so that chains which disagree, or drift, lower it too.  R-hat compares the spread between those half-chains with the spread within them, and is near 1 (below about 1.01) when they agree.
 
 Returns
 -------
 pandas.DataFrame
-    Columns ``quantity``, ``num_samples``, ``ess_bulk``, ``ess_tail`` and ``rhat``.  The first row is the median over the individual scores (each relative to the mean score of its sample), the second the SBM description length ``H_A_b``, and the rest the network-level parameters of :meth:`network_properties_df`.  R-hat is NaN if only one chain is used or if the parameter is fixed.
+    Columns ``quantity``, ``num_samples``, ``ess_bulk`` and ``rhat``.  The first row is the median over the individual scores (each relative to the mean score of its sample), the second the SBM description length ``H_A_b``, and the rest the network-level parameters of :meth:`network_properties_df`.  R-hat is NaN if only one chain is used or if the parameter is fixed.
 
 Examples
 --------
