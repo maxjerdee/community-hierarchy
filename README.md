@@ -25,7 +25,7 @@
 
 *Maximilian Jerdee*
 
-This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of Jerdee, Bruch, and Newman (link forthcoming) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) that analyze public networks of sports matches and and citation flows.
+This package uses Bayesian inference to jointly infer communities and hierarchies of nodes in a directed network, as well as measure the interaction between those structures. We implement the method of [Jerdee, Bruch, and Newman (2026)](https://arxiv.org/abs/2612.13918) and reproduce [figures](https://github.com/maxjerdee/community-hierarchy/tree/main/examples/paper) that analyze public networks of sports matches and citation flows.
 
 ## Installation
 ### Python

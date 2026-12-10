@@ -1,6 +1,6 @@
 # Paper figures
 
-This package can be used to reproduce some of the figures of Jerdee, Bruch and Newman (2026) applied to networks we have compiled on international football and journal citations. These reproduce the example results, although run over a longer number of samples to obtain better statistics and match the paper. Other figures in this paper are based on data sets that can not be directly shared. 
+This package can be used to reproduce some of the figures of [Jerdee, Bruch, and Newman (2026)](https://arxiv.org/abs/2612.13918) applied to networks we have compiled on international football and journal citations. These reproduce the example results, although run over a longer number of samples to obtain better statistics and match the paper. Other figures in this paper are based on data sets that can not be directly shared. 
 
 ## International football
 

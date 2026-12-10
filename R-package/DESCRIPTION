@@ -1,12 +1,12 @@
 Package: communityhierarchy
 Type: Package
 Title: Joint Inference of Communities and Hierarchy in Directed Networks
-Version: 0.6.1
+Version: 0.6.2
 Authors@R:
     person("Maximilian", "Jerdee", email = "mjerdee@santafe.edu",
            role = c("aut", "cre", "cph"))
 Description: Joint inference of communities and ranks from a directed network, as well as
-    the alignment between them. Implements the model of Jerdee, Bruch and Newman (2026) that couples the stochastic block model of groups to the Bradley-Terry model of hierarchies.
+    the alignment between them. Implements a model that couples the stochastic block model of groups to the Bradley-Terry model of hierarchies (Jerdee, Bruch, and Newman 2026) <arXiv:2612.13918>.
 License: MIT + file LICENSE
 URL: https://github.com/maxjerdee/community-hierarchy,
     https://community-hierarchy.readthedocs.io

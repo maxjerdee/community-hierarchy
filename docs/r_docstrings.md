@@ -16,7 +16,7 @@ regenerate the help pages with
 # communityhierarchy (R)
 
 R interface to [community-hierarchy](https://github.com/maxjerdee/community-hierarchy):
-joint inference of communities and ranks from a directed network, as well as the alignment between them. Implements the model of Jerdee, Bruch, Newman 2026 (link forthcoming) that couples the stochastic block model of groups to the Bradley-Terry model of hierarchies.
+joint inference of communities and ranks from a directed network, as well as the alignment between them. Implements a model that couples the stochastic block model of groups to the Bradley-Terry model of hierarchies ([Jerdee, Bruch, and Newman 2026](https://arxiv.org/abs/2612.13918)).
 
 ## Install
 
@@ -113,7 +113,7 @@ Joint Inference of Communities and Hierarchy in Directed Networks
 
 <!-- doc DESCRIPTION:Description -->
 Joint inference of communities and ranks from a directed network, as well as
-the alignment between them. Implements the model of Jerdee, Bruch and Newman (2026) that couples the stochastic block model of groups to the Bradley-Terry model of hierarchies.
+the alignment between them. Implements a model that couples the stochastic block model of groups to the Bradley-Terry model of hierarchies (Jerdee, Bruch, and Newman 2026) <arXiv:2612.13918>.
 <!-- end -->
 <sub>R-package/DESCRIPTION</sub>
 

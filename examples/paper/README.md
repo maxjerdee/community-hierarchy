@@ -60,7 +60,10 @@ fitted separately, for comparison).
 competitive international fixtures (World Cup, continental championships, Nations
 Leagues and their qualifiers; no friendlies) from 1 September 2023 to the end of
 the 2026 World Cup group stage. A decisive match is a `dominant` edge from winner
-to loser; a draw is a `neutral` edge. Node attribute `in_wc2026` marks the 48
+to loser; a draw is a `neutral` edge. Each edge also records the match's `date`,
+`tournament` and `score` (the winner's goals first; a draw as home-away), and
+`penalties`, the winner, for a draw decided by a shootout. The model uses only the
+edge `type`. Node attribute `in_wc2026` marks the 48
 teams in the 2026 World Cup. Source: M. Jürisoo, *International football results
 from 1872*, https://github.com/martj42/international_results (CC0).
 

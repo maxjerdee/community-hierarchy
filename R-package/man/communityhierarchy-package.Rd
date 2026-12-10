@@ -6,15 +6,15 @@
 \alias{communityhierarchy-package}
 \title{communityhierarchy: Joint Inference of Communities and Hierarchy in Directed Networks}
 \description{
-Joint inference of communities and ranks from a directed network, as well as the alignment between them. Implements the model of Jerdee, Bruch and Newman (2026) that couples the stochastic block model of groups to the Bradley-Terry model of hierarchies.
+Joint inference of communities and ranks from a directed network, as well as the alignment between them. Implements a model that couples the stochastic block model of groups to the Bradley-Terry model of hierarchies (Jerdee, Bruch, and Newman 2026) \href{https://arxiv.org/abs/2612.13918}{arXiv:2612.13918}.
 }
 \section{communityhierarchy (R)}{
 R interface to
 \href{https://github.com/maxjerdee/community-hierarchy}{community-hierarchy}:
 joint inference of communities and ranks from a directed network, as
-well as the alignment between them. Implements the model of Jerdee,
-Bruch, Newman 2026 (link forthcoming) that couples the stochastic block
-model of groups to the Bradley-Terry model of hierarchies.
+well as the alignment between them. Implements a model that couples the
+stochastic block model of groups to the Bradley-Terry model of
+hierarchies (\href{https://arxiv.org/abs/2612.13918}{Jerdee, Bruch, and Newman 2026}).
 \subsection{Install}{
 
 From R-universe (built distribution)
